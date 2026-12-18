@@ -1,0 +1,47 @@
+# Gali Fight AR — Unity .gitignore
+# NOTE: Assets ke .meta files ignore NAHI karne — Unity unhi se har file ko
+# pehchanta hai. .meta gayab = scene/prefab ke saare link toot jayenge.
+
+# Unity ke khud bane folder (har build par dobara bante hain)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uilds/
+/[Bb]uild/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# IDE / project files (Unity khud banata hai)
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.sln.iml
+
+# Build output
+*.apk
+*.aab
+*.unitypackage
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Crash logs
+sysinfo.txt
+crashlytics-build.properties

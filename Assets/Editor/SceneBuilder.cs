@@ -1,0 +1,694 @@
+using System;
+using System.IO;
+using Photon.Pun;
+using TMPro;
+using Unity.XR.CoreUtils;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.XR.ARFoundation;
+
+/// <summary>
+/// SceneBuilder — ek click me poora Game scene bana deta hai.
+/// Menu: "Gali Fight/Build Game Scene"
+///
+/// Kya banta hai:
+/// - AR Session + XR Origin (AR camera ke saath)
+/// - Camera ke saamne gun placeholder (neon shapes) + muzzle flash
+/// - Canvas: menu panel, HUD (crosshair/health/ammo/score/timer),
+///   hit marker, damage flash, result panel
+/// - Managers: RoomManager + GameManager (+PhotonView) + PlayerSpawner
+///   + UIManager + SoundPool,
+///   UIManager ke saare UI references wire kiye hue
+/// - Player prefab (Assets/Resources/Player.prefab — PUN network prefab
+///   sirf Resources se uthata hai): capsule hitbox, PlayerHealth,
+///   ShootingController (gun awaazein wire ki hui), PhotonView +
+///   PhotonTransformView (position sync), hit-effect pool
+/// - Scene Assets/Scenes/Game.unity me save + Build Settings me add
+///
+/// Zaroori packages pehle se hone chahiye: AR Foundation, ARCore/ARKit
+/// plugin, Photon PUN 2, TextMeshPro (TMP Essential Resources import
+/// kiya hua — Window > TextMeshPro > Import TMP Essential Resources).
+/// </summary>
+public static class SceneBuilder
+{
+    private const string ScenePath = "Assets/Scenes/Game.unity";
+    private const string PlayerPrefabPath = "Assets/Resources/Player.prefab";
+    private const string HitEffectPrefabPath = "Assets/Prefabs/HitEffect.prefab";
+    private const string GunMaterialPath = "Assets/Materials/GunNeon.mat";
+    private const string HitboxMaterialPath = "Assets/Materials/PlayerHitbox.mat";
+
+    // Brand colors (logo wale: silver/red/black + neon cyan accent)
+    private static readonly Color NeonCyan = new Color(0.1f, 0.9f, 1f);
+    private static readonly Color FightRed = new Color(0.9f, 0.1f, 0.15f);
+    private static readonly Color PanelDark = new Color(0f, 0f, 0f, 0.65f);
+    private static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+
+    [MenuItem("Gali Fight/Build Game Scene")]
+    public static void BuildGameScene()
+    {
+        EnsureFolders();
+
+        // Cloud build (batch mode) me dialog dikhane wala koi nahi hota —
+        // wahan bina poochhe aage badho, warna build atka rahega
+        if (File.Exists(ScenePath) && !Application.isBatchMode &&
+            !EditorUtility.DisplayDialog("Gali Fight",
+                "Game.unity pehle se hai. Dobara banane se purana scene overwrite ho jayega. Aage badhein?",
+                "Haan, dobara banao", "Cancel"))
+            return;
+
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        Material gunMat = CreateMaterial(GunMaterialPath, NeonCyan, metallic: 0.6f, smoothness: 0.8f);
+        Material hitboxMat = CreateMaterial(HitboxMaterialPath,
+            new Color(0.1f, 0.9f, 1f, 0.25f), metallic: 0f, smoothness: 0.2f, transparent: true);
+
+        BuildArRig(gunMat, out GameObject muzzleFlash);
+        BuildLight();
+        BuildCanvas(out UiRefs ui);
+        BuildManagers(ui, muzzleFlash);
+        BuildEventSystem();
+        BuildPlayerPrefab(hitboxMat, gunMat);
+
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        AddSceneToBuildSettings(ScenePath);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        Debug.Log("[Gali Fight] Game scene tayyar: " + ScenePath +
+                  " | Player prefab: " + PlayerPrefabPath);
+        if (!Application.isBatchMode)
+            EditorUtility.DisplayDialog("Gali Fight",
+                "Game scene ban gaya!\n\n" +
+                "Baaki haath se sirf ek kaam hai:\n" +
+                "Photon AppId daalo (Window > Photon Unity Networking > Highlight Server Settings).\n" +
+                "Player spawn, position sync aur gun ki awaazein pehle se wire hain.",
+                "OK");
+    }
+
+    // ------------------------------------------------------------------
+    // AR rig: Session + XR Origin + camera + gun
+    // ------------------------------------------------------------------
+    private static void BuildArRig(Material gunMat, out GameObject muzzleFlash)
+    {
+        // AR Session — AR tracking chalata hai
+        var session = new GameObject("AR Session");
+        session.AddComponent<ARSession>();
+        session.AddComponent<ARInputManager>();
+
+        // XR Origin — camera ko real duniya ke hisaab se ghumata hai
+        var originGo = new GameObject("XR Origin");
+        var origin = originGo.AddComponent<XROrigin>();
+
+        var offsetGo = new GameObject("Camera Offset");
+        offsetGo.transform.SetParent(originGo.transform, false);
+
+        var camGo = new GameObject("Main Camera");
+        camGo.tag = "MainCamera";
+        camGo.transform.SetParent(offsetGo.transform, false);
+        var cam = camGo.AddComponent<Camera>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Color.black;
+        cam.nearClipPlane = 0.05f;   // gun paas hai, katna nahi chahiye
+        cam.farClipPlane = 50f;
+        camGo.AddComponent<AudioListener>();
+        camGo.AddComponent<ARCameraManager>();
+        camGo.AddComponent<ARCameraBackground>();
+
+        // Camera ki pose tracking: naye AR Foundation me TrackedPoseDriver
+        // (Input System package) lagta hai. Reflection se lagaya hai taaki
+        // package na ho to compile error na aaye, sirf warning mile.
+        AddComponentByName(camGo, "UnityEngine.InputSystem.XR.TrackedPoseDriver",
+            "TrackedPoseDriver nahi mila — Input System package install karo, " +
+            "warna camera real duniya ke saath nahi ghumega.");
+
+        origin.Camera = cam;
+        origin.CameraFloorOffsetObject = offsetGo;
+
+        muzzleFlash = BuildGun(camGo.transform, gunMat);
+    }
+
+    /// <summary>Camera ke saamne simple shapes se banduk (placeholder).</summary>
+    private static GameObject BuildGun(Transform cameraTransform, Material gunMat)
+    {
+        var gun = new GameObject("Gun");
+        gun.transform.SetParent(cameraTransform, false);
+        gun.transform.localPosition = new Vector3(0.16f, -0.16f, 0.42f);
+        gun.transform.localRotation = Quaternion.Euler(0f, 4f, 0f);
+
+        // Body
+        AddShape(gun, "Body", PrimitiveType.Cube,
+            new Vector3(0f, 0f, 0f), new Vector3(0.05f, 0.09f, 0.34f), gunMat);
+        // Barrel (cylinder ko aage ki taraf ghumaya)
+        var barrel = AddShape(gun, "Barrel", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.02f, 0.24f), new Vector3(0.035f, 0.14f, 0.035f), gunMat);
+        barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        // Grip
+        var grip = AddShape(gun, "Grip", PrimitiveType.Cube,
+            new Vector3(0f, -0.09f, -0.08f), new Vector3(0.045f, 0.13f, 0.06f), gunMat);
+        grip.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+        // Sight
+        AddShape(gun, "Sight", PrimitiveType.Cube,
+            new Vector3(0f, 0.07f, 0.02f), new Vector3(0.02f, 0.04f, 0.08f), gunMat);
+
+        // Muzzle flash — goli chalne par UIManager ise ek pal dikhata hai
+        var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        flash.name = "MuzzleFlash";
+        flash.transform.SetParent(gun.transform, false);
+        flash.transform.localPosition = new Vector3(0f, 0.02f, 0.4f);
+        flash.transform.localScale = Vector3.one * 0.09f;
+        flash.GetComponent<MeshRenderer>().sharedMaterial = gunMat;
+        UnityEngine.Object.DestroyImmediate(flash.GetComponent<Collider>());
+        flash.SetActive(false);
+        return flash;
+    }
+
+    private static GameObject AddShape(GameObject parent, string name, PrimitiveType type,
+        Vector3 localPos, Vector3 localScale, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent.transform, false);
+        go.transform.localPosition = localPos;
+        go.transform.localScale = localScale;
+        go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+        // Gun ke colliders goli ki raycast me adchan banenge — hata do
+        UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+        return go;
+    }
+
+    private static void BuildLight()
+    {
+        var lightGo = new GameObject("Directional Light");
+        var light = lightGo.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.intensity = 1.1f;
+        lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+    }
+
+    // ------------------------------------------------------------------
+    // Canvas + UI
+    // ------------------------------------------------------------------
+    private struct UiRefs
+    {
+        public GameObject MenuPanel, HudPanel, ResultPanel, ReloadingText;
+        public TMP_InputField NameInput, CodeInput;
+        public Button CreateButton, JoinButton, StartButton, FireButton, ReloadButton, BackButton;
+        public TMP_Text StatusText, RoomCodeText, PlayerCountText;
+        public TMP_Text HealthText, AmmoText, ScoreText, TimerText, WinnerText;
+        public Slider HealthBar;
+        public Image HitMarker, DamageFlash;
+    }
+
+    private static void BuildCanvas(out UiRefs ui)
+    {
+        ui = new UiRefs();
+
+        var canvasGo = new GameObject("Canvas");
+        var canvas = canvasGo.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = canvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080f, 1920f);
+        scaler.matchWidthOrHeight = 0.5f;
+        canvasGo.AddComponent<GraphicRaycaster>();
+
+        BuildMenuPanel(canvasGo.transform, ref ui);
+        BuildHudPanel(canvasGo.transform, ref ui);
+        BuildResultPanel(canvasGo.transform, ref ui);
+    }
+
+    private static void BuildMenuPanel(Transform canvas, ref UiRefs ui)
+    {
+        ui.MenuPanel = CreatePanel(canvas, "MenuPanel", PanelDark);
+
+        CreateText(ui.MenuPanel.transform, "Title", "GALI FIGHT AR", 84,
+            new Vector2(0.5f, 0.86f), new Vector2(900f, 130f), FontStyles.Bold);
+
+        ui.NameInput = CreateInput(ui.MenuPanel.transform, "NameInput", "Your name",
+            new Vector2(0.5f, 0.68f), characterLimit: 16);
+        ui.CodeInput = CreateInput(ui.MenuPanel.transform, "CodeInput", "Room code (4 letters)",
+            new Vector2(0.5f, 0.58f), characterLimit: 4);
+        ui.CodeInput.contentType = TMP_InputField.ContentType.Alphanumeric;
+
+        ui.CreateButton = CreateButton(ui.MenuPanel.transform, "CreateRoomButton",
+            "CREATE ROOM", new Vector2(0.5f, 0.47f), FightRed);
+        ui.JoinButton = CreateButton(ui.MenuPanel.transform, "JoinRoomButton",
+            "JOIN ROOM", new Vector2(0.5f, 0.385f), ButtonDark);
+        ui.StartButton = CreateButton(ui.MenuPanel.transform, "StartMatchButton",
+            "START MATCH", new Vector2(0.5f, 0.30f), new Color(0.1f, 0.55f, 0.2f, 0.95f));
+
+        ui.StatusText = CreateText(ui.MenuPanel.transform, "MenuStatusText", "", 40,
+            new Vector2(0.5f, 0.215f), new Vector2(900f, 70f));
+        ui.RoomCodeText = CreateText(ui.MenuPanel.transform, "RoomCodeText", "", 56,
+            new Vector2(0.5f, 0.155f), new Vector2(900f, 90f), FontStyles.Bold);
+        ui.PlayerCountText = CreateText(ui.MenuPanel.transform, "PlayerCountText", "", 44,
+            new Vector2(0.5f, 0.095f), new Vector2(900f, 80f));
+    }
+
+    private static void BuildHudPanel(Transform canvas, ref UiRefs ui)
+    {
+        ui.HudPanel = CreatePanel(canvas, "HudPanel", Color.clear);
+        ui.HudPanel.GetComponent<Image>().raycastTarget = false;
+
+        BuildCrosshair(ui.HudPanel.transform);
+        ui.HitMarker = BuildHitMarker(ui.HudPanel.transform);
+
+        // Damage flash — poori screen par halki laal parat
+        var flashGo = CreatePanel(ui.HudPanel.transform, "DamageFlash",
+            new Color(1f, 0f, 0f, 0.32f));
+        ui.DamageFlash = flashGo.GetComponent<Image>();
+        ui.DamageFlash.raycastTarget = false;
+        flashGo.SetActive(false);
+
+        ui.TimerText = CreateText(ui.HudPanel.transform, "TimerText", "5:00", 64,
+            new Vector2(0.5f, 0.95f), new Vector2(400f, 100f), FontStyles.Bold);
+        ui.ScoreText = CreateText(ui.HudPanel.transform, "ScoreText", "0", 56,
+            new Vector2(0.14f, 0.95f), new Vector2(300f, 100f), FontStyles.Bold);
+
+        // Health bar + number (neeche-baayein)
+        ui.HealthBar = CreateHealthBar(ui.HudPanel.transform);
+        ui.HealthText = CreateText(ui.HudPanel.transform, "HealthText", "100", 52,
+            new Vector2(0.14f, 0.115f), new Vector2(300f, 90f), FontStyles.Bold);
+
+        ui.AmmoText = CreateText(ui.HudPanel.transform, "AmmoText", "12 / 12", 56,
+            new Vector2(0.72f, 0.115f), new Vector2(360f, 90f), FontStyles.Bold);
+        ui.ReloadingText = CreateText(ui.HudPanel.transform, "ReloadingText", "RELOADING...", 48,
+            new Vector2(0.5f, 0.38f), new Vector2(600f, 90f), FontStyles.Bold).gameObject;
+        ui.ReloadingText.SetActive(false);
+
+        ui.FireButton = CreateButton(ui.HudPanel.transform, "FireButton", "FIRE",
+            new Vector2(0.83f, 0.24f), FightRed, new Vector2(240f, 240f));
+        ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
+            new Vector2(0.83f, 0.40f), ButtonDark, new Vector2(240f, 110f));
+
+        ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
+    }
+
+    private static void BuildCrosshair(Transform parent)
+    {
+        var root = new GameObject("Crosshair", typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        Place(root, new Vector2(0.5f, 0.5f), new Vector2(90f, 90f));
+
+        // Chaar chhoti lakeerein + beech ka bindu; beech me khaali jagah
+        // taaki nishana saaf dikhe
+        CreateBar(root.transform, new Vector2(0f, 28f), new Vector2(4f, 26f));
+        CreateBar(root.transform, new Vector2(0f, -28f), new Vector2(4f, 26f));
+        CreateBar(root.transform, new Vector2(-28f, 0f), new Vector2(26f, 4f));
+        CreateBar(root.transform, new Vector2(28f, 0f), new Vector2(26f, 4f));
+        CreateBar(root.transform, Vector2.zero, new Vector2(5f, 5f));
+    }
+
+    private static Image BuildHitMarker(Transform parent)
+    {
+        // UIManager ek Image toggle karta hai; X do ghumi hui lakeeron se banta hai
+        var root = new GameObject("HitMarker", typeof(RectTransform), typeof(Image));
+        root.transform.SetParent(parent, false);
+        Place(root, new Vector2(0.5f, 0.5f), new Vector2(70f, 70f));
+        var img = root.GetComponent<Image>();
+        img.color = Color.clear;      // parent dikhta nahi, sirf X dikhta hai
+        img.raycastTarget = false;
+
+        var bar1 = CreateBar(root.transform, Vector2.zero, new Vector2(56f, 7f), FightRed);
+        bar1.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        var bar2 = CreateBar(root.transform, Vector2.zero, new Vector2(56f, 7f), FightRed);
+        bar2.transform.localRotation = Quaternion.Euler(0f, 0f, -45f);
+
+        root.SetActive(false);
+        return img;
+    }
+
+    private static void BuildResultPanel(Transform canvas, ref UiRefs ui)
+    {
+        ui.ResultPanel = CreatePanel(canvas, "ResultPanel", PanelDark);
+        ui.WinnerText = CreateText(ui.ResultPanel.transform, "WinnerText", "", 72,
+            new Vector2(0.5f, 0.62f), new Vector2(950f, 220f), FontStyles.Bold);
+        ui.BackButton = CreateButton(ui.ResultPanel.transform, "BackToMenuButton",
+            "BACK TO MENU", new Vector2(0.5f, 0.42f), ButtonDark);
+        ui.ResultPanel.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Managers + UIManager wiring
+    // ------------------------------------------------------------------
+    private static void BuildManagers(UiRefs ui, GameObject muzzleFlash)
+    {
+        var managers = new GameObject("Managers");
+        managers.AddComponent<RoomManager>();
+        // GameManager RPC bhejta hai (match start/timer/result) — uske
+        // liye scene PhotonView lazmi hai, warna photonView null hoga
+        // aur match kabhi shuru nahi hoga. ViewID 900 scene ke liye
+        // rakha hai (player views 1000+ se bante hain, takraav nahi).
+        var managerView = managers.AddComponent<PhotonView>();
+        managerView.ViewID = 900;
+        managers.AddComponent<GameManager>();
+        managers.AddComponent<PlayerSpawner>();
+        managers.AddComponent<SoundPool>();
+        var uiManager = managers.AddComponent<UIManager>();
+
+        // UIManager ke [SerializeField] references Inspector ki jagah yahin jod do.
+        // Button listeners UIManager.Start() khud lagata hai.
+        var so = new SerializedObject(uiManager);
+        SetRef(so, "menuPanel", ui.MenuPanel);
+        SetRef(so, "nameInput", ui.NameInput);
+        SetRef(so, "codeInput", ui.CodeInput);
+        SetRef(so, "createRoomButton", ui.CreateButton);
+        SetRef(so, "joinRoomButton", ui.JoinButton);
+        SetRef(so, "menuStatusText", ui.StatusText);
+        SetRef(so, "roomCodeText", ui.RoomCodeText);
+        SetRef(so, "playerCountText", ui.PlayerCountText);
+        SetRef(so, "startMatchButton", ui.StartButton);
+        SetRef(so, "hudPanel", ui.HudPanel);
+        SetRef(so, "healthBar", ui.HealthBar);
+        SetRef(so, "healthText", ui.HealthText);
+        SetRef(so, "ammoText", ui.AmmoText);
+        SetRef(so, "scoreText", ui.ScoreText);
+        SetRef(so, "timerText", ui.TimerText);
+        SetRef(so, "reloadingText", ui.ReloadingText);
+        SetRef(so, "hitMarker", ui.HitMarker);
+        SetRef(so, "damageFlash", ui.DamageFlash);
+        SetRef(so, "muzzleFlash", muzzleFlash);
+        SetRef(so, "fireButton", ui.FireButton);
+        SetRef(so, "reloadButton", ui.ReloadButton);
+        SetRef(so, "resultPanel", ui.ResultPanel);
+        SetRef(so, "winnerText", ui.WinnerText);
+        SetRef(so, "backToMenuButton", ui.BackButton);
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void BuildEventSystem()
+    {
+        var go = new GameObject("EventSystem");
+        go.AddComponent<EventSystem>();
+        // Naya Input System ho to uska module, warna purana Standalone
+        if (!AddComponentByName(go, "UnityEngine.InputSystem.UI.InputSystemUIInputModule", null))
+            go.AddComponent<StandaloneInputModule>();
+    }
+
+    // ------------------------------------------------------------------
+    // Player prefab
+    // ------------------------------------------------------------------
+    private static void BuildPlayerPrefab(Material hitboxMat, Material gunMat)
+    {
+        // Hit effect pool ke liye chhota neon gola prefab
+        var fx = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        fx.name = "HitEffect";
+        fx.transform.localScale = Vector3.one * 0.12f;
+        fx.GetComponent<MeshRenderer>().sharedMaterial = gunMat;
+        UnityEngine.Object.DestroyImmediate(fx.GetComponent<Collider>());
+        GameObject fxPrefab = PrefabUtility.SaveAsPrefabAsset(fx, HitEffectPrefabPath);
+        UnityEngine.Object.DestroyImmediate(fx);
+
+        // Player: capsule hitbox = asli dost ke shareer ki jagah.
+        // Halka pardarshi rakha hai taaki testing me dikhe kahan goli lagi;
+        // release me MeshRenderer band kar dena (sirf collider chahiye).
+        var player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        player.name = "Player";
+        player.transform.localScale = new Vector3(0.7f, 0.85f, 0.7f); // ~1.7m uncha
+        player.transform.position = new Vector3(0f, 0.85f, 0f);
+        player.GetComponent<MeshRenderer>().sharedMaterial = hitboxMat;
+        var hitbox = player.GetComponent<CapsuleCollider>();
+
+        var view = player.AddComponent<PhotonView>();
+        // Position sync: bina iske hitbox dost ke phone par spawn wali
+        // jagah par hi atka rahega, asli dost ke saath chalega nahi.
+        var transformView = player.AddComponent<PhotonTransformView>();
+        transformView.m_SynchronizePosition = true;
+        transformView.m_SynchronizeRotation = true;
+        transformView.m_SynchronizeScale = false;
+        view.ObservedComponents = new System.Collections.Generic.List<Component>
+            { transformView };
+        var health = player.AddComponent<PlayerHealth>();
+        var gun = player.AddComponent<ShootingController>();
+        var audio = player.AddComponent<AudioSource>();
+        audio.playOnAwake = false;
+
+        // Hit effect pool player ke saath hi rakha hai — prefab scene ke
+        // object ko reference nahi kar sakta, isliye pool andar hi hai
+        var poolGo = new GameObject("HitEffectPool");
+        poolGo.transform.SetParent(player.transform, false);
+        var pool = poolGo.AddComponent<ObjectPool>();
+
+        var poolSo = new SerializedObject(pool);
+        SetRef(poolSo, "prefab", fxPrefab);
+        poolSo.FindProperty("prewarmCount").intValue = 8;
+        poolSo.FindProperty("maxSize").intValue = 24;
+        poolSo.ApplyModifiedPropertiesWithoutUndo();
+
+        var healthSo = new SerializedObject(health);
+        var hitboxes = healthSo.FindProperty("hitboxColliders");
+        hitboxes.arraySize = 1;
+        hitboxes.GetArrayElementAtIndex(0).objectReferenceValue = hitbox;
+        healthSo.ApplyModifiedPropertiesWithoutUndo();
+
+        var gunSo = new SerializedObject(gun);
+        SetRef(gunSo, "hitEffectPool", pool);
+        SetRef(gunSo, "gunAudio", audio);
+        // Gun ki awaazein project me pehle se bani hain (Assets/Audio,
+        // khud synthesize ki hui — copyright ka koi issue nahi).
+        SetRef(gunSo, "shootClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/shoot.wav"));
+        SetRef(gunSo, "reloadClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/reload.wav"));
+        SetRef(gunSo, "emptyClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/empty.wav"));
+        // arCamera khaali chhoda hai — ShootingController.Awake Camera.main
+        // khud utha leta hai.
+        gunSo.ApplyModifiedPropertiesWithoutUndo();
+
+        PrefabUtility.SaveAsPrefabAsset(player, PlayerPrefabPath);
+        UnityEngine.Object.DestroyImmediate(player);
+    }
+
+    // ------------------------------------------------------------------
+    // Chhote helpers
+    // ------------------------------------------------------------------
+    private static void EnsureFolders()
+    {
+        foreach (string folder in new[] { "Assets/Scenes", "Assets/Prefabs", "Assets/Resources", "Assets/Materials" })
+        {
+            if (!AssetDatabase.IsValidFolder(folder))
+            {
+                string parent = Path.GetDirectoryName(folder).Replace('\\', '/');
+                AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
+            }
+        }
+    }
+
+    private static Material CreateMaterial(string path, Color color,
+        float metallic, float smoothness, bool transparent = false)
+    {
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null) return existing;
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                        ?? Shader.Find("Standard");
+        var mat = new Material(shader) { color = color };
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+        if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
+        if (transparent)
+        {
+            // URP + Standard dono ke liye pardarshi setting
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Mode")) mat.SetFloat("_Mode", 3f);
+            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            mat.SetInt("_ZWrite", 0);
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        }
+        AssetDatabase.CreateAsset(mat, path);
+        return mat;
+    }
+
+    private static GameObject CreatePanel(Transform parent, string name, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        go.GetComponent<Image>().color = color;
+        return go;
+    }
+
+    private static TMP_Text CreateText(Transform parent, string name, string text,
+        float fontSize, Vector2 anchor, Vector2 size,
+        FontStyles style = FontStyles.Normal)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size);
+        var tmp = go.GetComponent<TextMeshProUGUI>();
+        tmp.text = text;
+        tmp.fontSize = fontSize;
+        tmp.fontStyle = style;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+
+    private static Button CreateButton(Transform parent, string name, string label,
+        Vector2 anchor, Color color, Vector2? size = null)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size ?? new Vector2(560f, 120f));
+        go.GetComponent<Image>().color = color;
+        CreateText(go.transform, "Label", label, 48,
+            new Vector2(0.5f, 0.5f), new Vector2(540f, 110f), FontStyles.Bold);
+        return go.GetComponent<Button>();
+    }
+
+    private static TMP_InputField CreateInput(Transform parent, string name,
+        string placeholder, Vector2 anchor, int characterLimit)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image),
+            typeof(TMP_InputField));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, new Vector2(640f, 110f));
+        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.92f);
+
+        var textArea = new GameObject("Text Area", typeof(RectTransform),
+            typeof(RectMask2D));
+        textArea.transform.SetParent(go.transform, false);
+        var areaRt = (RectTransform)textArea.transform;
+        areaRt.anchorMin = Vector2.zero;
+        areaRt.anchorMax = Vector2.one;
+        areaRt.offsetMin = new Vector2(24f, 8f);
+        areaRt.offsetMax = new Vector2(-24f, -8f);
+
+        var placeholderText = CreateText(textArea.transform, "Placeholder", placeholder,
+            42, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f));
+        placeholderText.color = new Color(0.4f, 0.4f, 0.4f);
+        placeholderText.alignment = TextAlignmentOptions.Left;
+
+        var inputText = CreateText(textArea.transform, "Text", "", 44,
+            new Vector2(0.5f, 0.5f), new Vector2(600f, 90f));
+        inputText.color = Color.black;
+        inputText.alignment = TextAlignmentOptions.Left;
+
+        var input = go.GetComponent<TMP_InputField>();
+        input.textViewport = areaRt;
+        input.textComponent = inputText;
+        input.placeholder = placeholderText;
+        input.characterLimit = characterLimit;
+        return input;
+    }
+
+    private static Slider CreateHealthBar(Transform parent)
+    {
+        var go = new GameObject("HealthBar", typeof(RectTransform), typeof(Slider));
+        go.transform.SetParent(parent, false);
+        Place(go, new Vector2(0.24f, 0.06f), new Vector2(460f, 44f));
+
+        var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bg.transform.SetParent(go.transform, false);
+        Stretch(bg);
+        bg.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(go.transform, false);
+        Stretch(fillArea);
+        var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(fillArea.transform, false);
+        Stretch(fill);
+        fill.GetComponent<Image>().color = new Color(0.15f, 0.85f, 0.3f);
+
+        var slider = go.GetComponent<Slider>();
+        slider.fillRect = (RectTransform)fill.transform;
+        slider.targetGraphic = fill.GetComponent<Image>();
+        slider.minValue = 0f;
+        slider.maxValue = 100f;
+        slider.value = 100f;
+        slider.interactable = false; // sirf dikhane ke liye, khinchne ke liye nahi
+        return slider;
+    }
+
+    private static GameObject CreateBar(Transform parent, Vector2 offset, Vector2 size,
+        Color? color = null)
+    {
+        var go = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = offset;
+        rt.sizeDelta = size;
+        var img = go.GetComponent<Image>();
+        img.color = color ?? Color.white;
+        img.raycastTarget = false;
+        return go;
+    }
+
+    /// <summary>Anchor point par rakho, size fix.</summary>
+    private static void Place(GameObject go, Vector2 anchor, Vector2 size)
+    {
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = size;
+    }
+
+    private static void Stretch(GameObject go)
+    {
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
+
+    private static void SetRef(SerializedObject so, string property, UnityEngine.Object value)
+    {
+        SerializedProperty prop = so.FindProperty(property);
+        if (prop == null)
+        {
+            Debug.LogWarning("[Gali Fight] Serialized field nahi mila: " + property +
+                             " — script me naam badla hai kya?");
+            return;
+        }
+        prop.objectReferenceValue = value;
+    }
+
+    /// <summary>
+    /// Optional package ke component ko bina compile-time dependency ke lagao.
+    /// Mila to true, na mila to warning (agar message diya ho) aur false.
+    /// </summary>
+    private static bool AddComponentByName(GameObject go, string typeName, string warnIfMissing)
+    {
+        Type type = Type.GetType(typeName);
+        if (type == null)
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                type = assembly.GetType(typeName);
+                if (type != null) break;
+            }
+        }
+        if (type == null)
+        {
+            if (warnIfMissing != null) Debug.LogWarning("[Gali Fight] " + warnIfMissing);
+            return false;
+        }
+        go.AddComponent(type);
+        return true;
+    }
+
+    private static void AddSceneToBuildSettings(string scenePath)
+    {
+        var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(
+            EditorBuildSettings.scenes);
+        if (scenes.Exists(s => s.path == scenePath)) return;
+        scenes.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+        EditorBuildSettings.scenes = scenes.ToArray();
+    }
+}

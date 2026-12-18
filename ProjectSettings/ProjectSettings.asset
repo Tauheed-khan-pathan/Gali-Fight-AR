@@ -1,0 +1,33 @@
+# Gali Fight AR — minimal ProjectSettings
+# NOTE: Ye sirf zaroori fields hain. Unity Editor pehli baar project
+# kholne par baaki saare default fields is file me khud bhar dega.
+# Settings badalni hon to Unity me Edit > Project Settings > Player se badlo.
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 26
+  productName: Gali Fight AR
+  companyName: Shaheen Enterprises
+  # 0 = Portrait (AR shooter phone pakad kar khelna hai)
+  defaultScreenOrientation: 0
+  allowedAutorotateToPortrait: 1
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 0
+  allowedAutorotateToLandscapeLeft: 0
+  bundleVersion: 1.0
+  AndroidBundleVersionCode: 1
+  applicationIdentifier:
+    Android: com.shaheenenterprises.galifightar
+  overrideDefaultApplicationIdentifier: 1
+  # API 24 = Android 7.0 (ARCore ke liye minimum), API 34 = Android 14
+  AndroidMinSdkVersion: 24
+  AndroidTargetSdkVersion: 34
+  AndroidIsGame: 1
+  ForceInternetPermission: 1
+  # 2 = ARM64 (Play Store ke liye zaroori)
+  AndroidTargetArchitectures: 2
+  scriptingBackend:
+    Android: 1
+  cameraUsageDescription: Camera is used for AR gameplay so you can see your friends and aim in the real world.
