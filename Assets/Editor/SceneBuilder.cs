@@ -45,10 +45,10 @@ public static class SceneBuilder
     private const string HitboxMaterialPath = "Assets/Materials/PlayerHitbox.mat";
 
     // Brand colors (logo wale: silver/red/black + neon cyan accent)
-    private static readonly Color NeonCyan = new Color(0.1f, 0.9f, 1f);
-    private static readonly Color FightRed = new Color(0.9f, 0.1f, 0.15f);
-    private static readonly Color PanelDark = new Color(0.02f, 0.03f, 0.07f, 1f);
-    private static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+    private static readonly Color NeonCyan = new Color(0.13f, 0.83f, 0.93f);
+    private static readonly Color FightRed = new Color(0.92f, 0.16f, 0.20f);
+    private static readonly Color PanelDark = new Color(0.03f, 0.04f, 0.08f, 1f);
+    private static readonly Color ButtonDark = new Color(0.08f, 0.11f, 0.19f, 1f);
 
     [MenuItem("Gali Fight/Build Game Scene")]
     public static void BuildGameScene()
@@ -272,7 +272,7 @@ public static class SceneBuilder
             new Vector2(820f, 155f));
         CreateText(m, "OrText", "—  OR JOIN A FRIEND  —", 34,
             new Vector2(0.5f, 0.545f), new Vector2(800f, 55f), FontStyles.Bold)
-            .color = new Color(0.72f, 0.76f, 0.85f);
+            .color = new Color(0.58f, 0.64f, 0.76f);
         ui.CodeInput = CreateInput(m, "CodeInput", "Room code (4 letters)",
             new Vector2(0.5f, 0.49f), characterLimit: 4);
         ui.CodeInput.contentType = TMP_InputField.ContentType.Alphanumeric;
@@ -280,7 +280,7 @@ public static class SceneBuilder
             "JOIN ROOM", new Vector2(0.5f, 0.415f), ButtonDark,
             new Vector2(820f, 125f));
         ui.StartButton = CreateButton(m, "StartMatchButton",
-            "START MATCH", new Vector2(0.5f, 0.325f), new Color(0.08f, 0.62f, 0.22f, 1f),
+            "START MATCH", new Vector2(0.5f, 0.325f), new Color(0.05f, 0.65f, 0.35f, 1f),
             new Vector2(820f, 145f));
         ui.StartButton.gameObject.SetActive(false);
 
@@ -627,6 +627,8 @@ public static class SceneBuilder
         tmp.fontSize = fontSize;
         tmp.fontStyle = style;
         tmp.alignment = TextAlignmentOptions.Center;
+        tmp.characterSpacing = style == FontStyles.Bold ? 4f : 0f;
+        tmp.lineSpacing = 8f;
         tmp.color = Color.white;
         tmp.raycastTarget = false;
         return tmp;
@@ -663,7 +665,7 @@ public static class SceneBuilder
             typeof(TMP_InputField));
         go.transform.SetParent(parent, false);
         Place(go, anchor, new Vector2(820f, 105f));
-        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.96f);
+        go.GetComponent<Image>().color = new Color(0.08f, 0.11f, 0.19f, 1f);
 
         var textArea = new GameObject("Text Area", typeof(RectTransform),
             typeof(RectMask2D));
@@ -676,12 +678,13 @@ public static class SceneBuilder
 
         var placeholderText = CreateText(textArea.transform, "Placeholder", placeholder,
             42, new Vector2(0.5f, 0.5f), new Vector2(760f, 90f));
-        placeholderText.color = new Color(0.4f, 0.4f, 0.4f);
+        placeholderText.color = new Color(0.45f, 0.50f, 0.62f);
         placeholderText.alignment = TextAlignmentOptions.Left;
 
         var inputText = CreateText(textArea.transform, "Text", "", 44,
             new Vector2(0.5f, 0.5f), new Vector2(760f, 90f));
-        inputText.color = Color.black;
+        inputText.color = Color.white;
+        inputText.fontStyle = FontStyles.Bold;
         inputText.alignment = TextAlignmentOptions.Left;
 
         var input = go.GetComponent<TMP_InputField>();

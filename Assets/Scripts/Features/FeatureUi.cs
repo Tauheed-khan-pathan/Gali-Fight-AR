@@ -15,15 +15,15 @@ public static class FeatureUi
 {
     public static TMP_FontAsset Font;
 
-    public static readonly Color NeonCyan = new Color(0.10f, 0.90f, 1.00f);
-    public static readonly Color FightRed = new Color(0.90f, 0.10f, 0.15f);
+    public static readonly Color NeonCyan = new Color(0.13f, 0.83f, 0.93f);
+    public static readonly Color FightRed = new Color(0.92f, 0.16f, 0.20f);
     // Poora opaque: halka pardarshi panel menu ke buttons ko peeche se
     // dikhata tha aur tutorial/menu overlap lagta tha (pehle APK screenshot)
-    public static readonly Color PanelDark = new Color(0.02f, 0.02f, 0.05f, 1f);
-    public static readonly Color ButtonDark = new Color(0.13f, 0.15f, 0.22f, 1f);
-    public static readonly Color CardDark = new Color(0.07f, 0.09f, 0.15f, 1f);
-    public static readonly Color MutedText = new Color(0.72f, 0.76f, 0.85f);
-    public static readonly Color Gold = new Color(1.00f, 0.75f, 0.10f);
+    public static readonly Color PanelDark = new Color(0.03f, 0.04f, 0.08f, 1f);
+    public static readonly Color ButtonDark = new Color(0.08f, 0.11f, 0.19f, 1f);
+    public static readonly Color CardDark = new Color(0.05f, 0.07f, 0.13f, 1f);
+    public static readonly Color MutedText = new Color(0.58f, 0.64f, 0.76f);
+    public static readonly Color Gold = new Color(0.98f, 0.72f, 0.18f);
 
     /// <summary>
     /// 3D cheezon (bot/power-up) ke liye saada rang wala material.
@@ -102,6 +102,10 @@ public static class FeatureUi
         tmp.fontStyle = style;
         tmp.alignment = alignment;
         tmp.color = color ?? Color.white;
+        // Typography system: bold heading/label me halki letter-spacing
+        // (bade games jaisa), body text normal — padhna aasan rahe.
+        tmp.characterSpacing = style == FontStyles.Bold ? 4f : 0f;
+        tmp.lineSpacing = 8f;
         tmp.enableWordWrapping = true;
         tmp.overflowMode = TextOverflowModes.Ellipsis;
         tmp.raycastTarget = false;
@@ -183,7 +187,7 @@ public static class FeatureUi
             typeof(TMP_InputField));
         go.transform.SetParent(parent, false);
         Place(go, anchor, new Vector2(640f, 110f));
-        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.92f);
+        go.GetComponent<Image>().color = new Color(0.08f, 0.11f, 0.19f, 1f); // dark input, safed dabba local lagta tha
 
         var textArea = new GameObject("Text Area", typeof(RectTransform),
             typeof(RectMask2D));
@@ -196,11 +200,11 @@ public static class FeatureUi
 
         var placeholderText = Text(textArea.transform, "Placeholder", placeholder,
             42f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
-            FontStyles.Normal, new Color(0.4f, 0.4f, 0.4f),
+            FontStyles.Normal, new Color(0.45f, 0.50f, 0.62f),
             TextAlignmentOptions.Left);
         var inputText = Text(textArea.transform, "Text", "",
             44f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
-            FontStyles.Normal, Color.black, TextAlignmentOptions.Left);
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
 
         var input = go.GetComponent<TMP_InputField>();
         input.textViewport = areaRt;
