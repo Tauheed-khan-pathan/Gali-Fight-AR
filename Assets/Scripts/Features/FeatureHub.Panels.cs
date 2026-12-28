@@ -441,7 +441,7 @@ public partial class FeatureHub
         var body = FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
             40f, new Vector2(0.5f, 0.60f), new Vector2(1100f, 560f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
-        body.enableWordWrapping = true; // lambi line screen se bahar na kate
+        body.textWrappingMode = TextWrappingModes.Normal; // lambi line screen se bahar na kate
 
         string dots = "";
         for (int i = 0; i < TutorialTitles.Length; i++)

@@ -106,7 +106,7 @@ public static class FeatureUi
         // (bade games jaisa), body text normal — padhna aasan rahe.
         tmp.characterSpacing = style == FontStyles.Bold ? 4f : 0f;
         tmp.lineSpacing = 8f;
-        tmp.enableWordWrapping = true;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
         tmp.overflowMode = TextOverflowModes.Ellipsis;
         tmp.raycastTarget = false;
         return tmp;
