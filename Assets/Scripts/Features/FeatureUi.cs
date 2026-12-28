@@ -20,7 +20,9 @@ public static class FeatureUi
     // Poora opaque: halka pardarshi panel menu ke buttons ko peeche se
     // dikhata tha aur tutorial/menu overlap lagta tha (pehle APK screenshot)
     public static readonly Color PanelDark = new Color(0.02f, 0.02f, 0.05f, 1f);
-    public static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+    public static readonly Color ButtonDark = new Color(0.13f, 0.15f, 0.22f, 1f);
+    public static readonly Color CardDark = new Color(0.07f, 0.09f, 0.15f, 1f);
+    public static readonly Color MutedText = new Color(0.72f, 0.76f, 0.85f);
     public static readonly Color Gold = new Color(1.00f, 0.75f, 0.10f);
 
     /// <summary>
@@ -100,6 +102,8 @@ public static class FeatureUi
         tmp.fontStyle = style;
         tmp.alignment = alignment;
         tmp.color = color ?? Color.white;
+        tmp.enableWordWrapping = true;
+        tmp.overflowMode = TextOverflowModes.Ellipsis;
         tmp.raycastTarget = false;
         return tmp;
     }
@@ -116,6 +120,19 @@ public static class FeatureUi
             new Vector2(0.5f, 0.5f), new Vector2(btnSize.x - 20f, btnSize.y - 10f),
             FontStyles.Bold);
         var button = go.GetComponent<Button>();
+        // Dabane par saaf feedback: rang halka + kinara chamke.
+        // Bina feedback ke player ko lagta hai touch kaam nahi kar raha.
+        var colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f);
+        colors.pressedColor = new Color(0.65f, 0.65f, 0.7f);
+        colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.8f);
+        colors.fadeDuration = 0.06f;
+        button.colors = colors;
+        button.targetGraphic = go.GetComponent<Image>();
+        var outline = go.AddComponent<Outline>();
+        outline.effectColor = new Color(1f, 1f, 1f, 0.22f);
+        outline.effectDistance = new Vector2(2f, -2f);
         button.onClick.AddListener(GameSounds.PlayUi); // har button ki click awaaz
         return button;
     }

@@ -77,6 +77,14 @@ public partial class MatchDirector
             if (featurePanel != null && featurePanel.gameObject.activeSelf)
                 menuVisible = false;
         }
+        // Room ban jaye to usi jagah COPY/SHARE aata hai — MODES/RANKS
+        // tab chhup jayein, warna do button ek dusre ke upar honge
+        if (menuVisible && canvasRoot != null)
+        {
+            Transform share = canvasRoot.Find("FeatureMenuRoot/ShareRow");
+            if (share != null && share.gameObject.activeSelf)
+                menuVisible = false;
+        }
         if (menuRoot != null && menuRoot.activeSelf != menuVisible)
             menuRoot.SetActive(menuVisible);
         if (hudRoot != null && hudRoot.activeSelf != hudVisible)
@@ -93,14 +101,15 @@ public partial class MatchDirector
         menuRoot.transform.SetParent(canvasRoot, false);
         FeatureUi.Stretch(menuRoot);
 
+        // Bottom nav ke theek upar do bade card-button: mode chuno / ranks
         var modesBtn = FeatureUi.Button(menuRoot.transform, "ModesButton",
-            "MODES", new Vector2(0.095f, 0.68f), FeatureUi.FightRed,
-            new Vector2(185f, 100f), 34f);
+            "GAME MODES", new Vector2(0.265f, 0.125f), FeatureUi.FightRed,
+            new Vector2(500f, 105f), 40f);
         modesBtn.onClick.AddListener(OpenModesPanel);
 
         var ranksBtn = FeatureUi.Button(menuRoot.transform, "RanksButton",
-            "RANKS", new Vector2(0.095f, 0.605f), FeatureUi.ButtonDark,
-            new Vector2(185f, 100f), 34f);
+            "RANKS", new Vector2(0.735f, 0.125f), FeatureUi.ButtonDark,
+            new Vector2(500f, 105f), 40f);
         ranksBtn.onClick.AddListener(OpenLeaderboardPanel);
     }
 
@@ -380,7 +389,7 @@ public partial class MatchDirector
 
         panelCloseButton = FeatureUi.Button(panelRoot.transform, "DirectorPanelClose",
             "CLOSE", new Vector2(0.5f, 0.055f), FeatureUi.FightRed,
-            new Vector2(420f, 105f), 44f);
+            new Vector2(560f, 115f), 46f);
         panelCloseButton.onClick.AddListener(() =>
         {
             System.Action action = panelCloseAction;

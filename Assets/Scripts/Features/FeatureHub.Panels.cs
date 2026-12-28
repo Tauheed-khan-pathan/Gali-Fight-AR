@@ -35,7 +35,7 @@ public partial class FeatureHub
 
         var closeBtn = FeatureUi.Button(panelRoot.transform, "PanelCloseButton",
             "CLOSE", new Vector2(0.5f, 0.055f), FeatureUi.FightRed,
-            new Vector2(420f, 105f), 44f);
+            new Vector2(560f, 115f), 46f);
         closeBtn.onClick.AddListener(ClosePanel);
 
         panelRoot.SetActive(false);
@@ -388,7 +388,7 @@ public partial class FeatureHub
             if (i < ProgressionStore.Achievements.Length - 1) lines.Append('\n');
         }
         FeatureUi.Text(c, "AchievementList", lines.ToString(), 37f,
-            new Vector2(0.5f, 0.36f), new Vector2(950f, 820f),
+            new Vector2(0.5f, 0.375f), new Vector2(950f, 740f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
     }
 
@@ -440,8 +440,10 @@ public partial class FeatureHub
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
         body.enableWordWrapping = true; // lambi line screen se bahar na kate
 
-        PanelText(c, (tutorialCardIndex + 1) + " / " + TutorialTitles.Length,
-            0.27f, 38f, new Color(0.75f, 0.75f, 0.8f));
+        string dots = "";
+        for (int i = 0; i < TutorialTitles.Length; i++)
+            dots += i == tutorialCardIndex ? "● " : "○ ";
+        PanelText(c, dots.Trim(), 0.27f, 44f, FeatureUi.NeonCyan);
 
         bool last = tutorialCardIndex >= TutorialTitles.Length - 1;
         var nextBtn = FeatureUi.Button(c, "TutorialNextButton",

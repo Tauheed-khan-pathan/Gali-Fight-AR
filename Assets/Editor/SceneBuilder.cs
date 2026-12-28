@@ -47,7 +47,7 @@ public static class SceneBuilder
     // Brand colors (logo wale: silver/red/black + neon cyan accent)
     private static readonly Color NeonCyan = new Color(0.1f, 0.9f, 1f);
     private static readonly Color FightRed = new Color(0.9f, 0.1f, 0.15f);
-    private static readonly Color PanelDark = new Color(0f, 0f, 0f, 0.65f);
+    private static readonly Color PanelDark = new Color(0.02f, 0.03f, 0.07f, 1f);
     private static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
 
     [MenuItem("Gali Fight/Build Game Scene")]
@@ -252,32 +252,45 @@ public static class SceneBuilder
     private static void BuildMenuPanel(Transform canvas, ref UiRefs ui)
     {
         ui.MenuPanel = CreatePanel(canvas, "MenuPanel", PanelDark);
+        Transform m = ui.MenuPanel.transform;
 
-        CreateText(ui.MenuPanel.transform, "Title", "GALI FIGHT AR", 84,
-            new Vector2(0.5f, 0.86f), new Vector2(900f, 130f), FontStyles.Bold);
+        // Upar ki patti (top bar ke peeche) + title block
+        CreateBarAt(m, new Vector2(0.5f, 0.985f), new Vector2(1080f, 8f), FightRed);
+        var title = CreateText(m, "Title", "GALI FIGHT AR", 96,
+            new Vector2(0.5f, 0.845f), new Vector2(980f, 130f), FontStyles.Bold);
+        title.color = Color.white;
+        var tagline = CreateText(m, "Tagline", "REAL ROOM. REAL FRIENDS. LASER TAG.", 36,
+            new Vector2(0.5f, 0.79f), new Vector2(980f, 60f), FontStyles.Bold);
+        tagline.color = NeonCyan;
 
-        ui.NameInput = CreateInput(ui.MenuPanel.transform, "NameInput", "Your name",
-            new Vector2(0.5f, 0.68f), characterLimit: 16);
-        ui.CodeInput = CreateInput(ui.MenuPanel.transform, "CodeInput", "Room code (4 letters)",
-            new Vector2(0.5f, 0.58f), characterLimit: 4);
+        ui.NameInput = CreateInput(m, "NameInput", "Your name",
+            new Vector2(0.5f, 0.715f), characterLimit: 16);
+
+        // Sabse bada kaam sabse bada button (research: ek clear PLAY action)
+        ui.CreateButton = CreateButton(m, "CreateRoomButton",
+            "CREATE ROOM", new Vector2(0.5f, 0.615f), FightRed,
+            new Vector2(820f, 155f));
+        CreateText(m, "OrText", "—  OR JOIN A FRIEND  —", 34,
+            new Vector2(0.5f, 0.545f), new Vector2(800f, 55f), FontStyles.Bold)
+            .color = new Color(0.72f, 0.76f, 0.85f);
+        ui.CodeInput = CreateInput(m, "CodeInput", "Room code (4 letters)",
+            new Vector2(0.5f, 0.49f), characterLimit: 4);
         ui.CodeInput.contentType = TMP_InputField.ContentType.Alphanumeric;
-
-        ui.CreateButton = CreateButton(ui.MenuPanel.transform, "CreateRoomButton",
-            "CREATE ROOM", new Vector2(0.5f, 0.47f), FightRed);
-        ui.JoinButton = CreateButton(ui.MenuPanel.transform, "JoinRoomButton",
-            "JOIN ROOM", new Vector2(0.5f, 0.385f), ButtonDark);
-        ui.StartButton = CreateButton(ui.MenuPanel.transform, "StartMatchButton",
-            "START MATCH", new Vector2(0.5f, 0.30f), new Color(0.1f, 0.55f, 0.2f, 0.95f));
-        // Room join hue bina START dikhna hi nahi chahiye — scene me hi
-        // band rakho, UIManager room join par host ko dikhayega
+        ui.JoinButton = CreateButton(m, "JoinRoomButton",
+            "JOIN ROOM", new Vector2(0.5f, 0.415f), ButtonDark,
+            new Vector2(820f, 125f));
+        ui.StartButton = CreateButton(m, "StartMatchButton",
+            "START MATCH", new Vector2(0.5f, 0.325f), new Color(0.08f, 0.62f, 0.22f, 1f),
+            new Vector2(820f, 145f));
         ui.StartButton.gameObject.SetActive(false);
 
-        ui.StatusText = CreateText(ui.MenuPanel.transform, "MenuStatusText", "", 40,
-            new Vector2(0.5f, 0.215f), new Vector2(900f, 70f));
-        ui.RoomCodeText = CreateText(ui.MenuPanel.transform, "RoomCodeText", "", 56,
-            new Vector2(0.5f, 0.155f), new Vector2(900f, 90f), FontStyles.Bold);
-        ui.PlayerCountText = CreateText(ui.MenuPanel.transform, "PlayerCountText", "", 44,
-            new Vector2(0.5f, 0.095f), new Vector2(900f, 80f));
+        ui.StatusText = CreateText(m, "MenuStatusText", "", 38,
+            new Vector2(0.5f, 0.27f), new Vector2(950f, 95f));
+        ui.RoomCodeText = CreateText(m, "RoomCodeText", "", 60,
+            new Vector2(0.5f, 0.225f), new Vector2(950f, 85f), FontStyles.Bold);
+        ui.RoomCodeText.color = NeonCyan;
+        ui.PlayerCountText = CreateText(m, "PlayerCountText", "", 42,
+            new Vector2(0.5f, 0.185f), new Vector2(950f, 65f));
     }
 
     private static void BuildHudPanel(Transform canvas, ref UiRefs ui)
@@ -308,13 +321,13 @@ public static class SceneBuilder
         ui.AmmoText = CreateText(ui.HudPanel.transform, "AmmoText", "12 / 12", 56,
             new Vector2(0.72f, 0.115f), new Vector2(360f, 90f), FontStyles.Bold);
         ui.ReloadingText = CreateText(ui.HudPanel.transform, "ReloadingText", "RELOADING...", 48,
-            new Vector2(0.5f, 0.38f), new Vector2(600f, 90f), FontStyles.Bold).gameObject;
+            new Vector2(0.5f, 0.38f), new Vector2(760f, 90f), FontStyles.Bold).gameObject;
         ui.ReloadingText.SetActive(false);
 
         ui.FireButton = CreateButton(ui.HudPanel.transform, "FireButton", "FIRE",
-            new Vector2(0.83f, 0.24f), FightRed, new Vector2(240f, 240f));
+            new Vector2(0.82f, 0.22f), FightRed, new Vector2(270f, 270f));
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
-            new Vector2(0.83f, 0.40f), ButtonDark, new Vector2(240f, 110f));
+            new Vector2(0.82f, 0.405f), ButtonDark, new Vector2(270f, 115f));
 
         ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
     }
@@ -626,9 +639,21 @@ public static class SceneBuilder
         go.transform.SetParent(parent, false);
         Place(go, anchor, size ?? new Vector2(560f, 120f));
         go.GetComponent<Image>().color = color;
-        CreateText(go.transform, "Label", label, 48,
-            new Vector2(0.5f, 0.5f), new Vector2(540f, 110f), FontStyles.Bold);
-        return go.GetComponent<Button>();
+        Vector2 btnSize = size ?? new Vector2(560f, 120f);
+        CreateText(go.transform, "Label", label, btnSize.y > 135f ? 56 : 48,
+            new Vector2(0.5f, 0.5f), new Vector2(btnSize.x - 24f, btnSize.y - 14f),
+            FontStyles.Bold);
+        var button = go.GetComponent<Button>();
+        var colors = button.colors;
+        colors.pressedColor = new Color(0.65f, 0.65f, 0.7f);
+        colors.disabledColor = new Color(0.45f, 0.45f, 0.5f, 0.8f);
+        colors.fadeDuration = 0.06f;
+        button.colors = colors;
+        button.targetGraphic = go.GetComponent<Image>();
+        var outline = go.AddComponent<Outline>();
+        outline.effectColor = new Color(1f, 1f, 1f, 0.22f);
+        outline.effectDistance = new Vector2(2f, -2f);
+        return button;
     }
 
     private static TMP_InputField CreateInput(Transform parent, string name,
@@ -637,8 +662,8 @@ public static class SceneBuilder
         var go = new GameObject(name, typeof(RectTransform), typeof(Image),
             typeof(TMP_InputField));
         go.transform.SetParent(parent, false);
-        Place(go, anchor, new Vector2(640f, 110f));
-        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.92f);
+        Place(go, anchor, new Vector2(820f, 105f));
+        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.96f);
 
         var textArea = new GameObject("Text Area", typeof(RectTransform),
             typeof(RectMask2D));
@@ -650,12 +675,12 @@ public static class SceneBuilder
         areaRt.offsetMax = new Vector2(-24f, -8f);
 
         var placeholderText = CreateText(textArea.transform, "Placeholder", placeholder,
-            42, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f));
+            42, new Vector2(0.5f, 0.5f), new Vector2(760f, 90f));
         placeholderText.color = new Color(0.4f, 0.4f, 0.4f);
         placeholderText.alignment = TextAlignmentOptions.Left;
 
         var inputText = CreateText(textArea.transform, "Text", "", 44,
-            new Vector2(0.5f, 0.5f), new Vector2(600f, 90f));
+            new Vector2(0.5f, 0.5f), new Vector2(760f, 90f));
         inputText.color = Color.black;
         inputText.alignment = TextAlignmentOptions.Left;
 
@@ -710,6 +735,16 @@ public static class SceneBuilder
         img.color = color ?? Color.white;
         img.raycastTarget = false;
         return go;
+    }
+
+    private static void CreateBarAt(Transform parent, Vector2 anchor, Vector2 size, Color color)
+    {
+        var go = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size);
+        var img = go.GetComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
     }
 
     /// <summary>Anchor point par rakho, size fix.</summary>

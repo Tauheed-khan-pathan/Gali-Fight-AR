@@ -245,19 +245,26 @@ public partial class FeatureHub : MonoBehaviour
             40f, new Vector2(0.30f, 0.905f), new Vector2(430f, 70f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
 
-        // Upar-daayein: settings
+        // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
+        // player ko pata chale ye kya hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
-            "SETTINGS", new Vector2(0.86f, 0.95f), FeatureUi.ButtonDark,
-            new Vector2(260f, 90f), 36f);
+            "SETTINGS", new Vector2(0.85f, 0.955f), FeatureUi.ButtonDark,
+            new Vector2(280f, 92f), 36f);
         settingsBtn.onClick.AddListener(OpenSettings);
 
-        // Daayein kinare button column (menu ke center inputs se takrata nahi)
+        // Neeche bottom navigation — research: 5-6 bade tab, anguthe ke
+        // paas, side column hata diya (wahi overlap ki jad tha).
+        FeatureUi.Box(menuRoot.transform, "BottomNavBar",
+            new Vector2(0.5f, 0.045f), new Vector2(1080f, 150f),
+            new Color(0.04f, 0.05f, 0.09f, 1f));
         string[] labels = { "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
         for (int i = 0; i < labels.Length; i++)
         {
+            float x = 0.085f + i * 0.166f;
             var btn = FeatureUi.Button(menuRoot.transform, labels[i] + "Button",
-                labels[i], new Vector2(0.905f, 0.68f - i * 0.075f),
-                FeatureUi.ButtonDark, new Vector2(185f, 100f), 32f);
+                labels[i], new Vector2(x, 0.045f),
+                i == 5 ? FeatureUi.FightRed : FeatureUi.ButtonDark,
+                new Vector2(168f, 118f), 27f);
             int index = i;
             btn.onClick.AddListener(() => OnMenuSideButton(index));
         }
@@ -267,15 +274,15 @@ public partial class FeatureHub : MonoBehaviour
         shareRow.transform.SetParent(menuRoot.transform, false);
         FeatureUi.Stretch(shareRow);
         var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
-            "COPY CODE", new Vector2(0.27f, 0.04f), FeatureUi.ButtonDark,
+            "COPY CODE", new Vector2(0.27f, 0.125f), FeatureUi.ButtonDark,
             new Vector2(400f, 95f), 38f);
         copyBtn.onClick.AddListener(CopyRoomCode);
         var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
-            "SHARE", new Vector2(0.73f, 0.04f), FeatureUi.FightRed,
+            "SHARE", new Vector2(0.73f, 0.125f), FeatureUi.FightRed,
             new Vector2(400f, 95f), 38f);
         shareBtn.onClick.AddListener(ShareRoomCode);
         shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
-            30f, new Vector2(0.5f, 0.04f), new Vector2(330f, 60f));
+            30f, new Vector2(0.5f, 0.175f), new Vector2(700f, 55f));
         shareRow.SetActive(false);
     }
 
