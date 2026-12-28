@@ -24,6 +24,30 @@ public static class FeatureUi
     public static readonly Color CardDark = new Color(0.05f, 0.07f, 0.13f, 1f);
     public static readonly Color MutedText = new Color(0.58f, 0.64f, 0.76f);
     public static readonly Color Gold = new Color(0.98f, 0.72f, 0.18f);
+    // AAA design tokens (29 Dec 2026): charcoal/gunmetal + red/cyan/gold
+    public static readonly Color Charcoal = new Color(0.035f, 0.045f, 0.075f, 1f);
+    public static readonly Color Gunmetal = new Color(0.10f, 0.13f, 0.20f, 1f);
+    public static readonly Color Surface = new Color(0.065f, 0.085f, 0.14f, 1f);
+    public static readonly Color Success = new Color(0.08f, 0.62f, 0.32f, 1f);
+    private static Sprite roundedSprite;
+    private static Sprite circleSprite;
+    public static Sprite RoundedSprite => roundedSprite ??= MakeShapeSprite(false);
+    public static Sprite CircleSprite => circleSprite ??= MakeShapeSprite(true);
+    private static Sprite MakeShapeSprite(bool circle)
+    {
+        const int s=128; var tex=new Texture2D(s,s,TextureFormat.RGBA32,false);
+        for(int y=0;y<s;y++)for(int x=0;x<s;x++){
+            float dx=x-s/2f+0.5f, dy=y-s/2f+0.5f; float a;
+            if(circle){ float d=Mathf.Sqrt(dx*dx+dy*dy); a=Mathf.Clamp01(s/2f-d); }
+            else { float r=22f; float qx=Mathf.Max(Mathf.Abs(dx)-(s/2f-r),0f), qy=Mathf.Max(Mathf.Abs(dy)-(s/2f-r),0f);
+                   a=Mathf.Clamp01(r-Mathf.Sqrt(qx*qx+qy*qy)+0.5f); }
+            tex.SetPixel(x,y,new Color(1f,1f,1f,a));
+        }
+        tex.Apply(); return Sprite.Create(tex,new Rect(0,0,s,s),new Vector2(.5f,.5f),100f,0,SpriteMeshType.FullRect,new Vector4(24,24,24,24));
+    }
+    public static void StyleImage(Image img,bool circle=false){
+        if(img==null)return; img.sprite=circle?CircleSprite:RoundedSprite; img.type=Image.Type.Sliced;
+    }
 
     /// <summary>
     /// 3D cheezon (bot/power-up) ke liye saada rang wala material.
@@ -83,6 +107,7 @@ public static class FeatureUi
         Place(go, anchor, size);
         var img = go.GetComponent<Image>();
         img.color = color;
+        StyleImage(img);
         img.raycastTarget = false;
         return img;
     }
@@ -120,6 +145,17 @@ public static class FeatureUi
         go.transform.SetParent(parent, false);
         Place(go, anchor, btnSize);
         go.GetComponent<Image>().color = color;
+        StyleImage(go.GetComponent<Image>());
+        var shadow = go.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f,0f,0f,0.45f);
+        shadow.effectDistance = new Vector2(0f,-6f);
+        var shine = new GameObject("Shine", typeof(RectTransform), typeof(Image));
+        shine.transform.SetParent(go.transform,false);
+        var srt=(RectTransform)shine.transform;
+        srt.anchorMin=new Vector2(0.04f,0.86f); srt.anchorMax=new Vector2(0.96f,0.97f);
+        srt.offsetMin=Vector2.zero; srt.offsetMax=Vector2.zero;
+        var simg=shine.GetComponent<Image>(); simg.color=new Color(1f,1f,1f,0.14f);
+        simg.raycastTarget=false; StyleImage(simg);
         Text(go.transform, "Label", label, fontSize,
             new Vector2(0.5f, 0.5f), new Vector2(btnSize.x - 20f, btnSize.y - 10f),
             FontStyles.Bold);

@@ -14,3 +14,6 @@
 - [ ] Phone screenshot se polish
 ## P3/P4
 - [ ] Performance low-end test, Play Store (Ammi PAN, 12 testers)
+- [x] v1.7 phone par chala (camera/HUD/modes/lobby/daily screenshots)
+- [x] AAA UI redesign v1.8 code (splash, chips, gol TAG, gun, music)
+- [ ] v1.8 build green + phone screenshot verify

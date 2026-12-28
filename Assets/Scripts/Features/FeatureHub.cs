@@ -152,8 +152,8 @@ public partial class FeatureHub : MonoBehaviour
         // taaki Tauheed ko pakka pata chale phone par naya build chala
         // hai ya purana (29 Dec 2026: purana APK install hone ka shak).
         var versionLabel = FeatureUi.Text(canvasRoot, "VersionLabel",
-            "v" + Application.version, 30f, new Vector2(0.045f, 0.965f),
-            new Vector2(220f, 44f), FontStyles.Bold, FeatureUi.MutedText,
+            "v" + Application.version, 26f, new Vector2(0.04f, 0.035f),
+            new Vector2(240f, 40f), FontStyles.Bold, FeatureUi.MutedText,
             TextAlignmentOptions.Left);
         versionLabel.transform.SetAsLastSibling();
         BuildHudExtras();
@@ -264,7 +264,7 @@ public partial class FeatureHub : MonoBehaviour
             36f, new Vector2(0.155f, 0.945f), new Vector2(380f, 70f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
         coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
-            40f, new Vector2(0.155f, 0.88f), new Vector2(380f, 60f),
+            40f, new Vector2(0.165f, 0.865f), new Vector2(380f, 60f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
 
         // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din

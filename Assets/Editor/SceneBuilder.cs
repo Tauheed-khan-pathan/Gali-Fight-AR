@@ -167,20 +167,42 @@ public static class SceneBuilder
         gun.transform.localPosition = new Vector3(0.16f, -0.16f, 0.42f);
         gun.transform.localRotation = Quaternion.Euler(0f, 4f, 0f);
 
-        // Body
+        // AAA gun: gunmetal body, red accent, cyan energy core (apni design)
+        Material dark = CreateMaterial("Assets/Materials/GunDark.mat",
+            new Color(0.07f, 0.09f, 0.13f), metallic: 0.85f, smoothness: 0.55f);
+        Material silver = CreateMaterial("Assets/Materials/GunSilver.mat",
+            new Color(0.62f, 0.68f, 0.76f), metallic: 0.95f, smoothness: 0.8f);
+        Material red = CreateMaterial("Assets/Materials/GunRed.mat",
+            FightRed, metallic: 0.4f, smoothness: 0.6f);
         AddShape(gun, "Body", PrimitiveType.Cube,
-            new Vector3(0f, 0f, 0f), new Vector3(0.05f, 0.09f, 0.34f), gunMat);
-        // Barrel (cylinder ko aage ki taraf ghumaya)
+            new Vector3(0f, 0f, 0f), new Vector3(0.055f, 0.10f, 0.36f), dark);
+        AddShape(gun, "TopRail", PrimitiveType.Cube,
+            new Vector3(0f, 0.062f, 0.03f), new Vector3(0.03f, 0.025f, 0.30f), silver);
+        AddShape(gun, "EnergyCore", PrimitiveType.Cube,
+            new Vector3(0.031f, 0f, 0.02f), new Vector3(0.008f, 0.045f, 0.20f), gunMat);
+        AddShape(gun, "EnergyCoreL", PrimitiveType.Cube,
+            new Vector3(-0.031f, 0f, 0.02f), new Vector3(0.008f, 0.045f, 0.20f), gunMat);
+        AddShape(gun, "AccentStripe", PrimitiveType.Cube,
+            new Vector3(0f, -0.038f, 0.05f), new Vector3(0.058f, 0.018f, 0.26f), red);
         var barrel = AddShape(gun, "Barrel", PrimitiveType.Cylinder,
-            new Vector3(0f, 0.02f, 0.24f), new Vector3(0.035f, 0.14f, 0.035f), gunMat);
+            new Vector3(0f, 0.02f, 0.26f), new Vector3(0.034f, 0.15f, 0.034f), silver);
         barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        // Grip
+        var muzzle = AddShape(gun, "Muzzle", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.02f, 0.38f), new Vector3(0.05f, 0.045f, 0.05f), dark);
+        muzzle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         var grip = AddShape(gun, "Grip", PrimitiveType.Cube,
-            new Vector3(0f, -0.09f, -0.08f), new Vector3(0.045f, 0.13f, 0.06f), gunMat);
+            new Vector3(0f, -0.10f, -0.09f), new Vector3(0.048f, 0.14f, 0.065f), dark);
         grip.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
-        // Sight
+        AddShape(gun, "GripAccent", PrimitiveType.Cube,
+            new Vector3(0f, -0.145f, -0.115f), new Vector3(0.052f, 0.03f, 0.07f), red);
+        AddShape(gun, "Magazine", PrimitiveType.Cube,
+            new Vector3(0f, -0.09f, 0.06f), new Vector3(0.04f, 0.11f, 0.055f), silver);
         AddShape(gun, "Sight", PrimitiveType.Cube,
-            new Vector3(0f, 0.07f, 0.02f), new Vector3(0.02f, 0.04f, 0.08f), gunMat);
+            new Vector3(0f, 0.095f, 0.02f), new Vector3(0.022f, 0.045f, 0.09f), dark);
+        AddShape(gun, "SightDot", PrimitiveType.Sphere,
+            new Vector3(0f, 0.105f, 0.07f), new Vector3(0.016f, 0.016f, 0.016f), gunMat);
+        AddShape(gun, "Stock", PrimitiveType.Cube,
+            new Vector3(0f, -0.01f, -0.22f), new Vector3(0.045f, 0.08f, 0.10f), dark);
 
         // Muzzle flash — goli chalne par UIManager ise ek pal dikhata hai
         var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -257,37 +279,37 @@ public static class SceneBuilder
         // Upar ki patti (top bar ke peeche) + title block
         CreateBarAt(m, new Vector2(0.5f, 0.985f), new Vector2(1920f, 8f), FightRed);
         var title = CreateText(m, "Title", "GALI FIGHT AR", 104,
-            new Vector2(0.27f, 0.80f), new Vector2(900f, 140f), FontStyles.Bold);
+            new Vector2(0.27f, 0.765f), new Vector2(900f, 130f), FontStyles.Bold);
         title.color = Color.white;
         var tagline = CreateText(m, "Tagline", "REAL ROOM. REAL FRIENDS. LASER TAG.", 36,
-            new Vector2(0.27f, 0.70f), new Vector2(900f, 60f), FontStyles.Bold);
+            new Vector2(0.27f, 0.675f), new Vector2(900f, 56f), FontStyles.Bold);
         tagline.color = NeonCyan;
 
         ui.NameInput = CreateInput(m, "NameInput", "Your name",
-            new Vector2(0.27f, 0.58f), characterLimit: 16);
+            new Vector2(0.27f, 0.565f), characterLimit: 16);
 
         // Sabse bada kaam sabse bada button (research: ek clear PLAY action)
         ui.CreateButton = CreateButton(m, "CreateRoomButton",
-            "CREATE ROOM", new Vector2(0.27f, 0.42f), FightRed,
+            "CREATE ROOM", new Vector2(0.27f, 0.415f), FightRed,
             new Vector2(760f, 150f));
         CreateText(m, "OrText", "—  OR JOIN A FRIEND  —", 34,
-            new Vector2(0.73f, 0.80f), new Vector2(760f, 55f), FontStyles.Bold)
+            new Vector2(0.73f, 0.765f), new Vector2(760f, 55f), FontStyles.Bold)
             .color = new Color(0.58f, 0.64f, 0.76f);
         ui.CodeInput = CreateInput(m, "CodeInput", "Room code (4 letters)",
-            new Vector2(0.73f, 0.68f), characterLimit: 4);
+            new Vector2(0.73f, 0.665f), characterLimit: 4);
         ui.CodeInput.contentType = TMP_InputField.ContentType.Alphanumeric;
         ui.JoinButton = CreateButton(m, "JoinRoomButton",
-            "JOIN ROOM", new Vector2(0.73f, 0.52f), ButtonDark,
+            "JOIN ROOM", new Vector2(0.73f, 0.515f), ButtonDark,
             new Vector2(760f, 130f));
         ui.StartButton = CreateButton(m, "StartMatchButton",
-            "START MATCH", new Vector2(0.73f, 0.36f), new Color(0.05f, 0.65f, 0.35f, 1f),
+            "START MATCH", new Vector2(0.73f, 0.365f), new Color(0.05f, 0.65f, 0.35f, 1f),
             new Vector2(760f, 145f));
         ui.StartButton.gameObject.SetActive(false);
 
         ui.StatusText = CreateText(m, "MenuStatusText", "", 38,
-            new Vector2(0.5f, 0.22f), new Vector2(1500f, 80f));
+            new Vector2(0.5f, 0.235f), new Vector2(1200f, 70f));
         ui.RoomCodeText = CreateText(m, "RoomCodeText", "", 60,
-            new Vector2(0.27f, 0.30f), new Vector2(760f, 85f), FontStyles.Bold);
+            new Vector2(0.27f, 0.305f), new Vector2(760f, 80f), FontStyles.Bold);
         ui.RoomCodeText.color = NeonCyan;
         ui.PlayerCountText = CreateText(m, "PlayerCountText", "", 42,
             new Vector2(0.27f, 0.24f), new Vector2(760f, 65f));
@@ -309,29 +331,29 @@ public static class SceneBuilder
         flashGo.SetActive(false);
 
         ui.TimerText = CreateText(ui.HudPanel.transform, "TimerText", "5:00", 64,
-            new Vector2(0.5f, 0.95f), new Vector2(400f, 100f), FontStyles.Bold);
+            new Vector2(0.5f, 0.935f), new Vector2(340f, 96f), FontStyles.Bold);
         ui.ScoreText = CreateText(ui.HudPanel.transform, "ScoreText", "0", 56,
-            new Vector2(0.08f, 0.93f), new Vector2(300f, 100f), FontStyles.Bold);
+            new Vector2(0.085f, 0.905f), new Vector2(300f, 96f), FontStyles.Bold);
 
         // Health bar + number (neeche-baayein)
         ui.HealthBar = CreateHealthBar(ui.HudPanel.transform);
         ui.HealthText = CreateText(ui.HudPanel.transform, "HealthText", "100", 52,
-            new Vector2(0.08f, 0.10f), new Vector2(300f, 90f), FontStyles.Bold);
+            new Vector2(0.075f, 0.115f), new Vector2(240f, 90f), FontStyles.Bold);
 
         ui.AmmoText = CreateText(ui.HudPanel.transform, "AmmoText", "12 / 12", 56,
-            new Vector2(0.92f, 0.88f), new Vector2(300f, 90f), FontStyles.Bold);
+            new Vector2(0.915f, 0.795f), new Vector2(320f, 96f), FontStyles.Bold);
         ui.ReloadingText = CreateText(ui.HudPanel.transform, "ReloadingText", "RELOADING...", 48,
             new Vector2(0.5f, 0.38f), new Vector2(760f, 90f), FontStyles.Bold).gameObject;
         ui.ReloadingText.SetActive(false);
 
         ui.FireButton = CreateButton(ui.HudPanel.transform, "FireButton", "TAG",
-            new Vector2(0.90f, 0.24f), FightRed, new Vector2(260f, 260f));
+            new Vector2(0.905f, 0.235f), FightRed, new Vector2(270f, 270f));
         // AIM circle baayein (landscape HUD) — sirf nishan, raycast band
         var aimText = CreateText(ui.HudPanel.transform, "AimLabel", "AIM", 44,
-            new Vector2(0.10f, 0.24f), new Vector2(260f, 260f), FontStyles.Bold);
+            new Vector2(0.095f, 0.235f), new Vector2(250f, 250f), FontStyles.Bold);
         aimText.raycastTarget = false;
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
-            new Vector2(0.90f, 0.52f), ButtonDark, new Vector2(260f, 110f));
+            new Vector2(0.905f, 0.545f), ButtonDark, new Vector2(270f, 110f));
 
         ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
     }

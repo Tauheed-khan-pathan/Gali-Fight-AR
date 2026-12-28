@@ -158,7 +158,7 @@ public partial class MatchDirector
         announcementSubText.gameObject.SetActive(false);
 
         var pauseBtn = FeatureUi.Button(hudRoot.transform, "PauseButton",
-            "II", new Vector2(0.93f, 0.885f), FeatureUi.ButtonDark,
+            "II", new Vector2(0.945f, 0.925f), FeatureUi.ButtonDark,
             new Vector2(125f, 90f), 40f);
         pauseBtn.onClick.AddListener(OpenPause);
 
@@ -446,9 +446,9 @@ public partial class MatchDirector
             bool isSelected = mode == selected;
             var card = FeatureUi.Button(c, "ModeCard" + i,
                 (isSelected ? "> " : "") + def.Name + "\n" + def.Blurb,
-                new Vector2(0.5f, 0.835f - i * 0.115f),
+                new Vector2(0.5f, 0.825f - i * 0.108f),
                 isSelected ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(880f, 150f), 36f);
+                new Vector2(980f, 108f), 34f);
             card.onClick.AddListener(() =>
             {
                 GameModeCatalog.Select(mode);
@@ -458,14 +458,14 @@ public partial class MatchDirector
             });
         }
 
-        PanelText(c, "Bot difficulty (solo play)", 0.435f, 36f,
+        PanelText(c, "Bot difficulty (solo play)", 0.375f, 36f,
             new Color(0.8f, 0.8f, 0.85f), height: 55f);
         string[] difficultyNames = { "EASY", "NORMAL", "HARD" };
         for (int i = 0; i < 3; i++)
         {
             int level = i;
             var btn = FeatureUi.Button(c, "Difficulty" + i, difficultyNames[i],
-                new Vector2(0.22f + i * 0.28f, 0.38f),
+                new Vector2(0.22f + i * 0.28f, 0.325f),
                 (int)GameModeCatalog.Difficulty == i
                     ? FeatureUi.FightRed : FeatureUi.ButtonDark,
                 new Vector2(280f, 95f), 40f);
@@ -478,7 +478,7 @@ public partial class MatchDirector
 
         var playBtn = FeatureUi.Button(c, "PlayModeButton",
             "PLAY: " + GameModeCatalog.SelectedDef.Name,
-            new Vector2(0.5f, 0.285f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
+            new Vector2(0.5f, 0.235f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
             new Vector2(720f, 115f), 44f);
         playBtn.onClick.AddListener(PlaySelectedMode);
 
@@ -486,7 +486,7 @@ public partial class MatchDirector
             "Solo play adds bot drones. In a friends room, the host picks the mode.\n" +
             "Power-ups: green Heal - cyan Shield - orange Rapid - gold Ammo.\n" +
             "Shoot them or walk into them to pick up.",
-            0.175f, 33f, new Color(0.78f, 0.78f, 0.83f), height: 150f);
+            0.125f, 31f, new Color(0.78f, 0.78f, 0.83f), height: 130f);
     }
 
     // ------------------------------------------------------------------

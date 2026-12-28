@@ -196,11 +196,13 @@ public class UiAnimation : MonoBehaviour
         var root = new GameObject("GunShowcase", typeof(RectTransform));
         root.transform.SetParent(menu, false);
         gunShowcase = (RectTransform)root.transform;
-        gunShowcase.anchorMin = gunShowcase.anchorMax = new Vector2(0.5f, 0.16f);
+        gunShowcase.anchorMin = gunShowcase.anchorMax = new Vector2(0.5f, 0.155f);
         gunShowcase.sizeDelta = new Vector2(520f, 150f);
 
         // Neon gun shapes (apni design)
-        Part(root.transform, new Vector2(0f, 0f), new Vector2(360f, 62f), Cyan);          // body
+        Part(root.transform, new Vector2(0f, 0f), new Vector2(360f, 62f), new Color(0.10f,0.13f,0.20f)); // gunmetal body
+        Part(root.transform, new Vector2(0f, 10f), new Vector2(300f, 16f), Cyan); // energy core
+        Part(root.transform, new Vector2(0f, -24f), new Vector2(320f, 12f), Red); // accent
         Part(root.transform, new Vector2(245f, 8f), new Vector2(150f, 26f), Color.white); // barrel
         Part(root.transform, new Vector2(-70f, -62f), new Vector2(46f, 84f), Red);        // grip
         Part(root.transform, new Vector2(30f, 48f), new Vector2(90f, 26f), Gold);         // sight

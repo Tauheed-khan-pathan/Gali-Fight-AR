@@ -494,12 +494,23 @@ public partial class FeatureHub
         PanelText(c, "Welcome back, fighter!", 0.74f, 52f);
         PanelText(c, "+" + EconomyStore.NextDailyReward + " coins",
             0.64f, 84f, FeatureUi.Gold);
-        PanelText(c, "Login every day to grow your streak.\n" +
-                     "Day 7 reward is the biggest: 300 coins.",
-            0.52f, 40f, new Color(0.85f, 0.85f, 0.9f));
+        PanelText(c, "Login every day to grow your streak. Day 7: 300 coins.",
+            0.545f, 38f, new Color(0.85f, 0.85f, 0.9f));
+        for (int d = 0; d < EconomyStore.DailyRewards.Length; d++)
+        {
+            bool today = d == EconomyStore.Streak % EconomyStore.DailyRewards.Length;
+            FeatureUi.Box(c, "StreakCard" + d,
+                new Vector2(0.20f + d * 0.10f, 0.455f), new Vector2(165f, 105f),
+                today ? FeatureUi.Gold : FeatureUi.ButtonDark);
+            FeatureUi.Text(c, "StreakText" + d,
+                "DAY " + (d + 1) + "\n" + EconomyStore.DailyRewards[d],
+                32f, new Vector2(0.20f + d * 0.10f, 0.455f),
+                new Vector2(165f, 105f), FontStyles.Bold,
+                today ? Color.black : Color.white);
+        }
 
         var claimBtn = FeatureUi.Button(c, "DailyClaimPopupButton", "CLAIM",
-            new Vector2(0.5f, 0.38f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
+            new Vector2(0.5f, 0.335f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
             new Vector2(520f, 120f), 48f);
         claimBtn.onClick.AddListener(() =>
         {

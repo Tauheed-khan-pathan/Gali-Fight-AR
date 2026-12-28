@@ -41,3 +41,14 @@ Rainbow nahi. Har screen par yahi palette.
 - Chhota, saaf English. "CREATE ROOM", "JOIN ROOM", "START MATCH".
 - Status ek line me: kya hua, ab kya karna hai.
 - Galti ka message bhi ek line, ilzaam nahi.
+
+## AAA redesign v1.8 (29 Dec 2026, Tauheed screenshots ke baad)
+- Splash/loading screen (GF logo, title, progress bar, fade).
+- Rounded premium surfaces (procedural sprite), button shadow+shine,
+  gol TAG button, AIM ring, HUD chips (timer/score/ammo/KD/health/mode).
+- Overlap fixes: version label neeche-baayein, ammo pause se alag,
+  coins chip, lobby title top-nav se neeche, modes cards chhote+spacing,
+  daily reward 7-day streak cards.
+- Gun: gunmetal body, silver rail/barrel, cyan energy core, red accent,
+  magazine, sight dot, stock (SceneBuilder + showcase ek jaisa).
+- Menu music: original code-synthesized loop, volume settings se.
