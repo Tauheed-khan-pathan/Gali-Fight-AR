@@ -1,6 +1,6 @@
 # Gali Fight AR — Unity Setup: Install se APK tak
 
-Project ka Unity version: **2022.3.62f1 LTS**
+Project ka Unity version: **6000.7.1f1 LTS (Unity 6.7)**
 (`ProjectSettings/ProjectVersion.txt` se liya gaya hai — yahi version lagana,
 doosra version project ko badal sakta hai.)
 
@@ -20,9 +20,9 @@ haath se import karna padega (Step 5).
 
 1. https://unity.com/download se **Unity Hub** download karke install karo.
 2. Hub kholo, apne Unity account se sign in karo.
-3. **Installs > Install Editor** me jaakar **2022.3.62f1 (LTS)** chuno.
+3. **Installs > Install Editor** me jaakar **6000.7.1f1 (Unity 6.7 LTS)** chuno.
    Agar list me exact ye version na dikhe to Unity ke download archive
-   (https://unity.com/releases/editor/archive) se 2022.3.62f1 ka Hub link lo.
+   (https://unity.com/releases/editor/archive) se 6000.7.1f1 ka Hub link lo.
 4. Install ke time modules me ye tick karo:
    - **Android Build Support**
      - uske andar **Android SDK & NDK Tools**

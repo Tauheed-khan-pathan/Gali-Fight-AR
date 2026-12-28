@@ -42,13 +42,13 @@ public partial class MatchDirector
 
     private bool BuildDirectorUi()
     {
-        var canvas = FindObjectOfType<Canvas>();
+        var canvas = FindFirstObjectByType<Canvas>();
         if (canvas == null) return false;
         canvasRoot = canvas.transform;
 
         if (FeatureUi.Font == null)
         {
-            var anyText = FindObjectOfType<TMP_Text>();
+            var anyText = FindFirstObjectByType<TMP_Text>();
             if (anyText != null && anyText.font != null)
                 FeatureUi.Font = anyText.font;
         }

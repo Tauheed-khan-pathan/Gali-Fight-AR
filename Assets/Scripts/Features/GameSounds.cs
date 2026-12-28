@@ -26,7 +26,7 @@ public static class GameSounds
         get
         {
             if (pool == null)
-                pool = Object.FindObjectOfType<SoundPool>();
+                pool = Object.FindFirstObjectByType<SoundPool>();
             return pool;
         }
     }

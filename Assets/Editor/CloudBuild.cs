@@ -168,7 +168,11 @@ public static class CloudBuild
         if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(fontPath) != null)
             return;
 
+        // Unity 6 me TMP uGUI 2.0 package ke andar hai; purane project me
+        // alag textmeshpro package hota tha — dono jagah dekho.
         var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
+            "Packages/com.unity.ugui") ??
+            UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
             "Packages/com.unity.textmeshpro");
         if (package == null)
         {

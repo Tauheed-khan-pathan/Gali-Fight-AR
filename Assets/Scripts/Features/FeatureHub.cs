@@ -91,7 +91,7 @@ public partial class FeatureHub : MonoBehaviour
     /// </summary>
     private static void EnsureTouchInput()
     {
-        var eventSystem = FindObjectOfType<EventSystem>();
+        var eventSystem = FindFirstObjectByType<EventSystem>();
         if (eventSystem == null)
         {
             var go = new GameObject("EventSystem");
@@ -108,7 +108,7 @@ public partial class FeatureHub : MonoBehaviour
         eventSystem.enabled = true;
 
         // Canvas par GraphicRaycaster na ho to touch hit hi nahi hoga
-        var canvas = FindObjectOfType<Canvas>();
+        var canvas = FindFirstObjectByType<Canvas>();
         if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null)
             canvas.gameObject.AddComponent<GraphicRaycaster>();
     }
@@ -118,7 +118,7 @@ public partial class FeatureHub : MonoBehaviour
         EnsureTouchInput();
         GameSettings.ApplyAll();
 
-        var canvas = FindObjectOfType<Canvas>();
+        var canvas = FindFirstObjectByType<Canvas>();
         if (canvas == null)
         {
             Debug.LogWarning("[FeatureHub] Canvas nahi mila — features band.");
@@ -129,7 +129,7 @@ public partial class FeatureHub : MonoBehaviour
 
         // Font scene ke existing TMP text se copy — warna runtime text
         // bina font ke khaali dikh sakta hai (SceneBuilder bhi yahi karta hai)
-        var anyText = FindObjectOfType<TMP_Text>();
+        var anyText = FindFirstObjectByType<TMP_Text>();
         if (anyText != null && anyText.font != null)
             FeatureUi.Font = anyText.font;
 

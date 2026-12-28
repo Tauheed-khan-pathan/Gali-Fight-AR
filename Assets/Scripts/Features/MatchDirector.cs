@@ -52,7 +52,7 @@ public partial class MatchDirector : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
-        if (Object.FindObjectOfType<MatchDirector>() == null)
+        if (Object.FindFirstObjectByType<MatchDirector>() == null)
         {
             var go = new GameObject("MatchDirector");
             go.AddComponent<MatchDirector>();
