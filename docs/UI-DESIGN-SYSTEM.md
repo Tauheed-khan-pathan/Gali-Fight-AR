@@ -1,13 +1,15 @@
 # Gali Fight AR — UI Design System (28 Dec 2026)
 
 Research: BGMI/PUBG Mobile, Free Fire, COD Mobile lobby/HUD patterns;
-Light Wars AR (portrait, phone-as-blaster); mobile game UI/UX guides.
+Light Wars AR (LANDSCAPE — Tauheed ke 28 Dec 2026 screenshots); mobile game UI/UX guides.
 
-## Orientation: PORTRAIT (locked)
-AR laser-tag me phone gun ki tarah pakda jata hai, ek haath, angutha
-FIRE par. Landscape me do haath chahiye aur camera view chhota padta
-hai. Light Wars bhi portrait hai. ProjectSettings:
-defaultScreenOrientation 0 (Portrait), landscape autorotate off.
+## Orientation: LANDSCAPE (locked)
+28 Dec 2026 ko Tauheed ne Light Wars AR ke screenshots diye — game
+LANDSCAPE hai, portrait hamari galti thi. Lobby: top navigation,
+beech me badi gun, neeche-right bada PLAY. HUD: AIM baayein circle,
+TAG daayein circle, health baayein, ammo daayein. ProjectSettings:
+defaultScreenOrientation 3 (LandscapeLeft), portrait autorotate off,
+Canvas reference 1920x1080.
 
 ## Colour system — ek rang, ek matlab
 - Background: #070A14 (deep navy, pure black nahi)

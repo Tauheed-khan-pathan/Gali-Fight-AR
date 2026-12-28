@@ -107,7 +107,12 @@ public static class CloudBuild
             PlayerSettings.companyName = "Shaheen Enterprises";
             PlayerSettings.productName = "Gali Fight AR";
             PlayerSettings.bundleVersion = "1.0";
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,
                 "com.shaheenenterprises.galifightar");
 

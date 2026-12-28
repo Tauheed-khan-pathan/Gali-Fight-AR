@@ -45,7 +45,7 @@ haath se import karna padega (Step 5).
    - Company Name: `Shaheen Enterprises`
    - Android Package Name: `com.shaheenenterprises.galifightar`
    - Minimum API Level: 24, Target API Level: 34
-   - Orientation: Portrait
+   - Orientation: Landscape
 
 ## Step 4 — Photon account + AppId banao
 

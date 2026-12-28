@@ -130,9 +130,9 @@ public partial class MatchDirector
         pulseEdges = new Image[4];
         var edgeColour = new Color(0.65f, 0.02f, 0.05f, 0f);
         pulseEdges[0] = FeatureUi.Box(hudRoot.transform, "PulseTop",
-            new Vector2(0.5f, 0.97f), new Vector2(1080f, 130f), edgeColour);
+            new Vector2(0.5f, 0.97f), new Vector2(1920f, 90f), edgeColour);
         pulseEdges[1] = FeatureUi.Box(hudRoot.transform, "PulseBottom",
-            new Vector2(0.5f, 0.03f), new Vector2(1080f, 130f), edgeColour);
+            new Vector2(0.5f, 0.03f), new Vector2(1920f, 90f), edgeColour);
         pulseEdges[2] = FeatureUi.Box(hudRoot.transform, "PulseLeft",
             new Vector2(0.035f, 0.5f), new Vector2(100f, 1920f), edgeColour);
         pulseEdges[3] = FeatureUi.Box(hudRoot.transform, "PulseRight",

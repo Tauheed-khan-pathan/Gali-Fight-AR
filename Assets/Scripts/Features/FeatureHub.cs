@@ -237,34 +237,33 @@ public partial class FeatureHub : MonoBehaviour
 
         // Upar-baayein: avatar chip + naam/rank, uske neeche coins
         avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
-            new Vector2(0.07f, 0.955f), new Vector2(70f, 70f), PlayerProfileStore.AvatarColor);
+            new Vector2(0.035f, 0.945f), new Vector2(70f, 70f), PlayerProfileStore.AvatarColor);
         profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
-            36f, new Vector2(0.30f, 0.955f), new Vector2(430f, 70f),
+            36f, new Vector2(0.155f, 0.945f), new Vector2(380f, 70f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
         coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
-            40f, new Vector2(0.30f, 0.905f), new Vector2(430f, 70f),
+            40f, new Vector2(0.155f, 0.88f), new Vector2(380f, 60f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
 
         // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
         // player ko pata chale ye kya hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
-            "SETTINGS", new Vector2(0.85f, 0.955f), FeatureUi.ButtonDark,
-            new Vector2(280f, 92f), 36f);
+            "SETTINGS", new Vector2(0.93f, 0.945f), FeatureUi.ButtonDark,
+            new Vector2(240f, 92f), 36f);
         settingsBtn.onClick.AddListener(OpenSettings);
 
-        // Neeche bottom navigation — research: 5-6 bade tab, anguthe ke
-        // paas, side column hata diya (wahi overlap ki jad tha).
-        FeatureUi.Box(menuRoot.transform, "BottomNavBar",
-            new Vector2(0.5f, 0.045f), new Vector2(1080f, 150f),
+        // Upar top navigation (LANDSCAPE lobby — 28 Dec 2026 screenshots)
+        FeatureUi.Box(menuRoot.transform, "TopNavBar",
+            new Vector2(0.5f, 0.945f), new Vector2(1920f, 120f),
             new Color(0.04f, 0.05f, 0.09f, 1f));
         string[] labels = { "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
         for (int i = 0; i < labels.Length; i++)
         {
-            float x = 0.085f + i * 0.166f;
+            float x = 0.315f + i * 0.105f;
             var btn = FeatureUi.Button(menuRoot.transform, labels[i] + "Button",
-                labels[i], new Vector2(x, 0.045f),
+                labels[i], new Vector2(x, 0.945f),
                 i == 5 ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(168f, 118f), 27f);
+                new Vector2(195f, 95f), 28f);
             int index = i;
             btn.onClick.AddListener(() => OnMenuSideButton(index));
         }
@@ -274,15 +273,15 @@ public partial class FeatureHub : MonoBehaviour
         shareRow.transform.SetParent(menuRoot.transform, false);
         FeatureUi.Stretch(shareRow);
         var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
-            "COPY CODE", new Vector2(0.27f, 0.125f), FeatureUi.ButtonDark,
+            "COPY CODE", new Vector2(0.38f, 0.08f), FeatureUi.ButtonDark,
             new Vector2(400f, 95f), 38f);
         copyBtn.onClick.AddListener(CopyRoomCode);
         var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
-            "SHARE", new Vector2(0.73f, 0.125f), FeatureUi.FightRed,
+            "SHARE", new Vector2(0.62f, 0.08f), FeatureUi.FightRed,
             new Vector2(400f, 95f), 38f);
         shareBtn.onClick.AddListener(ShareRoomCode);
         shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
-            30f, new Vector2(0.5f, 0.175f), new Vector2(700f, 55f));
+            30f, new Vector2(0.5f, 0.145f), new Vector2(700f, 55f));
         shareRow.SetActive(false);
     }
 
@@ -331,13 +330,13 @@ public partial class FeatureHub : MonoBehaviour
         vignetteEdges = new Image[4];
         var edgeColour = new Color(0.85f, 0.05f, 0.08f, 0f);
         vignetteEdges[0] = FeatureUi.Box(hudRoot.transform, "VignetteTop",
-            new Vector2(0.5f, 0.985f), new Vector2(1080f, 90f), edgeColour);
+            new Vector2(0.5f, 0.985f), new Vector2(1920f, 60f), edgeColour);
         vignetteEdges[1] = FeatureUi.Box(hudRoot.transform, "VignetteBottom",
-            new Vector2(0.5f, 0.015f), new Vector2(1080f, 90f), edgeColour);
+            new Vector2(0.5f, 0.015f), new Vector2(1920f, 60f), edgeColour);
         vignetteEdges[2] = FeatureUi.Box(hudRoot.transform, "VignetteLeft",
-            new Vector2(0.02f, 0.5f), new Vector2(70f, 1920f), edgeColour);
+            new Vector2(0.01f, 0.5f), new Vector2(50f, 1080f), edgeColour);
         vignetteEdges[3] = FeatureUi.Box(hudRoot.transform, "VignetteRight",
-            new Vector2(0.98f, 0.5f), new Vector2(70f, 1920f), edgeColour);
+            new Vector2(0.99f, 0.5f), new Vector2(50f, 1080f), edgeColour);
 
         // Kill feed: upar-baayein, 4 lines
         killFeedLines = new TMP_Text[4];
