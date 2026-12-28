@@ -42,6 +42,11 @@ public class ObjectPool : MonoBehaviour
 
     private void Awake()
     {
+        if (prefab == null)
+        {
+            Debug.LogWarning("[ObjectPool] Prefab assign nahi hai — pool khaali rahega.");
+            return;
+        }
         // Prewarm menu/loading ke time par hota hai, gameplay me nahi
         for (int i = 0; i < prewarmCount; i++)
             idle.Enqueue(CreateNew());
@@ -57,6 +62,7 @@ public class ObjectPool : MonoBehaviour
     /// <summary>Pool se ek cheez lo. Khud Release karna hoga.</summary>
     public GameObject Get(Vector3 position, Quaternion rotation)
     {
+        if (prefab == null) return null;
         GameObject obj = null;
 
         // Queue se nikalo; agar koi cheez galti se Destroy ho gayi ho to skip karo
@@ -76,7 +82,8 @@ public class ObjectPool : MonoBehaviour
     public GameObject GetForDuration(Vector3 position, Quaternion rotation, float seconds)
     {
         GameObject obj = Get(position, rotation);
-        active.Enqueue(new ActiveItem { Obj = obj, ExpireTime = Time.time + seconds });
+        if (obj != null)
+            active.Enqueue(new ActiveItem { Obj = obj, ExpireTime = Time.time + seconds });
         return obj;
     }
 

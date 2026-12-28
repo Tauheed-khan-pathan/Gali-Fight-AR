@@ -20,6 +20,17 @@ public class SoundPool : MonoBehaviour
     [Header("Pool settings")]
     [SerializeField] private int sourceCount = 8;    // ek saath kitni awaazein baj sakti hain
 
+    [Header("Shared clips (SceneBuilder gun wale hi clips deta hai)")]
+    [SerializeField] private AudioClip shootClip;
+    [SerializeField] private AudioClip reloadClip;
+    [SerializeField] private AudioClip emptyClip;
+
+    // GameSounds inhi clips ko pitch badal kar hit/kill/UI ke liye
+    // istemaal karta hai, jab tak asli clips na banein.
+    public AudioClip ShootClip => shootClip;
+    public AudioClip ReloadClip => reloadClip;
+    public AudioClip EmptyClip => emptyClip;
+
     private readonly Queue<AudioSource> sources = new Queue<AudioSource>();
 
     private void Awake()
@@ -41,6 +52,7 @@ public class SoundPool : MonoBehaviour
         if (clip == null || sources.Count == 0) return;
 
         AudioSource source = sources.Dequeue();   // sabse purani/free source
+        source.spatialBlend = 1f;                 // 3D (Play2D ke baad bhi sahi)
         source.transform.position = position;
         source.clip = clip;
         source.volume = volume;
@@ -60,7 +72,8 @@ public class SoundPool : MonoBehaviour
         source.volume = volume;
         source.pitch = pitch;
         source.Play();
-        source.spatialBlend = 1f; // agle 3D istemaal ke liye wapas
+        // spatialBlend yahin wapas 1 mat karo — bajti awaaz 3D ho jayegi.
+        // PlayAt apne istemaal par khud 1 set kar deta hai.
         sources.Enqueue(source);
     }
 }

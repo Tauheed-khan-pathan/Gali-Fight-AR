@@ -1,0 +1,716 @@
+using Photon.Pun;
+using Photon.Realtime;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// FeatureHub — competitor feature bundle ka ek hi hook.
+/// SceneBuilder Managers par sirf ye component lagata hai; baaki saari
+/// UI runtime par existing Canvas ke andar banti hai (FeatureUi se),
+/// isliye scene wiring / pehla APK build risk nahi badhta.
+///
+/// Is file me: menu ke extra buttons, HUD pack (kill feed, damage
+/// vignette, shield timer, weapon/K-D chip), eliminated + respawn
+/// countdown, room code copy/share, daily reward, toast.
+/// Panels FeatureHub.Panels.cs me, results/practice FeatureHub.Results.cs me.
+///
+/// Network: koi naya Photon call nahi. Sirf existing events sunta hai
+/// (GameManager/RoomManager/PlayerHealth/ShootingController) aur
+/// scoreboard ke liye GameManager.FillScoreboard use karta hai.
+/// </summary>
+public partial class FeatureHub : MonoBehaviour
+{
+    public static FeatureHub Instance { get; private set; }
+
+    private Transform canvasRoot;
+    private GameObject menuPanelGo;
+    private GameObject hudPanelGo;
+    private GameObject resultPanelGo;
+    private GameObject crosshairGo;
+
+    // Menu extras
+    private GameObject menuRoot;
+    private TMP_Text coinsText;
+    private TMP_Text profileChipText;
+    private Image avatarChip;
+    private GameObject shareRow;
+    private TMP_Text shareStatusText;
+
+    // HUD extras
+    private GameObject hudRoot;
+    private TMP_Text weaponChipText;
+    private TMP_Text kdText;
+    private TMP_Text shieldText;
+    private Image[] vignetteEdges;
+    private TMP_Text[] killFeedLines;
+    private float[] killFeedExpiry;
+    private TMP_Text toastText;
+    private float toastHideTime = -1f;
+
+    // Eliminated / respawn
+    private GameObject eliminatedRoot;
+    private TMP_Text eliminatedSubText;
+    private float respawnAtTime = -1f;
+    private int lastShownRespawnSecond = -1;
+
+    // Local player binding (spawn ke baad milta hai, poll se pakadte hain)
+    private PlayerHealth boundHealth;
+    private ShootingController boundGun;
+    private int lastHealth = -1;
+    private float damagePulseUntil = -1f;
+
+    private bool resultRecorded;
+    private bool dailyPopupShown;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
+
+    private void Start()
+    {
+        GameSettings.ApplyAll();
+
+        var canvas = FindObjectOfType<Canvas>();
+        if (canvas == null)
+        {
+            Debug.LogWarning("[FeatureHub] Canvas nahi mila — features band.");
+            enabled = false;
+            return;
+        }
+        canvasRoot = canvas.transform;
+
+        // Font scene ke existing TMP text se copy — warna runtime text
+        // bina font ke khaali dikh sakta hai (SceneBuilder bhi yahi karta hai)
+        var anyText = FindObjectOfType<TMP_Text>();
+        if (anyText != null && anyText.font != null)
+            FeatureUi.Font = anyText.font;
+
+        // HudPanel/ResultPanel scene me band (inactive) hain — GameObject.Find
+        // unhe nahi dhundh sakta, isliye Canvas ke child naam se uthao
+        Transform menuT = canvasRoot.Find("MenuPanel");
+        Transform hudT = canvasRoot.Find("HudPanel");
+        Transform resultT = canvasRoot.Find("ResultPanel");
+        menuPanelGo = menuT != null ? menuT.gameObject : null;
+        hudPanelGo = hudT != null ? hudT.gameObject : null;
+        resultPanelGo = resultT != null ? resultT.gameObject : null;
+        if (hudT != null)
+        {
+            Transform crosshairT = hudT.Find("Crosshair");
+            crosshairGo = crosshairT != null ? crosshairT.gameObject : null;
+        }
+
+        BuildMenuExtras();
+        BuildHudExtras();
+        BuildEliminatedOverlay();
+        BuildPanelsRoot();
+        BuildResultsExtras();
+        BuildPracticeUi();
+
+        // Saved profile naam menu me daal do
+        if (UIManager.Instance != null)
+            UIManager.Instance.SetPlayerName(PlayerProfileStore.Callsign);
+        RefreshMenuChips();
+        ApplyGunColour();
+        ApplyCrosshairScale();
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.OnMatchStarted += OnMatchStarted;
+            GameManager.Instance.OnMatchEnded += OnMatchEnded;
+            GameManager.Instance.OnKillRegistered += OnKillRegistered;
+        }
+        if (RoomManager.Instance != null)
+        {
+            RoomManager.Instance.OnRoomCreated += OnRoomCodeReady;
+            RoomManager.Instance.OnJoinedRoomEvent += OnJoinedRoom;
+            RoomManager.Instance.OnLeftRoomEvent += OnLeftRoom;
+        }
+
+        // First launch: tutorial + Play Safe briefing. Warna daily reward.
+        if (PlayerPrefs.GetInt("gf_tutorial_seen", 0) == 0)
+            OpenTutorial();
+        else
+            MaybeShowDailyReward();
+    }
+
+    private void OnDestroy()
+    {
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.OnMatchStarted -= OnMatchStarted;
+            GameManager.Instance.OnMatchEnded -= OnMatchEnded;
+            GameManager.Instance.OnKillRegistered -= OnKillRegistered;
+        }
+        if (RoomManager.Instance != null)
+        {
+            RoomManager.Instance.OnRoomCreated -= OnRoomCodeReady;
+            RoomManager.Instance.OnJoinedRoomEvent -= OnJoinedRoom;
+            RoomManager.Instance.OnLeftRoomEvent -= OnLeftRoom;
+        }
+        UnbindLocalPlayer();
+        if (Instance == this) Instance = null;
+    }
+
+    private void Update()
+    {
+        SyncVisibility();
+        TryBindLocalPlayer();
+        UpdateRespawnCountdown();
+        UpdateShieldTimer();
+        UpdateVignette();
+        UpdateKillFeedFade();
+
+        if (toastHideTime >= 0f && Time.time >= toastHideTime)
+        {
+            toastHideTime = -1f;
+            if (toastText != null) toastText.gameObject.SetActive(false);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Visibility: existing panels ki haalat dekh kar apne roots on/off.
+    // UIManager ko chheda nahi — sirf activeSelf padhte hain.
+    // ------------------------------------------------------------------
+    private void SyncVisibility()
+    {
+        bool menuVisible = menuPanelGo != null && menuPanelGo.activeSelf;
+        bool hudVisible = hudPanelGo != null && hudPanelGo.activeSelf;
+
+        if (menuRoot != null && menuRoot.activeSelf != menuVisible)
+        {
+            menuRoot.SetActive(menuVisible);
+            if (menuVisible) RefreshMenuChips();
+        }
+        if (hudRoot != null && hudRoot.activeSelf != hudVisible)
+            hudRoot.SetActive(hudVisible);
+        if (!hudVisible && eliminatedRoot != null && eliminatedRoot.activeSelf)
+            eliminatedRoot.SetActive(false);
+        SyncResultsVisibility();
+    }
+
+    // ------------------------------------------------------------------
+    // Menu extras: coins, profile chip, side buttons, copy/share
+    // ------------------------------------------------------------------
+    private void BuildMenuExtras()
+    {
+        menuRoot = new GameObject("FeatureMenuRoot", typeof(RectTransform));
+        menuRoot.transform.SetParent(canvasRoot, false);
+        FeatureUi.Stretch(menuRoot);
+
+        // Upar-baayein: avatar chip + naam/rank, uske neeche coins
+        avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
+            new Vector2(0.07f, 0.955f), new Vector2(70f, 70f), PlayerProfileStore.AvatarColor);
+        profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
+            36f, new Vector2(0.30f, 0.955f), new Vector2(430f, 70f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
+            40f, new Vector2(0.30f, 0.905f), new Vector2(430f, 70f),
+            FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
+
+        // Upar-daayein: settings
+        var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
+            "SETTINGS", new Vector2(0.86f, 0.95f), FeatureUi.ButtonDark,
+            new Vector2(260f, 90f), 36f);
+        settingsBtn.onClick.AddListener(OpenSettings);
+
+        // Daayein kinare button column (menu ke center inputs se takrata nahi)
+        string[] labels = { "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var btn = FeatureUi.Button(menuRoot.transform, labels[i] + "Button",
+                labels[i], new Vector2(0.905f, 0.68f - i * 0.075f),
+                FeatureUi.ButtonDark, new Vector2(185f, 100f), 32f);
+            int index = i;
+            btn.onClick.AddListener(() => OnMenuSideButton(index));
+        }
+
+        // Room code copy/share — room banne/join hone par dikhta hai
+        shareRow = new GameObject("ShareRow", typeof(RectTransform));
+        shareRow.transform.SetParent(menuRoot.transform, false);
+        FeatureUi.Stretch(shareRow);
+        var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
+            "COPY CODE", new Vector2(0.27f, 0.04f), FeatureUi.ButtonDark,
+            new Vector2(400f, 95f), 38f);
+        copyBtn.onClick.AddListener(CopyRoomCode);
+        var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
+            "SHARE", new Vector2(0.73f, 0.04f), FeatureUi.FightRed,
+            new Vector2(400f, 95f), 38f);
+        shareBtn.onClick.AddListener(ShareRoomCode);
+        shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
+            30f, new Vector2(0.5f, 0.04f), new Vector2(330f, 60f));
+        shareRow.SetActive(false);
+    }
+
+    private void OnMenuSideButton(int index)
+    {
+        switch (index)
+        {
+            case 0: OpenProfile(); break;
+            case 1: OpenWeapons(); break;
+            case 2: OpenShop(); break;
+            case 3: OpenStats(); break;
+            case 4: OpenTutorial(); break;
+            case 5: StartPractice(); break;
+        }
+    }
+
+    private void RefreshMenuChips()
+    {
+        if (coinsText != null)
+            coinsText.text = "Coins: " + EconomyStore.Coins;
+        if (profileChipText != null)
+        {
+            string name = PlayerProfileStore.Callsign;
+            if (string.IsNullOrEmpty(name)) name = "Player";
+            profileChipText.text = name + "  •  " + ProgressionStore.RankName;
+        }
+        if (avatarChip != null)
+            avatarChip.color = PlayerProfileStore.AvatarColor;
+    }
+
+    // ------------------------------------------------------------------
+    // HUD extras: kill feed, vignette, shield, weapon/K-D chip, toast
+    // (hitmarker, damage flash, timer, score, ammo pehle se UIManager me hain)
+    // ------------------------------------------------------------------
+    private void BuildHudExtras()
+    {
+        hudRoot = new GameObject("FeatureHudRoot", typeof(RectTransform));
+        hudRoot.transform.SetParent(canvasRoot, false);
+        FeatureUi.Stretch(hudRoot);
+        // HUD root clicks nahi rokega — sirf dikhane ke liye hai
+        var rootImage = hudRoot.AddComponent<Image>();
+        rootImage.color = Color.clear;
+        rootImage.raycastTarget = false;
+
+        // Damage vignette: chaar kinare, health kam/damage par laal
+        vignetteEdges = new Image[4];
+        var edgeColour = new Color(0.85f, 0.05f, 0.08f, 0f);
+        vignetteEdges[0] = FeatureUi.Box(hudRoot.transform, "VignetteTop",
+            new Vector2(0.5f, 0.985f), new Vector2(1080f, 90f), edgeColour);
+        vignetteEdges[1] = FeatureUi.Box(hudRoot.transform, "VignetteBottom",
+            new Vector2(0.5f, 0.015f), new Vector2(1080f, 90f), edgeColour);
+        vignetteEdges[2] = FeatureUi.Box(hudRoot.transform, "VignetteLeft",
+            new Vector2(0.02f, 0.5f), new Vector2(70f, 1920f), edgeColour);
+        vignetteEdges[3] = FeatureUi.Box(hudRoot.transform, "VignetteRight",
+            new Vector2(0.98f, 0.5f), new Vector2(70f, 1920f), edgeColour);
+
+        // Kill feed: upar-baayein, 4 lines
+        killFeedLines = new TMP_Text[4];
+        killFeedExpiry = new float[4];
+        for (int i = 0; i < killFeedLines.Length; i++)
+        {
+            killFeedLines[i] = FeatureUi.Text(hudRoot.transform, "KillFeed" + i, "",
+                36f, new Vector2(0.30f, 0.90f - i * 0.035f),
+                new Vector2(600f, 60f), FontStyles.Bold, Color.white,
+                TextAlignmentOptions.Left);
+            killFeedLines[i].gameObject.SetActive(false);
+        }
+
+        // Weapon + team chip (neeche ammo ke upar), K/D chip upar-daayein
+        weaponChipText = FeatureUi.Text(hudRoot.transform, "WeaponChip", "",
+            38f, new Vector2(0.72f, 0.175f), new Vector2(420f, 70f),
+            FontStyles.Bold, FeatureUi.NeonCyan);
+        kdText = FeatureUi.Text(hudRoot.transform, "KdText", "K 0  D 0",
+            40f, new Vector2(0.85f, 0.95f), new Vector2(300f, 80f), FontStyles.Bold);
+
+        // Spawn shield timer (crosshair ke neeche)
+        shieldText = FeatureUi.Text(hudRoot.transform, "ShieldText", "",
+            42f, new Vector2(0.5f, 0.42f), new Vector2(600f, 80f),
+            FontStyles.Bold, FeatureUi.NeonCyan);
+        shieldText.gameObject.SetActive(false);
+
+        // Toast (achievement / reward) — HUD root ke bahar hai taaki
+        // menu par (profile save, daily claim) bhi dikhe
+        toastText = FeatureUi.Text(canvasRoot, "ToastText", "",
+            44f, new Vector2(0.5f, 0.86f), new Vector2(950f, 90f),
+            FontStyles.Bold, FeatureUi.Gold);
+        toastText.gameObject.SetActive(false);
+
+        hudRoot.SetActive(false);
+    }
+
+    private void BuildEliminatedOverlay()
+    {
+        eliminatedRoot = FeatureUi.Panel(canvasRoot, "EliminatedOverlay",
+            new Color(0.25f, 0f, 0f, 0.55f));
+        eliminatedRoot.GetComponent<Image>().raycastTarget = false;
+        FeatureUi.Text(eliminatedRoot.transform, "EliminatedTitle", "ELIMINATED",
+            96f, new Vector2(0.5f, 0.60f), new Vector2(950f, 150f),
+            FontStyles.Bold, FeatureUi.FightRed);
+        eliminatedSubText = FeatureUi.Text(eliminatedRoot.transform,
+            "EliminatedSub", "", 48f, new Vector2(0.5f, 0.50f),
+            new Vector2(950f, 200f));
+        eliminatedRoot.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Local player binding — spawn kab hoga pata nahi, isliye halka poll
+    // (reference compare, allocation nahi). Bind par weapon lagta hai.
+    // ------------------------------------------------------------------
+    private void TryBindLocalPlayer()
+    {
+        PlayerHealth local = PlayerRegistry.Local;
+        if (local == boundHealth) return;
+        UnbindLocalPlayer();
+        if (local == null) return;
+
+        boundHealth = local;
+        boundGun = local.GetComponent<ShootingController>();
+        lastHealth = boundHealth.CurrentHealth;
+
+        boundHealth.OnHealthChanged += OnLocalHealthChanged;
+        boundHealth.OnDied += OnLocalDied;
+        boundHealth.OnRespawned += OnLocalRespawned;
+        if (boundGun != null)
+            boundGun.OnAmmoChanged += OnLocalAmmoChanged;
+
+        // Selected weapon variant apni gun par lagao
+        WeaponCatalog.ApplyTo(boundGun);
+        RefreshWeaponChip();
+        ApplyGunColour();
+    }
+
+    private void UnbindLocalPlayer()
+    {
+        if (boundHealth != null)
+        {
+            boundHealth.OnHealthChanged -= OnLocalHealthChanged;
+            boundHealth.OnDied -= OnLocalDied;
+            boundHealth.OnRespawned -= OnLocalRespawned;
+        }
+        if (boundGun != null)
+            boundGun.OnAmmoChanged -= OnLocalAmmoChanged;
+        boundHealth = null;
+        boundGun = null;
+    }
+
+    private void OnLocalHealthChanged(int current, int max)
+    {
+        if (current < lastHealth)
+            damagePulseUntil = Time.time + 0.35f;
+        lastHealth = current;
+    }
+
+    private void OnLocalAmmoChanged(int ammo, int magazine)
+    {
+        // Low ammo par weapon chip laal — reload yaad aaye
+        if (weaponChipText != null)
+            weaponChipText.color = ammo <= 3 ? FeatureUi.FightRed : FeatureUi.NeonCyan;
+    }
+
+    private void OnLocalDied(PlayerHealth health)
+    {
+        respawnAtTime = Time.time + health.RespawnDelay;
+        lastShownRespawnSecond = -1;
+        if (eliminatedSubText != null)
+            eliminatedSubText.text = "Respawning in " +
+                Mathf.CeilToInt(health.RespawnDelay) + "...";
+        if (eliminatedRoot != null)
+            eliminatedRoot.SetActive(true);
+    }
+
+    private void OnLocalRespawned(PlayerHealth health)
+    {
+        respawnAtTime = -1f;
+        if (eliminatedRoot != null)
+            eliminatedRoot.SetActive(false);
+    }
+
+    private void UpdateRespawnCountdown()
+    {
+        if (respawnAtTime < 0f || eliminatedSubText == null) return;
+        int seconds = Mathf.Max(0, Mathf.CeilToInt(respawnAtTime - Time.time));
+        if (seconds == lastShownRespawnSecond) return;
+        lastShownRespawnSecond = seconds;
+        eliminatedSubText.text = seconds > 0
+            ? "Respawning in " + seconds + "..."
+            : "Get ready...";
+    }
+
+    private void UpdateShieldTimer()
+    {
+        if (shieldText == null) return;
+        bool show = boundHealth != null && boundHealth.IsAlive &&
+                    boundHealth.IsProtected &&
+                    GameManager.Instance != null && GameManager.Instance.MatchRunning;
+        if (shieldText.gameObject.activeSelf != show)
+            shieldText.gameObject.SetActive(show);
+        if (show)
+            shieldText.text = "SHIELD " +
+                boundHealth.SpawnProtectionRemaining.ToString("0.0") + "s";
+    }
+
+    private void UpdateVignette()
+    {
+        if (vignetteEdges == null) return;
+        float alpha = 0f;
+        if (boundHealth != null && boundHealth.IsAlive && !GameSettings.HideFlashes)
+        {
+            float fraction = boundHealth.MaxHealth > 0
+                ? (float)boundHealth.CurrentHealth / boundHealth.MaxHealth : 1f;
+            if (fraction < 0.4f)
+                alpha = (0.4f - fraction) * 0.9f;          // health kam = zyada laal
+            if (Time.time < damagePulseUntil)
+                alpha = Mathf.Max(alpha, 0.45f);           // hit par ek pulse
+        }
+        for (int i = 0; i < vignetteEdges.Length; i++)
+        {
+            Color c = vignetteEdges[i].color;
+            if (Mathf.Abs(c.a - alpha) > 0.01f)
+            {
+                c.a = alpha;
+                vignetteEdges[i].color = c;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Kill feed + stats
+    // ------------------------------------------------------------------
+    private int matchKills;
+    private int matchDeaths;
+
+    private string PlayerName(int actorNumber)
+    {
+        string botName = BotOpponent.NameOf(actorNumber); // offline bot (901+)
+        if (botName != null) return botName;
+        if (PhotonNetwork.CurrentRoom != null &&
+            PhotonNetwork.CurrentRoom.Players.TryGetValue(actorNumber, out Player p) &&
+            !string.IsNullOrEmpty(p.NickName))
+            return p.NickName;
+        return "Player " + actorNumber;
+    }
+
+    private void OnKillRegistered(int victimActor, int killerActor)
+    {
+        int myActor = PhotonNetwork.LocalPlayer != null
+            ? PhotonNetwork.LocalPlayer.ActorNumber : -1;
+
+        if (killerActor == victimActor)
+            PushKillFeed(PlayerName(victimActor) + " is out");
+        else
+            PushKillFeed(PlayerName(killerActor) + "  >>  " + PlayerName(victimActor));
+
+        if (killerActor == myActor && killerActor != victimActor)
+        {
+            matchKills++;
+            ProgressionStore.RecordKill();
+            EconomyStore.AddCoins(10);
+            ShowToast("+10 coins");
+            CheckAchievementToast();
+        }
+        if (victimActor == myActor)
+        {
+            matchDeaths++;
+            ProgressionStore.RecordDeath();
+            if (eliminatedSubText != null && killerActor != victimActor)
+                eliminatedSubText.text = "Taken out by " + PlayerName(killerActor) +
+                    "\nRespawning...";
+        }
+        if (kdText != null)
+            kdText.text = "K " + matchKills + "  D " + matchDeaths;
+    }
+
+    private void PushKillFeed(string line)
+    {
+        if (killFeedLines == null) return;
+        // Purani lines neeche khiskao, nayi sabse upar
+        for (int i = killFeedLines.Length - 1; i > 0; i--)
+        {
+            killFeedLines[i].text = killFeedLines[i - 1].text;
+            killFeedExpiry[i] = killFeedExpiry[i - 1];
+            killFeedLines[i].gameObject.SetActive(
+                killFeedLines[i - 1].gameObject.activeSelf);
+        }
+        killFeedLines[0].text = line;
+        killFeedExpiry[0] = Time.time + 4f;
+        killFeedLines[0].gameObject.SetActive(true);
+    }
+
+    private void UpdateKillFeedFade()
+    {
+        if (killFeedLines == null) return;
+        for (int i = 0; i < killFeedLines.Length; i++)
+        {
+            if (killFeedLines[i].gameObject.activeSelf &&
+                Time.time >= killFeedExpiry[i])
+                killFeedLines[i].gameObject.SetActive(false);
+        }
+    }
+
+    public void ShowToast(string message)
+    {
+        if (toastText == null) return;
+        toastText.text = message;
+        toastText.gameObject.SetActive(true);
+        toastText.transform.SetAsLastSibling(); // panel ke upar bhi dikhe
+        toastHideTime = Time.time + 2.5f;
+    }
+
+    private void CheckAchievementToast()
+    {
+        string unlocked = ProgressionStore.ConsumeNewAchievementToast();
+        if (unlocked != null)
+            ShowToast("Achievement: " + unlocked);
+    }
+
+    // ------------------------------------------------------------------
+    // Match / room events
+    // ------------------------------------------------------------------
+    private void OnMatchStarted()
+    {
+        matchKills = 0;
+        matchDeaths = 0;
+        resultRecorded = false;
+        if (kdText != null) kdText.text = "K 0  D 0";
+        ClosePanel();
+        StopPractice();
+        // Match ke beech weapon dobara pakka lagao (respawn/reset ke baad)
+        if (boundGun != null) WeaponCatalog.ApplyTo(boundGun);
+        RefreshWeaponChip();
+    }
+
+    private void OnMatchEnded(string winnerName)
+    {
+        if (resultRecorded) return;
+        resultRecorded = true;
+
+        string myName = PhotonNetwork.NickName;
+        bool won = !string.IsNullOrEmpty(myName) && winnerName == myName;
+        // Team mode me winner "Team A/B" hota hai, naam nahi — apni team
+        // jeeti ho to bhi jeet ginni chahiye (coins/XP/stats ke liye)
+        if (!won && GameManager.Instance != null &&
+            PhotonNetwork.LocalPlayer != null)
+        {
+            int myTeam = GameManager.Instance.GetTeam(
+                PhotonNetwork.LocalPlayer.ActorNumber);
+            if (myTeam >= 0)
+                won = winnerName == (myTeam == 0 ? "Team A" : "Team B");
+        }
+        int myScore = GameManager.Instance != null && PhotonNetwork.LocalPlayer != null
+            ? GameManager.Instance.GetScore(PhotonNetwork.LocalPlayer) : 0;
+
+        ProgressionStore.RecordMatch(won, myScore);
+        EconomyStore.AddCoins(won ? 100 : 25);
+        RefreshMenuChips();
+        CheckAchievementToast();
+        ShowResultsExtras(winnerName, won);
+    }
+
+    private void OnRoomCodeReady(string code)
+    {
+        if (shareRow != null) shareRow.SetActive(true);
+        if (shareStatusText != null) shareStatusText.text = "";
+    }
+
+    private void OnJoinedRoom()
+    {
+        if (shareRow != null) shareRow.SetActive(true);
+    }
+
+    private void OnLeftRoom()
+    {
+        if (shareRow != null) shareRow.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Room code copy + Android share sheet
+    // ------------------------------------------------------------------
+    private string CurrentCode()
+    {
+        return RoomManager.Instance != null ? RoomManager.Instance.CurrentRoomCode : null;
+    }
+
+    private void CopyRoomCode()
+    {
+        string code = CurrentCode();
+        if (string.IsNullOrEmpty(code)) return;
+        GUIUtility.systemCopyBuffer = code;
+        if (shareStatusText != null) shareStatusText.text = "Code copied!";
+    }
+
+    private void ShareRoomCode()
+    {
+        string code = CurrentCode();
+        if (string.IsNullOrEmpty(code)) return;
+        string message = "Join my Gali Fight AR match! Room code: " + code;
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        try
+        {
+            using (var intentClass = new AndroidJavaClass("android.content.Intent"))
+            using (var intent = new AndroidJavaObject("android.content.Intent"))
+            {
+                intent.Call<AndroidJavaObject>("setAction",
+                    intentClass.GetStatic<string>("ACTION_SEND"));
+                intent.Call<AndroidJavaObject>("setType", "text/plain");
+                intent.Call<AndroidJavaObject>("putExtra",
+                    intentClass.GetStatic<string>("EXTRA_TEXT"), message);
+                using (var chooser = intentClass.CallStatic<AndroidJavaObject>(
+                           "createChooser", intent, "Share room code"))
+                using (var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
+                {
+                    activity.Call("startActivity", chooser);
+                }
+            }
+            return;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[FeatureHub] Share sheet fail, clipboard use hoga: " + e.Message);
+        }
+#endif
+        // Editor / iOS / share fail: clipboard hi sahi fallback hai
+        GUIUtility.systemCopyBuffer = message;
+        if (shareStatusText != null) shareStatusText.text = "Invite copied!";
+    }
+
+    // ------------------------------------------------------------------
+    // Gun colour (weapon/skin) + crosshair size (sensitivity)
+    // ------------------------------------------------------------------
+    private void RefreshWeaponChip()
+    {
+        if (weaponChipText != null)
+            weaponChipText.text = WeaponCatalog.Selected.Name.ToUpperInvariant();
+    }
+
+    /// <summary>Skin chuna hai to skin colour, warna weapon colour.</summary>
+    public void ApplyGunColour()
+    {
+        var gunGo = GameObject.Find("Gun");
+        if (gunGo == null) return;
+        Color colour = SkinCatalog.SelectedColour(WeaponCatalog.Selected.Colour);
+        var renderers = gunGo.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            // Muzzle flash ka rang na badlo — wo chamak hai, skin nahi
+            if (renderers[i].gameObject.name == "MuzzleFlash") continue;
+            renderers[i].material.color = colour;
+        }
+    }
+
+    public void ApplyCrosshairScale()
+    {
+        if (crosshairGo == null) return;
+        float scale = 0.75f + GameSettings.Sensitivity * 0.25f;
+        crosshairGo.transform.localScale = Vector3.one * scale;
+    }
+
+    // ------------------------------------------------------------------
+    // Daily reward popup (menu par, ek baar per session)
+    // ------------------------------------------------------------------
+    private void MaybeShowDailyReward()
+    {
+        if (dailyPopupShown || !EconomyStore.DailyRewardAvailable) return;
+        dailyPopupShown = true;
+        OpenDailyReward();
+    }
+}

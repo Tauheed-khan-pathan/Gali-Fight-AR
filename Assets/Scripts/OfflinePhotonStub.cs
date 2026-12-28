@@ -383,7 +383,13 @@ namespace Photon.Pun
             GameObject instance =
                 UnityEngine.Object.Instantiate(prefab, position, rotation);
             PhotonView view = instance.GetComponent<PhotonView>();
-            if (view != null) view.Owner = LocalPlayer;
+            if (view != null)
+            {
+                view.Owner = LocalPlayer;
+                // Asli PUN player views 1000+ se deta hai; scene view (900)
+                // se takraav na ho isliye yahan bhi wahi number rakho
+                if (view.ViewID == 0) view.ViewID = 1001;
+            }
             NetworkObjects.Add(instance);
             return instance;
         }

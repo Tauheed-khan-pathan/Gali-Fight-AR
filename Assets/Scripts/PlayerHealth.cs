@@ -47,6 +47,8 @@ public class PlayerHealth : MonoBehaviourPun
 
     /// <summary>Respawn ke turant baad wali protection chal rahi hai kya?</summary>
     public bool IsProtected => Time.time < protectedUntil;
+    public float RespawnDelay => respawnDelay;
+    public float SpawnProtectionRemaining => Mathf.Max(0f, protectedUntil - Time.time);
 
     // UI / GameManager ke liye events
     public event Action<int, int> OnHealthChanged;        // (current, max)
@@ -79,10 +81,11 @@ public class PlayerHealth : MonoBehaviourPun
         // hi nahi, aur apna pardarshi capsule camera me dikhega bhi.
         // Doston ke phone par yehi hitbox chalu rehta hai — wahi asli
         // nishana hai.
-        if (photonView.IsMine)
+        if (photonView.IsMine && hitboxColliders != null)
         {
             for (int i = 0; i < hitboxColliders.Length; i++)
-                hitboxColliders[i].enabled = false;
+                if (hitboxColliders[i] != null)
+                    hitboxColliders[i].enabled = false;
             // Sirf apna capsule chhupao — child hit-effect pool ke
             // renderer chalu rehne chahiye.
             var ownRenderer = GetComponent<MeshRenderer>();
@@ -126,7 +129,8 @@ public class PlayerHealth : MonoBehaviourPun
 
         // Hit flash / vibration UI ko batao
         UIManager.Instance?.ShowDamageFlash();
-        Handheld.Vibrate();
+        GameSounds.PlayHurt();
+        if (GameSettings.HapticsEnabled) Handheld.Vibrate();
 
         if (CurrentHealth <= 0)
             Die(shooterActorNumber);
@@ -141,7 +145,7 @@ public class PlayerHealth : MonoBehaviourPun
         // Sabko batao kaun mara, kisne maara (score + kill feed ke liye).
         // Ye RPC sirf death par jaata hai (match me kuch baar), isliye
         // broadcast theek hai — har goli par broadcast nahi hota.
-        photonView.RPC(nameof(RpcOnPlayerDied), RpcTarget.All, photonView.Owner.ActorNumber, killerActorNumber);
+        photonView.RPC(nameof(RpcOnPlayerDied), RpcTarget.All, ActorNumber, killerActorNumber);
 
         StartCoroutine(RespawnAfterDelay());
     }
@@ -180,6 +184,31 @@ public class PlayerHealth : MonoBehaviourPun
         syncProps[HealthKey] = CurrentHealth;
         syncProps[AliveKey] = IsAlive;
         PhotonNetwork.LocalPlayer.SetCustomProperties(syncProps);
+    }
+
+    /// <summary>
+    /// Power-up heal. Sirf apne phone par (owner), health property
+    /// purane raste se sync ho jaati hai — naya network call nahi.
+    /// </summary>
+    public void Heal(int amount)
+    {
+        if (!photonView.IsMine || !IsAlive || amount <= 0) return;
+        int healed = Mathf.Min(maxHealth, CurrentHealth + amount);
+        if (healed == CurrentHealth) return;
+        CurrentHealth = healed;
+        SyncHealthProperty();
+        OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+    }
+
+    /// <summary>
+    /// Power-up shield: kuch seconds goli nahi lagegi. Wahi
+    /// spawn-protection wala timer hai, isliye HUD ka shield countdown
+    /// khud dikh jata hai.
+    /// </summary>
+    public void GrantShield(float seconds)
+    {
+        if (!photonView.IsMine || !IsAlive || seconds <= 0f) return;
+        protectedUntil = Mathf.Max(protectedUntil, Time.time + seconds);
     }
 
     /// <summary>Match shuru/reset par health full karo.</summary>

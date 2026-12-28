@@ -2,23 +2,62 @@
 // Scene repo me save nahi hai, isliye pehle SceneBuilder se poora scene
 // banta hai, phir Android APK build hota hai.
 // Workflow: .github/workflows/build-android.yml (buildMethod: CloudBuild.BuildAndroid)
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public static class CloudBuild
 {
     public static void BuildAndroid()
     {
-        // 0) TextMeshPro ke font (TMP Essential Resources) bina menu/HUD
+        // 0) Active build target Android hona chahiye. game-ci workflow
+        // -buildTarget Android deta hai, isliye aam taur par ye skip hoga;
+        // agar kabhi na mile to yahi switch kar do, warna BuildPlayer
+        // "target not active" bol kar fail hoga.
+        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+        {
+            Debug.Log("[CloudBuild] Build target Android par switch kar rahe hain...");
+            EditorUserBuildSettings.SwitchActiveBuildTarget(
+                BuildTargetGroup.Android, BuildTarget.Android);
+        }
+
+        // 0a) Android Player Settings code se pakki karo. ProjectSettings.asset
+        // minimal hai (Unity baaki defaults khud bharta hai) aur default
+        // Graphics API Vulkan hota hai — ARCore Vulkan par chalta hi nahi,
+        // camera kaala rahega. Isliye OpenGLES3 yahan zabardasti set hai,
+        // saath me IL2CPP + ARM64 + min API 24 (ARCore minimum).
+        EnsureAndroidSettings();
+
+        // 0b) TextMeshPro ke font (TMP Essential Resources) bina menu/HUD
         // ka text dikhega hi nahi. Editor me ye popup se import hota hai,
         // cloud par koi popup dabane wala nahi — isliye package ke andar
         // rakhi .unitypackage file khud import kar do (sirf pehli baar).
         EnsureTmpEssentials();
 
+        // 0c) ARCore plug-in ON karo. Package install hone se plug-in on
+        // nahi hota — XR Plug-in Management me tick karna padta hai, warna
+        // APK banega par camera kaala rahega, AR chalega hi nahi. Cloud
+        // par tick karne wala koi nahi, isliye settings asset yahi banao.
+        EnsureArCoreLoader();
+
         // 1) Poora game scene banao (AR rig, gun, menu, HUD, player prefab)
         SceneBuilder.BuildGameScene();
+
+        // Scene ya Player prefab na bane hon to APK aadha-adhura banega —
+        // chup-chaap aage badhne ke bajaye build yahi rok kar wajah batao.
+        if (!File.Exists("Assets/Scenes/Game.unity") ||
+            !File.Exists("Assets/Resources/Player.prefab"))
+        {
+            FailBuild("SceneBuilder ke baad Game.unity ya Resources/Player.prefab nahi mila.");
+            return;
+        }
 
         // 2) APK ka path — workflow artifact yahi se uthata hai
         const string outputDir = "Builds/Android";
@@ -39,8 +78,8 @@ public static class CloudBuild
         BuildReport report = BuildPipeline.BuildPlayer(options);
         if (report.summary.result != BuildResult.Succeeded)
         {
-            Debug.LogError("[CloudBuild] Build FAIL: " + report.summary.result);
-            EditorApplication.Exit(1);
+            FailBuild("Build FAIL: " + report.summary.result +
+                      " (errors: " + report.summary.totalErrors + ")");
             return;
         }
 
@@ -48,10 +87,70 @@ public static class CloudBuild
                   " (" + (report.summary.totalSize / (1024 * 1024)) + " MB)");
     }
 
+    private static void FailBuild(string message)
+    {
+        Debug.LogError("[CloudBuild] " + message);
+        // Batch mode (cloud) me exit code 1 do taaki workflow laal ho;
+        // haath se Editor me chalaya ho to Editor band mat karo.
+        if (Application.isBatchMode)
+            EditorApplication.Exit(1);
+    }
+
+    // Android ki zaroori Player Settings har cloud build me pakki karo.
+    // ProjectSettings.asset me bhi yehi values hain, lekin wahan koi field
+    // reh jaye / Unity default bhar de to bhi build sahi bane — isliye
+    // code se dobara set karte hain.
+    private static void EnsureAndroidSettings()
+    {
+        try
+        {
+            PlayerSettings.companyName = "Shaheen Enterprises";
+            PlayerSettings.productName = "Gali Fight AR";
+            PlayerSettings.bundleVersion = "1.0";
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android,
+                "com.shaheenenterprises.galifightar");
+
+            // ARCore sirf OpenGL ES par chalta hai, Vulkan par nahi.
+            // Unity ka default Android Graphics API Vulkan pehle rakhta
+            // hai — use hata kar sirf OpenGLES3 rakho.
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
+                new[] { GraphicsDeviceType.OpenGLES3 });
+
+            // IL2CPP + ARM64 (Play Store ke liye bhi zaroori)
+            PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android,
+                ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+
+            // API 24 = Android 7.0, ARCore ka minimum.
+            // Target API Automatic rakho: cloud image me jo sabse naya
+            // SDK platform hai wahi lagega — koi fix number (jaise 34)
+            // image me na ho to build wahi ruk jata hai. Play Store
+            // release ke time target API wahan ki maang par set karenge.
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+
+            // Photon server se judne ke liye internet permission lazmi hai
+            PlayerSettings.Android.forceInternetPermission = true;
+
+            Debug.Log("[CloudBuild] Android settings set: OpenGLES3, IL2CPP, " +
+                      "ARM64, min API 24, target API Automatic.");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[CloudBuild] Android settings set fail: " + e);
+        }
+    }
+
     private static void EnsureTmpEssentials()
     {
+        const string fontPath =
+            "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+
         // Pehle se import hai to kuch mat karo
-        if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro")) return;
+        if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(fontPath) != null)
+            return;
 
         var package = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
             "Packages/com.unity.textmeshpro");
@@ -71,8 +170,264 @@ public static class CloudBuild
             return;
         }
 
+        // AssetDatabase.ImportPackage ASYNCHRONOUS hai: call turant return
+        // kar deta hai, assets baad me aate hain. Batch build me uske turant
+        // baad SceneBuilder chalega to font milega hi nahi aur menu ka text
+        // gayab ho sakta hai. Isliye .unitypackage ko khud synchronously
+        // khol kar files likh do (.unitypackage = gzip tar hota hai, har
+        // asset ke liye <guid>/pathname + <guid>/asset + <guid>/asset.meta).
+        bool extracted = ExtractUnityPackage(essentials);
+        if (extracted)
+        {
+            AssetDatabase.Refresh();
+            if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(fontPath) != null)
+            {
+                Debug.Log("[CloudBuild] TMP Essential Resources import ho gaya (synchronous).");
+                return;
+            }
+            Debug.LogWarning("[CloudBuild] TMP package khula par font asset nahi mila, " +
+                             "ImportPackage se dobara try karte hain.");
+        }
+
+        // Aakhri upaay: purana tareeka (async hai, par kuch na hone se behtar)
         AssetDatabase.ImportPackage(essentials, false);
         AssetDatabase.Refresh();
-        Debug.Log("[CloudBuild] TMP Essential Resources import ho gaya.");
+        Debug.LogWarning("[CloudBuild] TMP Essential Resources ImportPackage se bheja " +
+                         "(async) — font na dikhe to yahi wajah hogi.");
+    }
+
+    // .unitypackage (gzip tar) ko khol kar uski files project me likho.
+    // Sirf Assets/ ke andar wali files likhte hain. Fail ho to false,
+    // caller ImportPackage par gir jayega — build yahan nahi rukega.
+    private static bool ExtractUnityPackage(string packagePath)
+    {
+        try
+        {
+            var pathnames = new Dictionary<string, string>();
+            var assetData = new Dictionary<string, byte[]>();
+            var metaData = new Dictionary<string, byte[]>();
+
+            byte[] tar;
+            using (var file = File.OpenRead(packagePath))
+            using (var gzip = new GZipStream(file, CompressionMode.Decompress))
+            using (var memory = new MemoryStream())
+            {
+                gzip.CopyTo(memory);
+                tar = memory.ToArray();
+            }
+
+            int offset = 0;
+            while (offset + 512 <= tar.Length)
+            {
+                string name = ReadTarString(tar, offset, 100);
+                if (string.IsNullOrEmpty(name))
+                    break; // tar khatam (khaali block)
+
+                // ustar prefix (lambe path ke liye)
+                string prefix = ReadTarString(tar, offset + 345, 155);
+                if (!string.IsNullOrEmpty(prefix))
+                    name = prefix + "/" + name;
+
+                string sizeText = ReadTarString(tar, offset + 124, 12).Trim();
+                long size = string.IsNullOrEmpty(sizeText)
+                    ? 0
+                    : Convert.ToInt64(sizeText, 8); // tar size octal hota hai
+
+                int dataStart = offset + 512;
+                if (size > 0 && dataStart + size <= tar.Length)
+                {
+                    var data = new byte[size];
+                    Array.Copy(tar, dataStart, data, 0, size);
+
+                    int slash = name.IndexOf('/');
+                    if (slash > 0)
+                    {
+                        string guid = name.Substring(0, slash);
+                        string kind = name.Substring(slash + 1);
+                        if (kind == "pathname")
+                            pathnames[guid] = Encoding.UTF8.GetString(data).Trim();
+                        else if (kind == "asset")
+                            assetData[guid] = data;
+                        else if (kind == "asset.meta")
+                            metaData[guid] = data;
+                        // preview.png waghera ignore
+                    }
+                }
+
+                offset = dataStart + (int)((size + 511) / 512) * 512;
+            }
+
+            int written = 0;
+            foreach (KeyValuePair<string, string> entry in pathnames)
+            {
+                string path = entry.Value.Replace('\\', '/').TrimEnd('/');
+                // Sirf Assets ke andar, aur path se bahar nikalne wala koi
+                // ".." nahi — package par bharosa hai par hifazat bhi hai
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal) ||
+                    path.Contains(".."))
+                    continue;
+
+                byte[] data;
+                bool hasAsset = assetData.TryGetValue(entry.Key, out data);
+                if (hasAsset)
+                {
+                    string folder = Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(folder))
+                        Directory.CreateDirectory(folder);
+                    File.WriteAllBytes(path, data);
+                    written++;
+                }
+                else
+                {
+                    // Asset nahi hai matlab ye folder hai
+                    Directory.CreateDirectory(path);
+                }
+
+                byte[] meta;
+                if (metaData.TryGetValue(entry.Key, out meta))
+                    File.WriteAllBytes(path + ".meta", meta);
+            }
+
+            Debug.Log("[CloudBuild] TMP package se " + written + " files likhi gayin.");
+            return written > 0;
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[CloudBuild] TMP package khud kholna fail: " + e.Message);
+            return false;
+        }
+    }
+
+    private static string ReadTarString(byte[] tar, int start, int length)
+    {
+        int end = start;
+        int limit = Math.Min(start + length, tar.Length);
+        while (end < limit && tar[end] != 0)
+            end++;
+        return Encoding.ASCII.GetString(tar, start, end - start);
+    }
+
+    // XR settings reflection se banti hain taaki package ke API me chhota
+    // farq ho to bhi ye file compile ho jaye; fail ho to log me saaf dikhega.
+    private static void EnsureArCoreLoader()
+    {
+        try
+        {
+            Type perTargetType = FindType("UnityEditor.XR.Management.XRGeneralSettingsPerBuildTarget");
+            Type generalType = FindType("UnityEngine.XR.Management.XRGeneralSettings");
+            Type managerType = FindType("UnityEngine.XR.Management.XRManagerSettings");
+            Type storeType = FindType("UnityEditor.XR.Management.Metadata.XRPackageMetadataStore");
+            if (perTargetType == null || generalType == null ||
+                managerType == null || storeType == null)
+            {
+                Debug.LogError("[CloudBuild] XR Management types nahi mile — " +
+                               "ARCore loader set nahi hua, camera kaala reh sakta hai.");
+                return;
+            }
+
+            if (!AssetDatabase.IsValidFolder("Assets/XR"))
+                AssetDatabase.CreateFolder("Assets", "XR");
+
+            // Pehle se bani settings hon to unhi ko istemaal karo (Library
+            // cache wali dusri build me ye files maujood hongi). Purana code
+            // settings file dekh kar turant return kar deta tha — agar pehli
+            // baar loader assign hue bina file ban gayi ho to AR hamesha
+            // band rehta. Ab har baar loader assigned hai ya nahi, check hota hai.
+            ScriptableObject manager = LoadOrCreate(managerType,
+                "Assets/XR/XRManagerSettings.asset");
+            ScriptableObject general = LoadOrCreate(generalType,
+                "Assets/XR/XRGeneralSettings_Android.asset");
+            ScriptableObject perTarget = LoadOrCreate(perTargetType,
+                "Assets/XR/XRGeneralSettings.asset");
+
+            generalType.GetProperty("Manager")?.SetValue(general, manager);
+            // App khulte hi XR loader khud chale (default bhi yahi hai)
+            generalType.GetProperty("InitManagerOnStart")?.SetValue(general, true);
+            managerType.GetProperty("automaticLoading")?.SetValue(manager, true);
+            managerType.GetProperty("automaticRunning")?.SetValue(manager, true);
+
+            perTargetType.GetMethod("SetSettingsForBuildTarget")
+                ?.Invoke(perTarget, new object[] { BuildTargetGroup.Android, general });
+
+            string key = generalType.GetField("k_SettingsKey",
+                    BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string
+                ?? generalType.GetField("settingsKey",
+                    BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as string
+                ?? "UnityEditor.XR.Management.XRGeneralSettings";
+            EditorBuildSettings.AddConfigObject(key, perTarget, true);
+
+            const string loaderTypeName = "UnityEngine.XR.ARCore.ARCoreLoader";
+            object alreadyAssigned = storeType.GetMethod("IsLoaderAssigned",
+                    BindingFlags.Public | BindingFlags.Static)
+                ?.Invoke(null, new object[] { loaderTypeName, BuildTargetGroup.Android });
+
+            if (alreadyAssigned is bool && (bool)alreadyAssigned)
+            {
+                Debug.Log("[CloudBuild] ARCore loader pehle se assigned hai.");
+            }
+            else
+            {
+                object assigned = storeType.GetMethod("AssignLoader",
+                        BindingFlags.Public | BindingFlags.Static)
+                    ?.Invoke(null, new object[]
+                    {
+                        manager, loaderTypeName, BuildTargetGroup.Android,
+                    });
+                if (assigned is bool && (bool)assigned)
+                    Debug.Log("[CloudBuild] ARCore loader set ho gaya.");
+                else
+                    Debug.LogError("[CloudBuild] ARCore loader assign NAHI hua (" +
+                                   assigned + ") — camera kaala reh sakta hai.");
+            }
+
+            // ARCoreSettings asset bhi lazmi hai: isi se AndroidManifest me
+            // ARCore required/optional wala meta-data aur camera permission
+            // wala hissa banta hai. GetOrCreateSettings na ho to default
+            // bana kar build settings me khud jod deta hai.
+            Type arCoreSettingsType = FindType("UnityEditor.XR.ARCore.ARCoreSettings");
+            if (arCoreSettingsType != null)
+            {
+                object settings = arCoreSettingsType
+                    .GetMethod("GetOrCreateSettings",
+                        BindingFlags.Public | BindingFlags.Static)
+                    ?.Invoke(null, null);
+                Debug.Log("[CloudBuild] ARCoreSettings tayyar: " +
+                          (settings != null ? settings.GetType().Name : "null"));
+            }
+            else
+            {
+                Debug.LogWarning("[CloudBuild] ARCoreSettings type nahi mila — " +
+                                 "manifest me ARCore meta-data shayad na bane.");
+            }
+
+            EditorUtility.SetDirty(manager);
+            EditorUtility.SetDirty(general);
+            EditorUtility.SetDirty(perTarget);
+            AssetDatabase.SaveAssets();
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[CloudBuild] ARCore loader set fail: " + e);
+        }
+    }
+
+    private static ScriptableObject LoadOrCreate(Type type, string path)
+    {
+        var existing = AssetDatabase.LoadAssetAtPath(path, type) as ScriptableObject;
+        if (existing != null)
+            return existing;
+        var created = ScriptableObject.CreateInstance(type);
+        AssetDatabase.CreateAsset(created, path);
+        return created;
+    }
+
+    private static Type FindType(string fullName)
+    {
+        foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            Type t = asm.GetType(fullName);
+            if (t != null) return t;
+        }
+        return null;
     }
 }

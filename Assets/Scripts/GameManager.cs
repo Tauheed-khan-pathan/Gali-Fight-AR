@@ -47,11 +47,49 @@ public class GameManager : MonoBehaviourPunCallbacks
     public bool MatchRunning { get; private set; }
     public float TimeRemaining { get; private set; }
     public GameMode Mode => mode;
+    public float MatchDuration => matchDuration;
+    public int PointsPerKill => pointsPerKill;
+
+    /// <summary>
+    /// Mode select screen (MatchDirector) match shuru hone se pehle
+    /// mode + duration yahan set karta hai. Match chalte hue kuch
+    /// nahi badlega. Network par kuch nahi jaata — StartMatch ka
+    /// purana RPC hi duration/mode sabko bhejta hai.
+    /// </summary>
+    public void ConfigureMatch(GameMode newMode, float duration)
+    {
+        if (MatchRunning) return;
+        mode = newMode;
+        matchDuration = Mathf.Clamp(duration, 30f, 599f);
+        TimeRemaining = matchDuration;
+    }
+
+    /// <summary>
+    /// Timer khatam hone par winner ka naam bahar se dena ho to
+    /// MatchDirector ye set karta hai (bots wale solo match me bot ka
+    /// score Photon property me nahi hota, isliye yahan ginna padta
+    /// hai). Null/empty return = purana score wala hisaab.
+    /// </summary>
+    public Func<string> WinnerOverride;
+
+    /// <summary>
+    /// Kill-target poora hone par (duel first-to-5, team first-to-15)
+    /// host match yahin se khatam karta hai. Wahi purana RpcMatchEnded
+    /// sabko jaata hai — naya network path nahi bana.
+    /// </summary>
+    public void EndMatchWithWinner(string winnerName)
+    {
+        if (!MatchRunning || !PhotonNetwork.IsMasterClient) return;
+        MatchRunning = false;
+        photonView.RPC(nameof(RpcMatchEnded), RpcTarget.All,
+            string.IsNullOrEmpty(winnerName) ? "Draw!" : winnerName);
+    }
 
     public event Action OnMatchStarted;
     public event Action<float> OnTimerChanged;             // bacha hua time (seconds, 1x/second)
     public event Action OnScoreboardChanged;
     public event Action<string> OnMatchEnded;              // winner ka naam
+    public event Action<int, int> OnKillRegistered;        // (victimActor, killerActor) — kill feed/stats
 
     // Team mode: actorNumber -> team (0 ya 1), lookup O(1)
     private readonly Dictionary<int, int> playerTeams = new Dictionary<int, int>(MaxPlayers);
@@ -87,7 +125,7 @@ public class GameManager : MonoBehaviourPunCallbacks
     /// </summary>
     public void StartMatch()
     {
-        if (!PhotonNetwork.IsMasterClient) return;
+        if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient) return;
         AssignTeams();
         photonView.RPC(nameof(RpcStartMatch), RpcTarget.All, matchDuration, (int)mode);
     }
@@ -161,11 +199,20 @@ public class GameManager : MonoBehaviourPunCallbacks
             SetMyScore(GetScore(PhotonNetwork.LocalPlayer) + pointsPerKill);
         }
         OnScoreboardChanged?.Invoke();
+        OnKillRegistered?.Invoke(victimActorNumber, killerActorNumber);
     }
 
     private void EndMatch()
     {
         MatchRunning = false;
+
+        // Bots wale solo match me winner bahar se aata hai (upar dekho)
+        string overrideWinner = WinnerOverride != null ? WinnerOverride() : null;
+        if (!string.IsNullOrEmpty(overrideWinner))
+        {
+            photonView.RPC(nameof(RpcMatchEnded), RpcTarget.All, overrideWinner);
+            return;
+        }
 
         string winnerName;
         if (mode == GameMode.Team)
@@ -260,6 +307,7 @@ public class GameManager : MonoBehaviourPunCallbacks
     /// </summary>
     public int FillScoreboard(Player[] buffer)
     {
+        if (buffer == null || PhotonNetwork.CurrentRoom == null) return 0;
         int count = 0;
         foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
         {
@@ -297,7 +345,7 @@ public class GameManager : MonoBehaviourPunCallbacks
     private void AssignTeams()
     {
         playerTeams.Clear();
-        if (mode != GameMode.Team) return;
+        if (mode != GameMode.Team || PhotonNetwork.CurrentRoom == null) return;
 
         // Players ko actor number ke order me rakho (taaki team har baar
         // ek jaisi bane), phir baari-baari A, B, A, B.
@@ -355,8 +403,19 @@ public class GameManager : MonoBehaviourPunCallbacks
                myTeam == otherTeam;
     }
 
+    /// <summary>Is player ki team (0/1), team mode na ho ya pata na ho to -1.</summary>
+    public int GetTeam(int actorNumber)
+    {
+        if (mode != GameMode.Team) return -1;
+        return playerTeams.TryGetValue(actorNumber, out int team) ? team : -1;
+    }
+
+    /// <summary>Team ka kul score (HUD/mode rules ke liye).</summary>
+    public int TeamScoreOf(int team) => TeamScore(team);
+
     private int TeamScore(int team)
     {
+        if (PhotonNetwork.CurrentRoom == null) return 0;
         int total = 0;
         foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
         {

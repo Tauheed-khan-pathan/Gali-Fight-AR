@@ -1,0 +1,585 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// MatchDirector UI — mode select screen, leaderboard, pause menu,
+/// HUD chip/announcement, low-health heartbeat vignette aur respawn
+/// shield bubble. Sab runtime par existing Canvas me banta hai
+/// (FeatureUi se), SceneBuilder ko chhedna nahi padta. Layout existing
+/// HUD/menu se takrata nahi: MODES/RANKS menu ke baayein kinare,
+/// pause button HUD ke upar-daayein (K/D ke neeche), mode chip timer
+/// ke neeche, announcement crosshair ke upar.
+/// </summary>
+public partial class MatchDirector
+{
+    private Transform canvasRoot;
+    private GameObject menuPanelGo;
+    private GameObject hudPanelGo;
+
+    private GameObject menuRoot;
+    private GameObject hudRoot;
+    private TMP_Text modeChipText;
+    private TMP_Text effectChipText;
+    private TMP_Text announcementText;
+    private TMP_Text announcementSubText;
+    private float announcementHideAt = -1f;
+    private Image[] pulseEdges;
+    private float effectChipNextRefresh;
+
+    private GameObject panelRoot;
+    private Transform panelContent;
+    private TMP_Text panelTitle;
+    private Button panelCloseButton;
+    private System.Action panelCloseAction;
+
+    private float heartbeatPhase;
+    private int lastBeatIndex = -1;
+    private GameObject shieldBubble;
+    private Material shieldBubbleMaterial;
+
+    private bool IsPanelOpen => panelRoot != null && panelRoot.activeSelf;
+
+    private bool BuildDirectorUi()
+    {
+        var canvas = FindObjectOfType<Canvas>();
+        if (canvas == null) return false;
+        canvasRoot = canvas.transform;
+
+        if (FeatureUi.Font == null)
+        {
+            var anyText = FindObjectOfType<TMP_Text>();
+            if (anyText != null && anyText.font != null)
+                FeatureUi.Font = anyText.font;
+        }
+
+        Transform menuT = canvasRoot.Find("MenuPanel");
+        Transform hudT = canvasRoot.Find("HudPanel");
+        menuPanelGo = menuT != null ? menuT.gameObject : null;
+        hudPanelGo = hudT != null ? hudT.gameObject : null;
+
+        BuildMenuButtons();
+        BuildHudExtras();
+        BuildPanelRoot();
+        BuildShieldBubble();
+        return true;
+    }
+
+    private void SyncDirectorVisibility()
+    {
+        bool menuVisible = menuPanelGo != null && menuPanelGo.activeSelf;
+        bool hudVisible = hudPanelGo != null && hudPanelGo.activeSelf;
+        if (menuRoot != null && menuRoot.activeSelf != menuVisible)
+            menuRoot.SetActive(menuVisible);
+        if (hudRoot != null && hudRoot.activeSelf != hudVisible)
+            hudRoot.SetActive(hudVisible);
+    }
+
+    // ------------------------------------------------------------------
+    // Menu buttons (baayein kinara — FeatureHub ke daayein column ka saathi)
+    // ------------------------------------------------------------------
+
+    private void BuildMenuButtons()
+    {
+        menuRoot = new GameObject("DirectorMenuRoot", typeof(RectTransform));
+        menuRoot.transform.SetParent(canvasRoot, false);
+        FeatureUi.Stretch(menuRoot);
+
+        var modesBtn = FeatureUi.Button(menuRoot.transform, "ModesButton",
+            "MODES", new Vector2(0.095f, 0.68f), FeatureUi.FightRed,
+            new Vector2(185f, 100f), 34f);
+        modesBtn.onClick.AddListener(OpenModesPanel);
+
+        var ranksBtn = FeatureUi.Button(menuRoot.transform, "RanksButton",
+            "RANKS", new Vector2(0.095f, 0.605f), FeatureUi.ButtonDark,
+            new Vector2(185f, 100f), 34f);
+        ranksBtn.onClick.AddListener(OpenLeaderboardPanel);
+    }
+
+    // ------------------------------------------------------------------
+    // HUD extras
+    // ------------------------------------------------------------------
+
+    private void BuildHudExtras()
+    {
+        hudRoot = new GameObject("DirectorHudRoot", typeof(RectTransform));
+        hudRoot.transform.SetParent(canvasRoot, false);
+        FeatureUi.Stretch(hudRoot);
+        var rootImage = hudRoot.AddComponent<Image>();
+        rootImage.color = Color.clear;
+        rootImage.raycastTarget = false;
+
+        // Low-health heartbeat vignette (FeatureHub wale se gehra laal)
+        pulseEdges = new Image[4];
+        var edgeColour = new Color(0.65f, 0.02f, 0.05f, 0f);
+        pulseEdges[0] = FeatureUi.Box(hudRoot.transform, "PulseTop",
+            new Vector2(0.5f, 0.97f), new Vector2(1080f, 130f), edgeColour);
+        pulseEdges[1] = FeatureUi.Box(hudRoot.transform, "PulseBottom",
+            new Vector2(0.5f, 0.03f), new Vector2(1080f, 130f), edgeColour);
+        pulseEdges[2] = FeatureUi.Box(hudRoot.transform, "PulseLeft",
+            new Vector2(0.035f, 0.5f), new Vector2(100f, 1920f), edgeColour);
+        pulseEdges[3] = FeatureUi.Box(hudRoot.transform, "PulseRight",
+            new Vector2(0.965f, 0.5f), new Vector2(100f, 1920f), edgeColour);
+
+        // Neeche-beech me: upar timer/kill-feed/toast se takraav nahi
+        modeChipText = FeatureUi.Text(hudRoot.transform, "ModeChip", "",
+            36f, new Vector2(0.5f, 0.055f), new Vector2(860f, 60f),
+            FontStyles.Bold, FeatureUi.NeonCyan);
+
+        effectChipText = FeatureUi.Text(hudRoot.transform, "EffectChip", "",
+            40f, new Vector2(0.5f, 0.585f), new Vector2(700f, 65f),
+            FontStyles.Bold, FeatureUi.Gold);
+        effectChipText.gameObject.SetActive(false);
+
+        announcementText = FeatureUi.Text(hudRoot.transform, "Announcement", "",
+            84f, new Vector2(0.5f, 0.705f), new Vector2(980f, 135f),
+            FontStyles.Bold, FeatureUi.Gold);
+        announcementText.gameObject.SetActive(false);
+        announcementSubText = FeatureUi.Text(hudRoot.transform, "AnnouncementSub", "",
+            42f, new Vector2(0.5f, 0.645f), new Vector2(950f, 70f),
+            FontStyles.Bold, Color.white);
+        announcementSubText.gameObject.SetActive(false);
+
+        var pauseBtn = FeatureUi.Button(hudRoot.transform, "PauseButton",
+            "II", new Vector2(0.93f, 0.885f), FeatureUi.ButtonDark,
+            new Vector2(125f, 90f), 40f);
+        pauseBtn.onClick.AddListener(OpenPause);
+
+        hudRoot.SetActive(false);
+    }
+
+    private void RefreshModeChip()
+    {
+        if (modeChipText == null) return;
+        GameModeCatalog.ModeDef def = GameModeCatalog.Modes[(int)effectiveMode];
+        if (!matchActive)
+        {
+            modeChipText.text = GameModeCatalog.SelectedDef.Name;
+            return;
+        }
+
+        switch (effectiveMode)
+        {
+            case GaliMode.TeamBattle:
+                modeChipText.text = "YOUR TEAM " + teamKills[myTeamIndex] +
+                    " - " + teamKills[1 - myTeamIndex] + " RIVAL TEAM" +
+                    "  •  First to " + def.KillTarget;
+                break;
+            case GaliMode.Duel:
+                modeChipText.text = "DUEL  •  You " + myKills +
+                    " - " + opponentKills + " Rival  •  First to " + def.KillTarget;
+                break;
+            case GaliMode.BotPractice:
+                modeChipText.text = "WAVE " + squad.Wave +
+                    "  •  Drones left " + squad.AliveEnemyCount;
+                break;
+            default:
+                modeChipText.text = soloBots
+                    ? "FREE FOR ALL  •  You " + MyScore() +
+                      "  •  Best drone " + BestBotScore()
+                    : "FREE FOR ALL  •  First to " + def.ScoreLimit;
+                break;
+        }
+    }
+
+    private int BestBotScore()
+    {
+        int best = 0;
+        for (int i = 0; i < BotSquad.MaxBots; i++)
+            if (BotOpponent.TryGetByActor(BotSquad.ActorBase + i, out BotOpponent bot) &&
+                bot.Kills * 100 > best)
+                best = bot.Kills * 100;
+        return best;
+    }
+
+    // ------------------------------------------------------------------
+    // Announcement (streak / first blood / countdown / wave)
+    // ------------------------------------------------------------------
+
+    private void ShowAnnouncement(string title, string sub, float seconds)
+    {
+        if (announcementText == null) return;
+        announcementText.text = title;
+        announcementText.gameObject.SetActive(true);
+        announcementText.transform.SetAsLastSibling();
+        if (announcementSubText != null)
+        {
+            announcementSubText.text = sub ?? "";
+            announcementSubText.gameObject.SetActive(!string.IsNullOrEmpty(sub));
+            announcementSubText.transform.SetAsLastSibling();
+        }
+        // Pause me timeScale 0 hai, isliye unscaled time
+        announcementHideAt = Time.unscaledTime + seconds;
+    }
+
+    private void HideAnnouncement()
+    {
+        announcementHideAt = -1f;
+        if (announcementText != null) announcementText.gameObject.SetActive(false);
+        if (announcementSubText != null) announcementSubText.gameObject.SetActive(false);
+    }
+
+    private void UpdateAnnouncement()
+    {
+        if (announcementHideAt >= 0f && Time.unscaledTime >= announcementHideAt)
+            HideAnnouncement();
+    }
+
+    // ------------------------------------------------------------------
+    // Effect chip (rapid fire countdown)
+    // ------------------------------------------------------------------
+
+    private void UpdateEffectChip()
+    {
+        if (Time.unscaledTime < effectChipNextRefresh) return;
+        effectChipNextRefresh = Time.unscaledTime + 0.25f;
+        RefreshEffectChip(force: false);
+    }
+
+    private void RefreshEffectChip(bool force)
+    {
+        if (effectChipText == null) return;
+        float rapid = 0f;
+        PlayerHealth local = PlayerRegistry.Local;
+        if (local != null)
+        {
+            var gun = local.GetComponent<ShootingController>();
+            if (gun != null) rapid = gun.RapidFireRemaining;
+        }
+        bool show = matchActive && rapid > 0f;
+        if (effectChipText.gameObject.activeSelf != show)
+            effectChipText.gameObject.SetActive(show);
+        if (show)
+            effectChipText.text = "RAPID FIRE " + Mathf.CeilToInt(rapid) + "s";
+    }
+
+    // ------------------------------------------------------------------
+    // Low-health heartbeat + respawn shield bubble
+    // ------------------------------------------------------------------
+
+    private void BuildShieldBubble()
+    {
+        shieldBubble = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        shieldBubble.name = "RespawnShieldBubble";
+        // Negative X scale: gole ki andar wali satah dikhegi (camera
+        // andar hai), warna backface culling se kuch nahi dikhega.
+        shieldBubble.transform.localScale = new Vector3(-1.5f, 1.5f, 1.5f);
+        Destroy(shieldBubble.GetComponent<Collider>());
+        // Standard material pardarshi karke (SceneBuilder wala hi tareeka;
+        // Sprites/Default build me strip ho sakta hai)
+        shieldBubbleMaterial = FeatureUi.WorldMaterial(
+            new Color(0.15f, 0.85f, 1f, 0.15f));
+        Material mat = shieldBubbleMaterial;
+        if (mat.HasProperty("_Mode")) mat.SetFloat("_Mode", 3f);
+        if (mat.HasProperty("_Cull")) mat.SetInt("_Cull", 0);
+        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        mat.SetInt("_ZWrite", 0);
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        mat.SetOverrideTag("RenderType", "Transparent");
+        mat.EnableKeyword("_ALPHABLEND_ON");
+        mat.DisableKeyword("_ALPHATEST_ON");
+        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        var renderer = shieldBubble.GetComponent<MeshRenderer>();
+        renderer.material = shieldBubbleMaterial;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+        shieldBubble.SetActive(false);
+    }
+
+    private void UpdateLowHealthAndShield()
+    {
+        PlayerHealth local = PlayerRegistry.Local;
+        bool alive = local != null && local.IsAlive;
+
+        // --- Heartbeat vignette ---
+        float alpha = 0f;
+        if (matchActive && !paused && alive && local.MaxHealth > 0)
+        {
+            float fraction = (float)local.CurrentHealth / local.MaxHealth;
+            if (fraction < 0.35f)
+            {
+                if (GameSettings.HideFlashes)
+                {
+                    // Chamkana band — halka sthir kinara, awaaz phir bhi
+                    alpha = 0.14f;
+                    heartbeatPhase += Time.unscaledDeltaTime * 1.2f;
+                }
+                else
+                {
+                    float rate = Mathf.Lerp(1.9f, 1.05f, fraction / 0.35f);
+                    heartbeatPhase += Time.unscaledDeltaTime * rate;
+                    float beat = heartbeatPhase - Mathf.Floor(heartbeatPhase);
+                    float thump = 1f - beat;
+                    alpha = 0.14f + 0.34f * thump * thump;
+                }
+                int beatIndex = Mathf.FloorToInt(heartbeatPhase);
+                if (beatIndex != lastBeatIndex)
+                {
+                    lastBeatIndex = beatIndex;
+                    GameSounds.PlayHeartbeat();
+                }
+            }
+        }
+        if (pulseEdges != null)
+        {
+            for (int i = 0; i < pulseEdges.Length; i++)
+            {
+                Color c = pulseEdges[i].color;
+                if (Mathf.Abs(c.a - alpha) > 0.01f)
+                {
+                    c.a = alpha;
+                    pulseEdges[i].color = c;
+                }
+            }
+        }
+
+        // --- Shield bubble (respawn protection + shield power-up) ---
+        bool shieldOn = matchActive && alive && local.IsProtected &&
+                        Camera.main != null;
+        if (shieldBubble != null && shieldBubble.activeSelf != shieldOn)
+            shieldBubble.SetActive(shieldOn);
+        if (shieldOn)
+        {
+            shieldBubble.transform.position = Camera.main.transform.position;
+            float remaining = local.SpawnProtectionRemaining;
+            float bubbleAlpha = GameSettings.HideFlashes
+                ? 0.10f
+                : 0.13f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f);
+            if (remaining < 0.6f)
+                bubbleAlpha *= remaining / 0.6f; // khatam hone par ghul jao
+            Color c = shieldBubbleMaterial.color;
+            c.a = Mathf.Max(0f, bubbleAlpha);
+            shieldBubbleMaterial.color = c;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Shared panel (modes / leaderboard / pause / pause-settings)
+    // ------------------------------------------------------------------
+
+    private void BuildPanelRoot()
+    {
+        panelRoot = FeatureUi.Panel(canvasRoot, "DirectorPanel", FeatureUi.PanelDark);
+        panelTitle = FeatureUi.Text(panelRoot.transform, "DirectorPanelTitle", "",
+            68f, new Vector2(0.5f, 0.93f), new Vector2(950f, 110f),
+            FontStyles.Bold, FeatureUi.NeonCyan);
+
+        var contentGo = new GameObject("DirectorPanelContent", typeof(RectTransform));
+        contentGo.transform.SetParent(panelRoot.transform, false);
+        FeatureUi.Stretch(contentGo);
+        panelContent = contentGo.transform;
+
+        panelCloseButton = FeatureUi.Button(panelRoot.transform, "DirectorPanelClose",
+            "CLOSE", new Vector2(0.5f, 0.055f), FeatureUi.FightRed,
+            new Vector2(420f, 105f), 44f);
+        panelCloseButton.onClick.AddListener(() =>
+        {
+            System.Action action = panelCloseAction;
+            if (action != null) action();
+            else ClosePanel();
+        });
+        panelRoot.SetActive(false);
+    }
+
+    private Transform OpenPanel(string title, string closeLabel,
+        System.Action closeAction)
+    {
+        panelTitle.text = title;
+        for (int i = panelContent.childCount - 1; i >= 0; i--)
+            Destroy(panelContent.GetChild(i).gameObject);
+        FeatureUi.SetButtonLabel(panelCloseButton, closeLabel);
+        panelCloseAction = closeAction;
+        panelRoot.SetActive(true);
+        panelRoot.transform.SetAsLastSibling();
+        return panelContent;
+    }
+
+    private void ClosePanel()
+    {
+        panelCloseAction = null;
+        if (panelRoot != null) panelRoot.SetActive(false);
+    }
+
+    private TMP_Text PanelText(Transform parent, string text, float y,
+        float fontSize = 42f, Color? color = null,
+        TextAlignmentOptions alignment = TextAlignmentOptions.Center,
+        float height = 90f)
+    {
+        return FeatureUi.Text(parent, "Text", text, fontSize,
+            new Vector2(0.5f, y), new Vector2(950f, height),
+            FontStyles.Normal, color, alignment);
+    }
+
+    // ------------------------------------------------------------------
+    // Mode select screen
+    // ------------------------------------------------------------------
+
+    private void OpenModesPanel()
+    {
+        Transform c = OpenPanel("GAME MODES", "CLOSE", null);
+        GaliMode selected = GameModeCatalog.Selected;
+
+        for (int i = 0; i < GameModeCatalog.Modes.Length; i++)
+        {
+            GameModeCatalog.ModeDef def = GameModeCatalog.Modes[i];
+            GaliMode mode = def.Mode;
+            bool isSelected = mode == selected;
+            var card = FeatureUi.Button(c, "ModeCard" + i,
+                (isSelected ? "> " : "") + def.Name + "\n" + def.Blurb,
+                new Vector2(0.5f, 0.835f - i * 0.115f),
+                isSelected ? FeatureUi.FightRed : FeatureUi.ButtonDark,
+                new Vector2(880f, 150f), 36f);
+            card.onClick.AddListener(() =>
+            {
+                GameModeCatalog.Select(mode);
+                ApplySelectedConfig();
+                RefreshModeChip();
+                OpenModesPanel(); // fresh highlight ke saath dobara banao
+            });
+        }
+
+        PanelText(c, "Bot difficulty (solo play)", 0.435f, 36f,
+            new Color(0.8f, 0.8f, 0.85f), height: 55f);
+        string[] difficultyNames = { "EASY", "NORMAL", "HARD" };
+        for (int i = 0; i < 3; i++)
+        {
+            int level = i;
+            var btn = FeatureUi.Button(c, "Difficulty" + i, difficultyNames[i],
+                new Vector2(0.22f + i * 0.28f, 0.38f),
+                (int)GameModeCatalog.Difficulty == i
+                    ? FeatureUi.FightRed : FeatureUi.ButtonDark,
+                new Vector2(280f, 95f), 40f);
+            btn.onClick.AddListener(() =>
+            {
+                GameModeCatalog.SetDifficulty((BotDifficulty)level);
+                OpenModesPanel();
+            });
+        }
+
+        var playBtn = FeatureUi.Button(c, "PlayModeButton",
+            "PLAY: " + GameModeCatalog.SelectedDef.Name,
+            new Vector2(0.5f, 0.285f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
+            new Vector2(720f, 115f), 44f);
+        playBtn.onClick.AddListener(PlaySelectedMode);
+
+        PanelText(c,
+            "Solo play adds bot drones. In a friends room, the host picks the mode.\n" +
+            "Power-ups: green Heal - cyan Shield - orange Rapid - gold Ammo.\n" +
+            "Shoot them or walk into them to pick up.",
+            0.175f, 33f, new Color(0.78f, 0.78f, 0.83f), height: 150f);
+    }
+
+    // ------------------------------------------------------------------
+    // Local leaderboard screen
+    // ------------------------------------------------------------------
+
+    private void OpenLeaderboardPanel()
+    {
+        Transform c = OpenPanel("LEADERBOARD", "CLOSE", null);
+
+        PanelText(c,
+            "Best on this phone  •  Kills " + LeaderboardStore.BestKills +
+            "  •  Wave " + LeaderboardStore.BestWave,
+            0.855f, 40f, FeatureUi.Gold);
+
+        if (LeaderboardStore.Count == 0)
+        {
+            PanelText(c,
+                "No matches yet.\nPlay a mode and your best scores will show here.",
+                0.62f, 44f);
+        }
+        else
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < LeaderboardStore.Count; i++)
+            {
+                LeaderboardStore.Entry entry = LeaderboardStore.Get(i);
+                sb.Append(i + 1).Append(".  ").Append(entry.Score).Append(" pts")
+                  .Append("  •  ").Append(entry.Kills).Append(" kills");
+                if (entry.Wave > 0)
+                    sb.Append("  •  Wave ").Append(entry.Wave);
+                sb.Append("\n      ").Append(entry.Mode);
+                if (i < LeaderboardStore.Count - 1) sb.Append('\n');
+            }
+            FeatureUi.Text(c, "LeaderboardRows", sb.ToString(), 40f,
+                new Vector2(0.5f, 0.52f), new Vector2(900f, 1050f),
+                FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+        }
+
+        PanelText(c, "This list lives on your phone only.",
+            0.135f, 34f, new Color(0.75f, 0.75f, 0.8f));
+    }
+
+    // ------------------------------------------------------------------
+    // Pause menu + pause settings
+    // ------------------------------------------------------------------
+
+    private void BuildPausePanel()
+    {
+        Transform c = OpenPanel("PAUSED", "RESUME", ResumeFromPause);
+        GameModeCatalog.ModeDef def = GameModeCatalog.Modes[(int)effectiveMode];
+        PanelText(c, def.Name + "\n" + def.Objective, 0.835f, 42f,
+            FeatureUi.NeonCyan, height: 130f);
+
+        var resumeBtn = FeatureUi.Button(c, "ResumeButton", "RESUME",
+            new Vector2(0.5f, 0.705f), FeatureUi.FightRed,
+            new Vector2(620f, 115f), 48f);
+        resumeBtn.onClick.AddListener(ResumeFromPause);
+
+        var settingsBtn = FeatureUi.Button(c, "PauseSettingsButton", "SETTINGS",
+            new Vector2(0.5f, 0.59f), FeatureUi.ButtonDark,
+            new Vector2(620f, 115f), 48f);
+        settingsBtn.onClick.AddListener(BuildPauseSettings);
+
+        var quitBtn = FeatureUi.Button(c, "QuitButton", "QUIT TO MENU",
+            new Vector2(0.5f, 0.475f), FeatureUi.ButtonDark,
+            new Vector2(620f, 115f), 48f);
+        quitBtn.onClick.AddListener(QuitToMenu);
+
+        bool solo = RoomManager.Instance == null ||
+                    RoomManager.Instance.PlayerCount <= 1;
+        PanelText(c, solo
+                ? "Game is paused. Take your time."
+                : "Multiplayer match keeps running while you are here.",
+            0.35f, 36f, new Color(0.8f, 0.8f, 0.85f));
+    }
+
+    private void BuildPauseSettings()
+    {
+        Transform c = OpenPanel("SETTINGS", "BACK", BuildPausePanel);
+
+        PanelText(c, "Volume", 0.845f);
+        var volume = FeatureUi.Slider(c, "PauseVolumeSlider",
+            new Vector2(0.5f, 0.79f), new Vector2(760f, 60f),
+            0f, 1f, GameSettings.Volume);
+        volume.onValueChanged.AddListener(v => GameSettings.SetVolume(v));
+
+        var hapticsBtn = FeatureUi.Button(c, "PauseHapticsButton",
+            "Haptics: " + (GameSettings.HapticsEnabled ? "ON" : "OFF"),
+            new Vector2(0.5f, 0.68f), FeatureUi.ButtonDark,
+            new Vector2(620f, 105f), 42f);
+        hapticsBtn.onClick.AddListener(() =>
+        {
+            GameSettings.SetHaptics(!GameSettings.HapticsEnabled);
+            FeatureUi.SetButtonLabel(hapticsBtn,
+                "Haptics: " + (GameSettings.HapticsEnabled ? "ON" : "OFF"));
+        });
+
+        var flashesBtn = FeatureUi.Button(c, "PauseFlashesButton",
+            "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"),
+            new Vector2(0.5f, 0.575f), FeatureUi.ButtonDark,
+            new Vector2(620f, 105f), 42f);
+        flashesBtn.onClick.AddListener(() =>
+        {
+            GameSettings.SetHideFlashes(!GameSettings.HideFlashes);
+            FeatureUi.SetButtonLabel(flashesBtn,
+                "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"));
+        });
+
+        var backBtn = FeatureUi.Button(c, "PauseSettingsBack", "BACK TO PAUSE",
+            new Vector2(0.5f, 0.44f), FeatureUi.FightRed,
+            new Vector2(620f, 110f), 44f);
+        backBtn.onClick.AddListener(BuildPausePanel);
+    }
+}

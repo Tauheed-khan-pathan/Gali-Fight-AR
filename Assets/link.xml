@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RPC methods reflection se bulaaye jaate hain (offline stub) aur
+     Photon bhi inhe naam se dhundhta hai. IL2CPP stripping inhe
+     hata de to match start / damage chup-chaap fail hoga. -->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all" />
+</linker>

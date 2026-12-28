@@ -7,6 +7,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
@@ -118,15 +120,40 @@ public static class SceneBuilder
         camGo.AddComponent<ARCameraManager>();
         camGo.AddComponent<ARCameraBackground>();
 
-        // Camera ki pose tracking: naye AR Foundation me TrackedPoseDriver
-        // (Input System package) lagta hai. Reflection se lagaya hai taaki
-        // package na ho to compile error na aaye, sirf warning mile.
-        AddComponentByName(camGo, "UnityEngine.InputSystem.XR.TrackedPoseDriver",
-            "TrackedPoseDriver nahi mila — Input System package install karo, " +
-            "warna camera real duniya ke saath nahi ghumega.");
+        // Camera ki pose tracking: TrackedPoseDriver (Input System package)
+        // phone ki asal position/rotation camera ko deta hai. Sirf component
+        // lagana kaafi NAHI hai — uske Position/Rotation Input actions par
+        // binding bhi chahiye, warna camera origin par atka rahega (AR
+        // background chalega par gun/nishana phone ke saath nahi ghumega).
+        // Handheld AR device (phone) + XRHMD dono binding rakhi hain,
+        // bilkul AR Foundation ke XR Origin (AR) prefab ki tarah.
+        var poseDriver = camGo.AddComponent<TrackedPoseDriver>();
+        poseDriver.positionInput = new InputActionProperty(new InputAction(
+            "Position", InputActionType.Value,
+            "<HandheldARInputDevice>/devicePosition",
+            expectedControlType: "Vector3"));
+        poseDriver.positionInput.action.AddBinding("<XRHMD>/centerEyePosition");
+        poseDriver.rotationInput = new InputActionProperty(new InputAction(
+            "Rotation", InputActionType.Value,
+            "<HandheldARInputDevice>/deviceRotation",
+            expectedControlType: "Quaternion"));
+        poseDriver.rotationInput.action.AddBinding("<XRHMD>/centerEyeRotation");
+        poseDriver.trackingStateInput = new InputActionProperty(new InputAction(
+            "TrackingState", InputActionType.Value,
+            "<XRHMD>/trackingState",
+            expectedControlType: "Integer"));
+        // Handheld AR device tracking-state hamesha report nahi karta;
+        // use ignore na karo to driver pose lagana hi band kar sakta hai.
+        poseDriver.ignoreTrackingState = true;
 
         origin.Camera = cam;
         origin.CameraFloorOffsetObject = offsetGo;
+        // AR handheld ke liye Device mode + Y offset 0: AR pose khud hi
+        // sahi unchaai deta hai. Default Y offset 1.1176m hai — wo lag
+        // jaye to camera asal phone se 1.1m upar chala jayega aur
+        // hitbox/nishana dono galat jagah par honge.
+        origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Device;
+        origin.CameraYOffset = 0f;
 
         muzzleFlash = BuildGun(camGo.transform, gunMat);
     }
@@ -240,6 +267,9 @@ public static class SceneBuilder
             "JOIN ROOM", new Vector2(0.5f, 0.385f), ButtonDark);
         ui.StartButton = CreateButton(ui.MenuPanel.transform, "StartMatchButton",
             "START MATCH", new Vector2(0.5f, 0.30f), new Color(0.1f, 0.55f, 0.2f, 0.95f));
+        // Room join hue bina START dikhna hi nahi chahiye — scene me hi
+        // band rakho, UIManager room join par host ko dikhayega
+        ui.StartButton.gameObject.SetActive(false);
 
         ui.StatusText = CreateText(ui.MenuPanel.transform, "MenuStatusText", "", 40,
             new Vector2(0.5f, 0.215f), new Vector2(900f, 70f));
@@ -347,8 +377,25 @@ public static class SceneBuilder
         managerView.ViewID = 900;
         managers.AddComponent<GameManager>();
         managers.AddComponent<PlayerSpawner>();
-        managers.AddComponent<SoundPool>();
+        var soundPool = managers.AddComponent<SoundPool>();
+        // Gun wale hi clips SoundPool ko bhi do — GameSounds hit/kill/UI
+        // awaazein inhi se pitch badal kar bajata hai (asli clips baad me).
+        var soundSo = new SerializedObject(soundPool);
+        SetRef(soundSo, "shootClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/shoot.wav"));
+        SetRef(soundSo, "reloadClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/reload.wav"));
+        SetRef(soundSo, "emptyClip",
+            AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/empty.wav"));
+        soundSo.ApplyModifiedPropertiesWithoutUndo();
+        // Modes/bots/power-ups/pause/leaderboard — apni UI runtime par
+        // khud banata hai (FeatureHub jaisa hi pattern). Component na
+        // bhi ho to MatchDirector khud bootstrap ho jata hai.
+        managers.AddComponent<MatchDirector>();
         var uiManager = managers.AddComponent<UIManager>();
+        // Feature bundle (settings/profile/weapons/shop/stats/tutorial/results):
+        // apni UI runtime par khud banata hai, isliye yahan sirf ye ek hook hai.
+        managers.AddComponent<FeatureHub>();
 
         // UIManager ke [SerializeField] references Inspector ki jagah yahin jod do.
         // Button listeners UIManager.Start() khud lagata hai.
@@ -500,6 +547,12 @@ public static class SceneBuilder
             mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
             mat.SetInt("_ZWrite", 0);
             mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            // Standard shader ko transparent keyword bhi chahiye, warna
+            // _Mode set hone ke baad bhi material opaque hi render hoga
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_ALPHABLEND_ON");
+            mat.DisableKeyword("_ALPHATEST_ON");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         }
         AssetDatabase.CreateAsset(mat, path);
         return mat;
@@ -518,6 +571,23 @@ public static class SceneBuilder
         return go;
     }
 
+    private static TMP_FontAsset cachedTmpFont;
+    private static bool tmpFontLookedUp;
+
+    private static TMP_FontAsset DefaultTmpFont()
+    {
+        if (!tmpFontLookedUp)
+        {
+            tmpFontLookedUp = true;
+            cachedTmpFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            if (cachedTmpFont == null)
+                Debug.LogWarning("[Gali Fight] TMP default font nahi mila — " +
+                                 "TMP Essential Resources import karo, warna menu ka text nahi dikhega.");
+        }
+        return cachedTmpFont;
+    }
+
     private static TMP_Text CreateText(Transform parent, string name, string text,
         float fontSize, Vector2 anchor, Vector2 size,
         FontStyles style = FontStyles.Normal)
@@ -526,6 +596,13 @@ public static class SceneBuilder
         go.transform.SetParent(parent, false);
         Place(go, anchor, size);
         var tmp = go.GetComponent<TextMeshProUGUI>();
+        // Font khud assign karo. TMP Essential Resources import hue hon to
+        // default font khud bhi lag jata hai, lekin scene banne ke time
+        // font maujood na ho to text khaali font ke saath save ho jayega
+        // aur phone par kuch dikhega hi nahi.
+        TMP_FontAsset font = DefaultTmpFont();
+        if (font != null)
+            tmp.font = font;
         tmp.text = text;
         tmp.fontSize = fontSize;
         tmp.fontStyle = style;
@@ -606,8 +683,9 @@ public static class SceneBuilder
         slider.fillRect = (RectTransform)fill.transform;
         slider.targetGraphic = fill.GetComponent<Image>();
         slider.minValue = 0f;
-        slider.maxValue = 100f;
-        slider.value = 100f;
+        // UIManager health ko 0-1 fraction me bhejta hai
+        slider.maxValue = 1f;
+        slider.value = 1f;
         slider.interactable = false; // sirf dikhane ke liye, khinchne ke liye nahi
         return slider;
     }

@@ -21,13 +21,18 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.shaheenenterprises.galifightar
   overrideDefaultApplicationIdentifier: 1
-  # API 24 = Android 7.0 (ARCore ke liye minimum), API 34 = Android 14
+  # API 24 = Android 7.0 (ARCore ke liye minimum)
   AndroidMinSdkVersion: 24
-  AndroidTargetSdkVersion: 34
+  # 0 = Automatic: build machine par jo sabse naya SDK hai wahi lagega.
+  # Fix number (jaise 34) cloud image me na ho to build wahi ruk jata hai.
+  # Play Store release par wahan ki maang ke hisaab se set karenge.
+  AndroidTargetSdkVersion: 0
   AndroidIsGame: 1
   ForceInternetPermission: 1
   # 2 = ARM64 (Play Store ke liye zaroori)
   AndroidTargetArchitectures: 2
   scriptingBackend:
     Android: 1
+  # 2 = purana + naya Input System dono (AR camera pose + UI buttons)
+  activeInputHandler: 2
   cameraUsageDescription: Camera is used for AR gameplay so you can see your friends and aim in the real world.

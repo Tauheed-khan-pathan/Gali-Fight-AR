@@ -257,12 +257,18 @@ public class UIManager : MonoBehaviour
         SetMenuStatus(RoomManager.Instance.IsMasterClient
             ? "Press Start when everyone is in."
             : "You are in the room. Waiting for host to start.");
+        // Room ke andar hote hue dobara Create/Join dabane se doosra room
+        // banne / state bigadne ka khatra hai — dono button band kar do
+        createRoomButton.interactable = false;
+        joinRoomButton.interactable = false;
         RefreshPlayerCount();
     }
 
     private void OnLeftRoom()
     {
         ShowMenu();
+        createRoomButton.interactable = true;
+        joinRoomButton.interactable = true;
         SetMenuStatus("Create a room or join with a code.");
     }
 
@@ -272,9 +278,10 @@ public class UIManager : MonoBehaviour
         if (count >= 0 && count < playerCountStrings.Length)
             playerCountText.text = playerCountStrings[count];
 
-        // Start button sirf room banane wale (master client) ko, kam se kam 2 player par
+        // Start button sirf room banane wale (master client) ko. Solo test
+        // (offline stub / akele practice) me bhi chalna chahiye, isliye >= 1.
         startMatchButton.gameObject.SetActive(
-            RoomManager.Instance.IsMasterClient && count >= 2);
+            RoomManager.Instance.IsMasterClient && count >= 1);
     }
 
     private void SetMenuStatus(string message)
@@ -288,6 +295,7 @@ public class UIManager : MonoBehaviour
     /// <summary>Apne player ke gun/health ko HUD se jodo (spawn ke baad call hota hai).</summary>
     public void BindLocalPlayer(ShootingController gun, PlayerHealth health)
     {
+        if (gun == null || health == null) return;
         UnbindLocalPlayer(); // purane listener pehle hatao — duplicate fire bug nahi hoga
 
         myGun = gun;
@@ -318,16 +326,29 @@ public class UIManager : MonoBehaviour
 
     private void UpdateHealth(int current, int max)
     {
-        healthBar.value = max > 0 ? (float)current / max : 0f;
-        healthText.text = current >= 0 && current < healthStrings.Length
-            ? healthStrings[current]
-            : current.ToString(); // cache se bahar ki value (rare)
+        // healthBar 0-1 fraction par chalta hai (SceneBuilder maxValue = 1)
+        if (healthBar != null)
+            healthBar.value = max > 0 ? (float)current / max : 0f;
+        if (healthText != null)
+            healthText.text = current >= 0 && current < healthStrings.Length
+                ? healthStrings[current]
+                : current.ToString(); // cache se bahar ki value (rare)
     }
 
     private void UpdateAmmo(int ammo, int magazineSize)
     {
-        if (ammoStrings != null && ammo >= 0 && ammo < ammoStrings.Length)
-            ammoText.text = ammoStrings[ammo];
+        if (ammoText == null) return;
+        // Weapon variant ka magazine cache se bada ho sakta hai — tab seedha string banao
+        ammoText.text = ammoStrings != null && ammo >= 0 && ammo < ammoStrings.Length
+            ? ammoStrings[ammo]
+            : ammo + " / " + magazineSize;
+    }
+
+    /// <summary>Profile (Features) se saved naam menu ke name box me daalo.</summary>
+    public void SetPlayerName(string playerName)
+    {
+        if (nameInput != null && !string.IsNullOrWhiteSpace(playerName))
+            nameInput.text = playerName;
     }
 
     public void UpdateTimer(float secondsRemaining)
@@ -336,7 +357,7 @@ public class UIManager : MonoBehaviour
         if (totalSeconds == lastTimerSecond) return; // wahi second, text mat badlo
         lastTimerSecond = totalSeconds;
 
-        if (totalSeconds >= 0 && totalSeconds < timerStrings.Length)
+        if (timerText != null && totalSeconds >= 0 && totalSeconds < timerStrings.Length)
             timerText.text = timerStrings[totalSeconds];
     }
 
@@ -348,6 +369,7 @@ public class UIManager : MonoBehaviour
 
     public void UpdateScore(int score)
     {
+        if (scoreText == null) return;
         int index = score / 100;
         scoreText.text = score % 100 == 0 && index >= 0 && index < scoreStrings.Length
             ? scoreStrings[index]
@@ -371,7 +393,7 @@ public class UIManager : MonoBehaviour
     /// <summary>Khud ko goli lage to screen par laal flash.</summary>
     public void ShowDamageFlash()
     {
-        if (damageFlash == null) return;
+        if (damageFlash == null || GameSettings.HideFlashes) return;
         damageFlash.gameObject.SetActive(true);
         damageFlashHideTime = Time.time + 0.25f;
     }
@@ -379,7 +401,7 @@ public class UIManager : MonoBehaviour
     /// <summary>Goli chalane par muzzle flash (gun recoil animation baad me judega).</summary>
     public void PlayShootFeedback()
     {
-        if (muzzleFlash == null) return;
+        if (muzzleFlash == null || GameSettings.HideFlashes) return;
         muzzleFlash.SetActive(true);
         muzzleFlashHideTime = Time.time + 0.05f;
     }
@@ -389,6 +411,8 @@ public class UIManager : MonoBehaviour
     public void ShowMenu()
     {
         menuPanel.SetActive(true);
+        // Room join hue bina START dikhna hi nahi chahiye
+        if (startMatchButton != null) startMatchButton.gameObject.SetActive(false);
         hudPanel.SetActive(false);
         resultPanel.SetActive(false);
         lastTimerSecond = -1;

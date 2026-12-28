@@ -52,6 +52,25 @@ public class ShootingController : MonoBehaviourPun
     [SerializeField] private float hitEffectLife = 0.3f;
 
     public int AmmoInMagazine { get; private set; }
+    public int DamagePerHit => damagePerHit;
+    public float FireRate => fireRate;
+
+    /// <summary>Weapon variant (Features/WeaponCatalog) ke stats lagao. Sirf local gun par call hota hai.</summary>
+    public void ApplyWeaponStats(int damage, float rate, int magazine, float reload, float range)
+    {
+        damagePerHit = Mathf.Max(1, damage);
+        fireRate = Mathf.Max(0.1f, rate);
+        magazineSize = Mathf.Max(1, magazine);
+        reloadTime = Mathf.Max(0.1f, reload);
+        maxRange = Mathf.Max(1f, range);
+        fireInterval = 1f / fireRate;
+        reloadWait = new WaitForSeconds(reloadTime);
+        if (!IsReloading)
+        {
+            AmmoInMagazine = magazineSize;
+            OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);
+        }
+    }
     public int MagazineSize => magazineSize;
     public bool IsReloading { get; private set; }
 
@@ -62,7 +81,34 @@ public class ShootingController : MonoBehaviourPun
 
     private float fireInterval;                           // 1/fireRate, pehle se gina hua
     private float nextFireTime;
+    private float rapidFireUntil = -1f;                   // power-up: kab tak tez goli
+    private float rapidFireMultiplier = 1f;
+
+    /// <summary>Rapid-fire power-up kitni der aur chalega (HUD chip).</summary>
+    public float RapidFireRemaining => Mathf.Max(0f, rapidFireUntil - Time.time);
+
+    /// <summary>Power-up: kuch seconds fire rate guna kar do.</summary>
+    public void ApplyRapidFire(float seconds, float multiplier)
+    {
+        if (seconds <= 0f || multiplier <= 1f) return;
+        rapidFireUntil = Mathf.Max(rapidFireUntil, Time.time + seconds);
+        rapidFireMultiplier = multiplier;
+    }
+
+    /// <summary>Power-up: magazine turant full (reload ka intezaar nahi).</summary>
+    public void RefillAmmo()
+    {
+        reloadGeneration++; // chal raha reload coroutine ab purana hai
+        AmmoInMagazine = magazineSize;
+        IsReloading = false;
+        OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);
+        UIManager.Instance?.ShowReloading(false);
+    }
+
+    private float EffectiveFireInterval =>
+        Time.time < rapidFireUntil ? fireInterval / rapidFireMultiplier : fireInterval;
     private WaitForSeconds reloadWait;                    // cache — har reload par naya nahi
+    private int reloadGeneration;                         // purana reload coroutine pehchano
     private PlayerHealth ownHealth;                       // cache — mara ho to goli nahi
 
     // Last-hit cache: wahi dost phir hit ho to search hi nahi karna padta
@@ -108,12 +154,18 @@ public class ShootingController : MonoBehaviourPun
             return;
         }
 
-        nextFireTime = Time.time + fireInterval;
+        nextFireTime = Time.time + EffectiveFireInterval;
         AmmoInMagazine--;
         OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);
 
         PlaySound(shootClip);
         UIManager.Instance?.PlayShootFeedback();           // muzzle flash / recoil
+
+        // AR camera Awake me na mila ho to yahan dobara dhoondho;
+        // phir bhi na mile to goli mat chalao (crash se behtar hai)
+        if (arCamera == null)
+            arCamera = Camera.main;
+        if (arCamera == null) return;
 
         // Screen ke center (crosshair) se ray bhejo
         Ray ray = arCamera.ViewportPointToRay(ScreenCenter);
@@ -135,6 +187,24 @@ public class ShootingController : MonoBehaviourPun
                     targetHealth.RequestDamage(damagePerHit, PhotonNetwork.LocalPlayer.ActorNumber);
                     OnHitConfirmed?.Invoke();
                     UIManager.Instance?.ShowHitMarker();
+                    GameSounds.PlayHit(hit.point);
+                }
+            }
+            else if (targetHealth == null)
+            {
+                // Offline bot ya power-up? Dono ka lookup Dictionary se
+                // O(1) hai. Saathi bot ko goli nahi lagegi (no friendly fire).
+                if (BotOpponent.TryGetByCollider(hit.collider, out BotOpponent bot) &&
+                    bot.IsAlive && bot.IsHostileToPlayer)
+                {
+                    bot.TakeDamage(damagePerHit, PhotonNetwork.LocalPlayer.ActorNumber);
+                    OnHitConfirmed?.Invoke();
+                    UIManager.Instance?.ShowHitMarker();
+                    GameSounds.PlayHit(hit.point);
+                }
+                else if (PowerUpPickup.TryGetByCollider(hit.collider, out PowerUpPickup pickup))
+                {
+                    pickup.CollectByShot();
                 }
             }
         }
@@ -166,10 +236,15 @@ public class ShootingController : MonoBehaviourPun
     {
         if (IsReloading || AmmoInMagazine == magazineSize) yield break;
         IsReloading = true;
+        int generation = ++reloadGeneration;
         PlaySound(reloadClip);
         UIManager.Instance?.ShowReloading(true);
 
         yield return reloadWait; // cached — allocation nahi
+
+        // Beech me ammo power-up/respawn se full ho gaya tha —
+        // ye purana reload ab kuch na kare (naya reload chal sakta hai)
+        if (generation != reloadGeneration) yield break;
 
         AmmoInMagazine = magazineSize;
         IsReloading = false;
@@ -182,6 +257,7 @@ public class ShootingController : MonoBehaviourPun
     /// <summary>Respawn / match shuru par magazine full.</summary>
     public void ResetAmmo(PlayerHealth ignored = null)
     {
+        reloadGeneration++;
         AmmoInMagazine = magazineSize;
         IsReloading = false;
         OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);

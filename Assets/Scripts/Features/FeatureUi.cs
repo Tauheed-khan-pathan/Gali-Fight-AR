@@ -1,0 +1,193 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// FeatureUi — runtime par UI banane ke chhote helpers (FeatureHub ke liye).
+/// SceneBuilder ko chhedne ki jagah feature panels yahin se bante hain,
+/// isliye pehle APK ka scene wiring risk nahi badhta. Style SceneBuilder
+/// jaisa hi hai: dark panel, neon cyan, fight red, reference 1080x1920
+/// (CanvasScaler wahi hai jo SceneBuilder lagata hai).
+/// Font: scene ke kisi existing TMP text se copy hota hai (FeatureHub
+/// set karta hai), warna TMP default font asset use hoga.
+/// </summary>
+public static class FeatureUi
+{
+    public static TMP_FontAsset Font;
+
+    public static readonly Color NeonCyan = new Color(0.10f, 0.90f, 1.00f);
+    public static readonly Color FightRed = new Color(0.90f, 0.10f, 0.15f);
+    public static readonly Color PanelDark = new Color(0.02f, 0.02f, 0.05f, 0.92f);
+    public static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+    public static readonly Color Gold = new Color(1.00f, 0.75f, 0.10f);
+
+    /// <summary>
+    /// 3D cheezon (bot/power-up) ke liye saada rang wala material.
+    /// SceneBuilder jaisa hi: URP Lit mile to wo, warna Standard.
+    /// Har call naya material banata hai — pool banate waqt hi call karo,
+    /// gameplay ke beech nahi.
+    /// </summary>
+    public static Material WorldMaterial(Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                        ?? Shader.Find("Standard")
+                        ?? Shader.Find("Sprites/Default")
+                        ?? Shader.Find("Hidden/InternalErrorShader");
+        var material = new Material(shader) { color = color };
+        if (material.HasProperty("_Smoothness"))
+            material.SetFloat("_Smoothness", 0.35f);
+        if (material.HasProperty("_Glossiness"))
+            material.SetFloat("_Glossiness", 0.35f);
+        return material;
+    }
+
+    /// <summary>Anchor point par rakho, size fix (SceneBuilder.Place jaisa).</summary>
+    public static void Place(GameObject go, Vector2 anchor, Vector2 size)
+    {
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = size;
+    }
+
+    public static void Stretch(GameObject go)
+    {
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
+
+    /// <summary>Poori screen wala panel (parent ke andar stretch).</summary>
+    public static GameObject Panel(Transform parent, string name, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Stretch(go);
+        go.GetComponent<Image>().color = color;
+        return go;
+    }
+
+    /// <summary>Anchor par fixed-size box (chip / card / bar ke liye).</summary>
+    public static Image Box(Transform parent, string name, Vector2 anchor, Vector2 size, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size);
+        var img = go.GetComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    public static TMP_Text Text(Transform parent, string name, string text,
+        float fontSize, Vector2 anchor, Vector2 size,
+        FontStyles style = FontStyles.Normal, Color? color = null,
+        TextAlignmentOptions alignment = TextAlignmentOptions.Center)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size);
+        var tmp = go.GetComponent<TextMeshProUGUI>();
+        if (Font != null) tmp.font = Font;
+        tmp.text = text;
+        tmp.fontSize = fontSize;
+        tmp.fontStyle = style;
+        tmp.alignment = alignment;
+        tmp.color = color ?? Color.white;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+
+    public static Button Button(Transform parent, string name, string label,
+        Vector2 anchor, Color color, Vector2? size = null, float fontSize = 44f)
+    {
+        Vector2 btnSize = size ?? new Vector2(560f, 120f);
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, btnSize);
+        go.GetComponent<Image>().color = color;
+        Text(go.transform, "Label", label, fontSize,
+            new Vector2(0.5f, 0.5f), new Vector2(btnSize.x - 20f, btnSize.y - 10f),
+            FontStyles.Bold);
+        var button = go.GetComponent<Button>();
+        button.onClick.AddListener(GameSounds.PlayUi); // har button ki click awaaz
+        return button;
+    }
+
+    public static void SetButtonLabel(Button button, string label)
+    {
+        if (button == null) return;
+        var tmp = button.GetComponentInChildren<TMP_Text>();
+        if (tmp != null) tmp.text = label;
+    }
+
+    /// <summary>Horizontal slider (volume / sensitivity ke liye).</summary>
+    public static Slider Slider(Transform parent, string name,
+        Vector2 anchor, Vector2 size, float min, float max, float value)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Slider));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, size);
+
+        var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bg.transform.SetParent(go.transform, false);
+        Stretch(bg);
+        bg.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+
+        var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+        fillArea.transform.SetParent(go.transform, false);
+        Stretch(fillArea);
+        var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(fillArea.transform, false);
+        Stretch(fill);
+        fill.GetComponent<Image>().color = NeonCyan;
+
+        var slider = go.GetComponent<Slider>();
+        slider.fillRect = (RectTransform)fill.transform;
+        slider.targetGraphic = bg.GetComponent<Image>();
+        slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+        slider.minValue = min;
+        slider.maxValue = max;
+        slider.value = value;
+        return slider;
+    }
+
+    /// <summary>Naam likhne ka input box (SceneBuilder.CreateInput jaisa).</summary>
+    public static TMP_InputField Input(Transform parent, string name, string placeholder,
+        Vector2 anchor, int characterLimit)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image),
+            typeof(TMP_InputField));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, new Vector2(640f, 110f));
+        go.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.92f);
+
+        var textArea = new GameObject("Text Area", typeof(RectTransform),
+            typeof(RectMask2D));
+        textArea.transform.SetParent(go.transform, false);
+        var areaRt = (RectTransform)textArea.transform;
+        areaRt.anchorMin = Vector2.zero;
+        areaRt.anchorMax = Vector2.one;
+        areaRt.offsetMin = new Vector2(24f, 8f);
+        areaRt.offsetMax = new Vector2(-24f, -8f);
+
+        var placeholderText = Text(textArea.transform, "Placeholder", placeholder,
+            42f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
+            FontStyles.Normal, new Color(0.4f, 0.4f, 0.4f),
+            TextAlignmentOptions.Left);
+        var inputText = Text(textArea.transform, "Text", "",
+            44f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
+            FontStyles.Normal, Color.black, TextAlignmentOptions.Left);
+
+        var input = go.GetComponent<TMP_InputField>();
+        input.textViewport = areaRt;
+        input.textComponent = inputText;
+        input.placeholder = placeholderText;
+        input.characterLimit = characterLimit;
+        return input;
+    }
+}
