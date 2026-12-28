@@ -106,7 +106,18 @@ public static class CloudBuild
         {
             PlayerSettings.companyName = "Shaheen Enterprises";
             PlayerSettings.productName = "Gali Fight AR";
-            PlayerSettings.bundleVersion = "1.0";
+            // Har build ka version code khud badhe (28 Dec 2026 bug:
+            // code hamesha 1 tha, isliye phone par naya APK purane ko
+            // replace nahi karta tha aur purana portrait version atka raha).
+            // UTC minutes since epoch: har minute bada number, Android
+            // versionCode ki limit (2100000000) se bahut neeche.
+            int versionCode = (int)(DateTime.UtcNow -
+                new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
+            PlayerSettings.Android.bundleVersionCode = versionCode;
+            PlayerSettings.bundleVersion =
+                "1.1." + DateTime.UtcNow.ToString("yyMMddHHmm");
+            Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
+                      " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;

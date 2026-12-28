@@ -17,8 +17,11 @@ PlayerSettings:
   allowedAutorotateToPortraitUpsideDown: 0
   allowedAutorotateToLandscapeRight: 1
   allowedAutorotateToLandscapeLeft: 1
-  bundleVersion: 1.0
-  AndroidBundleVersionCode: 1
+  # Cloud build (CloudBuild.cs) har build par version code khud badha
+  # deta hai taaki naya APK phone par purane ko hamesha replace kare.
+  # Ye sirf local Editor build ke liye base number hai.
+  bundleVersion: 1.1
+  AndroidBundleVersionCode: 2
   applicationIdentifier:
     Android: com.shaheenenterprises.galifightar
   overrideDefaultApplicationIdentifier: 1
