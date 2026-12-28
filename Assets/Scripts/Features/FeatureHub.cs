@@ -76,11 +76,18 @@ public partial class FeatureHub : MonoBehaviour
     }
 
     /// <summary>
-    /// Touch pakka karo. InputSystemUIInputModule bina Input Actions ke
-    /// phone ka touch UI tak pahunchata hi nahi (pehle APK ka bug: HOW TO
-    /// PLAY par NEXT/CLOSE kuch kaam nahi kar raha tha). Scene me module
-    /// code se banta hai, isliye runtime par default actions assign karna
-    /// sabse pakka ilaaj hai. EventSystem hi na ho to bana bhi do.
+    /// Touch pakka karo — ASAL WAJAH (28 Dec 2026, teesra APK bhi fail):
+    /// SceneBuilder editor me InputSystemUIInputModule par
+    /// AssignDefaultActions() karta tha, lekin wo actions asset kisi file
+    /// me save nahi hota, isliye build wale scene me module ke paas koi
+    /// actions bachte hi nahi. Runtime par Start() me dobara assign karne
+    /// se bhi kaam nahi bana, kyunki module ka OnEnable pehle hi guzar
+    /// chuka hota hai aur naye actions kabhi Enable() nahi hote — phone
+    /// ka touch buttons tak pahunchta hi nahi tha.
+    /// Pakka ilaaj: purana StandaloneInputModule use karo. ProjectSettings
+    /// me activeInputHandler = 2 (Both) hai, isliye purana Input Manager
+    /// touch/mouse dono deta hai aur use kisi actions asset ki zaroorat
+    /// nahi. InputSystem module mile to hata do, warna do module takrayenge.
     /// </summary>
     private static void EnsureTouchInput()
     {
@@ -90,13 +97,20 @@ public partial class FeatureHub : MonoBehaviour
             var go = new GameObject("EventSystem");
             eventSystem = go.AddComponent<EventSystem>();
         }
-        var module = eventSystem.GetComponent<InputSystemUIInputModule>();
-        if (module == null)
-            module = eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
-        if (module.actionsAsset == null)
-            module.AssignDefaultActions();
-        if (module.point == null || module.point.action == null)
-            module.AssignDefaultActions();
+        var newModule = eventSystem.GetComponent<InputSystemUIInputModule>();
+        if (newModule != null)
+        {
+            newModule.enabled = false;
+            Destroy(newModule);
+        }
+        if (eventSystem.GetComponent<StandaloneInputModule>() == null)
+            eventSystem.gameObject.AddComponent<StandaloneInputModule>();
+        eventSystem.enabled = true;
+
+        // Canvas par GraphicRaycaster na ho to touch hit hi nahi hoga
+        var canvas = FindObjectOfType<Canvas>();
+        if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null)
+            canvas.gameObject.AddComponent<GraphicRaycaster>();
     }
 
     private void Start()

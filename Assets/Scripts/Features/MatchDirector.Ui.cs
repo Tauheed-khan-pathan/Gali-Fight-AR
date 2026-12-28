@@ -387,9 +387,11 @@ public partial class MatchDirector
         FeatureUi.Stretch(contentGo);
         panelContent = contentGo.transform;
 
+        // CLOSE upar-daayein — neeche beech me landscape me screen se
+        // bahar jata tha aur dusre buttons se takrata tha
         panelCloseButton = FeatureUi.Button(panelRoot.transform, "DirectorPanelClose",
-            "CLOSE", new Vector2(0.5f, 0.055f), FeatureUi.FightRed,
-            new Vector2(560f, 115f), 46f);
+            "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
+            new Vector2(250f, 100f), 40f);
         panelCloseButton.onClick.AddListener(() =>
         {
             System.Action action = panelCloseAction;

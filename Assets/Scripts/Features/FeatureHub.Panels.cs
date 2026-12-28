@@ -33,9 +33,12 @@ public partial class FeatureHub
         FeatureUi.Stretch(contentGo);
         panelContent = contentGo.transform;
 
+        // CLOSE upar-daayein kone me — neeche beech me tha to tutorial ke
+        // NEXT/BACK se takrata tha aur landscape me aadha screen se bahar
+        // chala jata tha (28 Dec 2026 screenshot)
         var closeBtn = FeatureUi.Button(panelRoot.transform, "PanelCloseButton",
-            "CLOSE", new Vector2(0.5f, 0.055f), FeatureUi.FightRed,
-            new Vector2(560f, 115f), 46f);
+            "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
+            new Vector2(250f, 100f), 40f);
         closeBtn.onClick.AddListener(ClosePanel);
 
         panelRoot.SetActive(false);
@@ -436,20 +439,23 @@ public partial class FeatureHub
         Transform c = OpenPanel(TutorialTitles[tutorialCardIndex]);
 
         var body = FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
-            40f, new Vector2(0.5f, 0.58f), new Vector2(960f, 800f),
+            40f, new Vector2(0.5f, 0.60f), new Vector2(1100f, 560f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
         body.enableWordWrapping = true; // lambi line screen se bahar na kate
 
         string dots = "";
         for (int i = 0; i < TutorialTitles.Length; i++)
             dots += i == tutorialCardIndex ? "● " : "○ ";
-        PanelText(c, dots.Trim(), 0.27f, 44f, FeatureUi.NeonCyan);
+        PanelText(c, dots.Trim(), 0.255f, 44f, FeatureUi.NeonCyan);
 
+        // NEXT/BACK ek hi line me side by side, screen ke andar, bade
+        // touch area ke saath (landscape 1920x1080 reference)
         bool last = tutorialCardIndex >= TutorialTitles.Length - 1;
+        bool hasBack = tutorialCardIndex > 0;
         var nextBtn = FeatureUi.Button(c, "TutorialNextButton",
             last ? "LET'S PLAY" : "NEXT",
-            new Vector2(0.68f, 0.17f), FeatureUi.FightRed,
-            new Vector2(430f, 110f), 44f);
+            new Vector2(hasBack ? 0.635f : 0.5f, 0.13f), FeatureUi.FightRed,
+            new Vector2(460f, 125f), 46f);
         nextBtn.onClick.AddListener(() =>
         {
             if (last)
@@ -469,8 +475,8 @@ public partial class FeatureHub
         if (tutorialCardIndex > 0)
         {
             var backBtn = FeatureUi.Button(c, "TutorialBackButton", "BACK",
-                new Vector2(0.30f, 0.17f), FeatureUi.ButtonDark,
-                new Vector2(300f, 110f), 44f);
+                new Vector2(0.365f, 0.13f), FeatureUi.ButtonDark,
+                new Vector2(340f, 125f), 46f);
             backBtn.onClick.AddListener(() =>
             {
                 tutorialCardIndex--;

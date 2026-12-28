@@ -449,15 +449,15 @@ public static class SceneBuilder
     {
         var go = new GameObject("EventSystem");
         go.AddComponent<EventSystem>();
-        // InputSystemUIInputModule code se lagane par uske paas koi
-        // Input Actions nahi hote — bina actions ke phone ka touch
-        // UI tak pahunchta hi nahi (pehle APK me yahi bug tha: koi
-        // button kaam nahi kar raha tha). Isliye default actions
-        // lazmi assign karo. FeatureHub runtime par bhi ye check
-        // dobara karta hai, kyunki scene save hone par runtime bana
-        // actions asset reference kho sakta hai.
-        var module = go.AddComponent<InputSystemUIInputModule>();
-        module.AssignDefaultActions();
+        // ASAL BUG (28 Dec 2026): InputSystemUIInputModule par editor me
+        // AssignDefaultActions() karne se actions asset file me save nahi
+        // hota, build wale scene me module khaali reh jata tha aur phone
+        // ka touch buttons tak pahunchta hi nahi tha. Runtime par dobara
+        // assign karne se bhi actions Enable nahi hote the.
+        // Ilaaj: StandaloneInputModule (purana Input Manager,
+        // activeInputHandler = Both hai) — koi actions asset nahi chahiye.
+        // FeatureHub runtime par bhi yahi pakka karta hai.
+        go.AddComponent<StandaloneInputModule>();
     }
 
     // ------------------------------------------------------------------
