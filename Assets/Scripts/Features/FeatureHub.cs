@@ -148,6 +148,14 @@ public partial class FeatureHub : MonoBehaviour
         }
 
         BuildMenuExtras();
+        // Version label — screen ke upar-baayein kone me hamesha dikhe,
+        // taaki Tauheed ko pakka pata chale phone par naya build chala
+        // hai ya purana (29 Dec 2026: purana APK install hone ka shak).
+        var versionLabel = FeatureUi.Text(canvasRoot, "VersionLabel",
+            "v" + Application.version, 30f, new Vector2(0.045f, 0.965f),
+            new Vector2(220f, 44f), FontStyles.Bold, FeatureUi.MutedText,
+            TextAlignmentOptions.Left);
+        versionLabel.transform.SetAsLastSibling();
         BuildHudExtras();
         BuildEliminatedOverlay();
         BuildPanelsRoot();
