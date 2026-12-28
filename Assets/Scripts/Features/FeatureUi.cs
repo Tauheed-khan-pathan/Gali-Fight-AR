@@ -31,8 +31,8 @@ public static class FeatureUi
     public static readonly Color Success = new Color(0.08f, 0.62f, 0.32f, 1f);
     private static Sprite roundedSprite;
     private static Sprite circleSprite;
-    public static Sprite RoundedSprite => roundedSprite ??= MakeShapeSprite(false);
-    public static Sprite CircleSprite => circleSprite ??= MakeShapeSprite(true);
+    public static Sprite RoundedSprite { get { if (roundedSprite == null) roundedSprite = MakeShapeSprite(false); return roundedSprite; } }
+    public static Sprite CircleSprite { get { if (circleSprite == null) circleSprite = MakeShapeSprite(true); return circleSprite; } }
     private static Sprite MakeShapeSprite(bool circle)
     {
         const int s=128; var tex=new Texture2D(s,s,TextureFormat.RGBA32,false);
