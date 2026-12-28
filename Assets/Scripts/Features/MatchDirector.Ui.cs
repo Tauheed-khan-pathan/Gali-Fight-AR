@@ -69,6 +69,14 @@ public partial class MatchDirector
     {
         bool menuVisible = menuPanelGo != null && menuPanelGo.activeSelf;
         bool hudVisible = hudPanelGo != null && hudPanelGo.activeSelf;
+        // FeatureHub ka panel (tutorial waghera) khula ho to MODES/RANKS
+        // uske upar nahi dikhne chahiye (pehle APK me overlap yahi tha)
+        if (canvasRoot != null)
+        {
+            Transform featurePanel = canvasRoot.Find("FeaturePanel");
+            if (featurePanel != null && featurePanel.gameObject.activeSelf)
+                menuVisible = false;
+        }
         if (menuRoot != null && menuRoot.activeSelf != menuVisible)
             menuRoot.SetActive(menuVisible);
         if (hudRoot != null && hudRoot.activeSelf != hudVisible)

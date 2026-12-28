@@ -2,6 +2,8 @@ using Photon.Pun;
 using Photon.Realtime;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
@@ -73,8 +75,33 @@ public partial class FeatureHub : MonoBehaviour
         Instance = this;
     }
 
+    /// <summary>
+    /// Touch pakka karo. InputSystemUIInputModule bina Input Actions ke
+    /// phone ka touch UI tak pahunchata hi nahi (pehle APK ka bug: HOW TO
+    /// PLAY par NEXT/CLOSE kuch kaam nahi kar raha tha). Scene me module
+    /// code se banta hai, isliye runtime par default actions assign karna
+    /// sabse pakka ilaaj hai. EventSystem hi na ho to bana bhi do.
+    /// </summary>
+    private static void EnsureTouchInput()
+    {
+        var eventSystem = FindObjectOfType<EventSystem>();
+        if (eventSystem == null)
+        {
+            var go = new GameObject("EventSystem");
+            eventSystem = go.AddComponent<EventSystem>();
+        }
+        var module = eventSystem.GetComponent<InputSystemUIInputModule>();
+        if (module == null)
+            module = eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+        if (module.actionsAsset == null)
+            module.AssignDefaultActions();
+        if (module.point == null || module.point.action == null)
+            module.AssignDefaultActions();
+    }
+
     private void Start()
     {
+        EnsureTouchInput();
         GameSettings.ApplyAll();
 
         var canvas = FindObjectOfType<Canvas>();
@@ -182,6 +209,10 @@ public partial class FeatureHub : MonoBehaviour
     {
         bool menuVisible = menuPanelGo != null && menuPanelGo.activeSelf;
         bool hudVisible = hudPanelGo != null && hudPanelGo.activeSelf;
+        // Panel (tutorial/settings/...) khula ho to menu ke side buttons
+        // panel ke upar/peeche nahi dikhne chahiye — overlap yahi tha
+        if (panelRoot != null && panelRoot.activeSelf)
+            menuVisible = false;
 
         if (menuRoot != null && menuRoot.activeSelf != menuVisible)
         {

@@ -405,24 +405,24 @@ public partial class FeatureHub
 
     private static readonly string[] TutorialBodies =
     {
-        "One friend taps CREATE ROOM and shares the 4-letter code.\n" +
-        "Everyone else taps JOIN ROOM and types that code.\n" +
-        "The host presses START MATCH when everyone is in.\n\n" +
-        "Most points when the timer ends wins. Each elimination is 100 points.",
-        "Your phone is your blaster. Point the crosshair at a friend\n" +
-        "and tap FIRE. Watch your ammo and tap RELOAD before it runs out.\n\n" +
-        "After you are eliminated you respawn in a few seconds\n" +
-        "with a short shield. Use it to move to a safer spot.",
+        "One friend taps CREATE ROOM\nand shares the 4-letter code.\n" +
+        "Everyone else taps JOIN ROOM\nand types that code.\n" +
+        "The host presses START MATCH\nwhen everyone is in.\n\n" +
+        "Most points when the timer ends wins.\nEach elimination is 100 points.",
+        "Your phone is your blaster.\nPoint the crosshair at a friend\n" +
+        "and tap FIRE.\nWatch your ammo and tap RELOAD\nbefore it runs out.\n\n" +
+        "After you are eliminated\nyou respawn in a few seconds\n" +
+        "with a short shield.\nUse it to move to a safer spot.",
         "This game uses your real surroundings. Please play safe:\n\n" +
         "• Watch where you walk — never play near roads or traffic\n" +
         "• Stay in an open, familiar area and mind steps and holes\n" +
         "• Hold your phone firmly with both hands\n" +
         "• Take a break if your eyes or arms feel tired\n" +
         "• Respect people around you — ask before playing near them",
-        "Earn coins from eliminations, wins, daily rewards\n" +
-        "and practice targets. Spend them on new weapons and gun skins.\n\n" +
-        "Gain XP to raise your rank, and check STATS for achievements.\n" +
-        "No real money — coins are earned only by playing.",
+        "Earn coins from eliminations, wins,\ndaily rewards and practice targets.\n" +
+        "Spend them on new weapons\nand gun skins.\n\n" +
+        "Gain XP to raise your rank,\nand check STATS for achievements.\n" +
+        "No real money — coins are\nearned only by playing.",
     };
 
     private void OpenTutorial()
@@ -435,9 +435,10 @@ public partial class FeatureHub
     {
         Transform c = OpenPanel(TutorialTitles[tutorialCardIndex]);
 
-        FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
-            42f, new Vector2(0.5f, 0.58f), new Vector2(930f, 800f),
+        var body = FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
+            40f, new Vector2(0.5f, 0.58f), new Vector2(960f, 800f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
+        body.enableWordWrapping = true; // lambi line screen se bahar na kate
 
         PanelText(c, (tutorialCardIndex + 1) + " / " + TutorialTitles.Length,
             0.27f, 38f, new Color(0.75f, 0.75f, 0.8f));

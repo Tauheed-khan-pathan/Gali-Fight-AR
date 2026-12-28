@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.InputSystem.XR;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -431,9 +432,15 @@ public static class SceneBuilder
     {
         var go = new GameObject("EventSystem");
         go.AddComponent<EventSystem>();
-        // Naya Input System ho to uska module, warna purana Standalone
-        if (!AddComponentByName(go, "UnityEngine.InputSystem.UI.InputSystemUIInputModule", null))
-            go.AddComponent<StandaloneInputModule>();
+        // InputSystemUIInputModule code se lagane par uske paas koi
+        // Input Actions nahi hote — bina actions ke phone ka touch
+        // UI tak pahunchta hi nahi (pehle APK me yahi bug tha: koi
+        // button kaam nahi kar raha tha). Isliye default actions
+        // lazmi assign karo. FeatureHub runtime par bhi ye check
+        // dobara karta hai, kyunki scene save hone par runtime bana
+        // actions asset reference kho sakta hai.
+        var module = go.AddComponent<InputSystemUIInputModule>();
+        module.AssignDefaultActions();
     }
 
     // ------------------------------------------------------------------

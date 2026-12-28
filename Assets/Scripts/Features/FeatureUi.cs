@@ -17,7 +17,9 @@ public static class FeatureUi
 
     public static readonly Color NeonCyan = new Color(0.10f, 0.90f, 1.00f);
     public static readonly Color FightRed = new Color(0.90f, 0.10f, 0.15f);
-    public static readonly Color PanelDark = new Color(0.02f, 0.02f, 0.05f, 0.92f);
+    // Poora opaque: halka pardarshi panel menu ke buttons ko peeche se
+    // dikhata tha aur tutorial/menu overlap lagta tha (pehle APK screenshot)
+    public static readonly Color PanelDark = new Color(0.02f, 0.02f, 0.05f, 1f);
     public static readonly Color ButtonDark = new Color(0.12f, 0.12f, 0.16f, 0.95f);
     public static readonly Color Gold = new Color(1.00f, 0.75f, 0.10f);
 
