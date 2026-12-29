@@ -33,6 +33,12 @@ public static class FeatureUi
     // Tactical reference direction (29 Dec 2026): electric blue + orange
     public static readonly Color ElectricBlue = new Color(0.10f, 0.55f, 1f, 1f);
     public static readonly Color TacticalOrange = new Color(1f, 0.55f, 0.10f, 1f);
+    // COMBAT NEON exact tokens (home page jaisi hi quality har page par)
+    public static readonly Color NeonRed = new Color(1f, 0.09f, 0.22f, 1f);   // #FF1738
+    public static readonly Color NeonCyanExact = new Color(0f, 0.851f, 1f, 1f); // #00D9FF
+    public static readonly Color NeonSilver = new Color(0.82f, 0.87f, 0.94f, 1f);
+    public static readonly Color NeonAmber = new Color(1f, 0.68f, 0.10f, 1f);
+    public static readonly Color CardFill = new Color(0.02f, 0.04f, 0.09f, 0.88f);
     private static Sprite roundedSprite;
     private static Sprite circleSprite;
     public static Sprite RoundedSprite { get { if (roundedSprite == null) roundedSprite = MakeShapeSprite(false); return roundedSprite; } }
@@ -134,12 +140,12 @@ public static class FeatureUi
             new Vector2(1100f, 620f), new Color(0.10f, 0.55f, 1f, 0.06f));
         // Beech ka surface card — content iske upar baithta hai
         Box(root, "PanelSurface", new Vector2(0.5f, 0.47f),
-            new Vector2(1560f, 860f), Surface);
-        Box(root, "PanelSurfaceEdge", new Vector2(0.5f, 0.868f),
-            new Vector2(1560f, 4f), new Color(0.13f, 0.83f, 0.93f, 0.55f));
+            new Vector2(1640f, 820f), new Color(0.015f,0.03f,0.07f,0.72f));
+        Box(root, "PanelSurfaceEdge", new Vector2(0.5f, 0.852f),
+            new Vector2(1640f, 4f), new Color(0f, 0.851f, 1f, 0.55f));
         // Upar tactical accent patti + title hairline
         Box(root, "PanelTopAccent", new Vector2(0.5f, 0.997f),
-            new Vector2(1920f, 8f), TacticalOrange);
+            new Vector2(1920f, 8f), NeonRed);
         Box(root, "PanelTitleLine", new Vector2(0.5f, 0.878f),
             new Vector2(520f, 3f), new Color(1f, 1f, 1f, 0.18f));
         // Kinare glow strips (depth, bina shor ke)
@@ -226,8 +232,13 @@ public static class FeatureUi
     /// (binary push nahi ho sakta, isliye image .txt me hai).
     /// Startup aur homepage dono yahi tareeka use karte hain.
     /// </summary>
+    private static readonly Dictionary<string, Sprite> bgCache =
+        new Dictionary<string, Sprite>();
+
     public static Sprite LoadBackgroundSprite(string resourceName)
     {
+        Sprite cached;
+        if (bgCache.TryGetValue(resourceName, out cached)) return cached;
         try
         {
             var asset = Resources.Load<TextAsset>(resourceName);
@@ -237,8 +248,10 @@ public static class FeatureUi
             if (!tex.LoadImage(bytes)) return null;
             tex.wrapMode = TextureWrapMode.Clamp;
             tex.filterMode = FilterMode.Bilinear;
-            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+            var sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
                 new Vector2(0.5f, 0.5f), 100f);
+            bgCache[resourceName] = sprite;
+            return sprite;
         }
         catch (System.Exception e)
         {
@@ -315,6 +328,73 @@ public static class FeatureUi
         if (tmp != null) tmp.text = label;
     }
 
+
+    /// <summary>Home page jaisa glass card: dark fill, neon kinara, upar accent line.</summary>
+    public static Image Card(Transform parent, string name, Vector2 anchor,
+        Vector2 size, Color accent)
+    {
+        var card = Box(parent, name, anchor, size, CardFill);
+        var outline = card.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(accent.r, accent.g, accent.b, 0.75f);
+        outline.effectDistance = new Vector2(2f, -2f);
+        Box(card.transform, name + "TopLine", new Vector2(0.5f, 0.985f),
+            new Vector2(size.x - 60f, 4f), accent);
+        return card;
+    }
+
+    /// <summary>Button par real icon baayein + label daayein shift (overlap nahi).</summary>
+    public static void ButtonIcon(Button button, string iconName, Color color,
+        float iconSize = 48f)
+    {
+        if (button == null) return;
+        Icon(button.transform, iconName, new Vector2(0.14f, 0.5f), iconSize, color);
+        var label = button.GetComponentInChildren<TMP_Text>();
+        if (label != null)
+        {
+            var rt = (RectTransform)button.transform;
+            float w = rt.sizeDelta.x;
+            Place(label.gameObject, new Vector2(0.60f, 0.5f),
+                new Vector2(Mathf.Max(80f, w * 0.76f), rt.sizeDelta.y - 16f));
+        }
+    }
+
+    /// <summary>Section header: real icon + bold label, left aligned.</summary>
+    public static void SectionHeader(Transform parent, string text, string iconName,
+        Vector2 anchor, Color accent, float width = 640f)
+    {
+        Icon(parent, iconName, new Vector2(anchor.x - (width / 2f - 28f) / 1920f, anchor.y),
+            44f, accent);
+        Text(parent, "Section_" + text, text, 34f,
+            new Vector2(anchor.x + 36f / 1920f, anchor.y),
+            new Vector2(width - 80f, 54f), FontStyles.Bold, accent,
+            TextAlignmentOptions.Left);
+    }
+
+    /// <summary>Panel ke peeche home wali photo + gehra overlay (ek hi theme).</summary>
+    public static void PanelPhotoBackground(Transform root)
+    {
+        Sprite sprite = LoadBackgroundSprite("home-bg");
+        if (sprite == null) return;
+        var go = new GameObject("PanelPhotoBg", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(root, false);
+        go.transform.SetAsFirstSibling();
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        float aspect = sprite.rect.width / sprite.rect.height;
+        float w = 1920f, h = w / aspect;
+        if (h < 1080f) { h = 1080f; w = h * aspect; }
+        rt.sizeDelta = new Vector2(w, h);
+        var img = go.GetComponent<Image>();
+        img.sprite = sprite;
+        img.preserveAspect = false;
+        img.raycastTarget = false;
+        var overlay = Box(root, "PanelPhotoOverlay", new Vector2(0.5f, 0.5f),
+            new Vector2(1920f, 1080f), new Color(0.005f, 0.015f, 0.04f, 0.78f));
+        overlay.sprite = null;
+        overlay.transform.SetSiblingIndex(1);
+    }
+
     /// <summary>Horizontal slider (volume / sensitivity ke liye).</summary>
     public static Slider Slider(Transform parent, string name,
         Vector2 anchor, Vector2 size, float min, float max, float value)
@@ -335,7 +415,7 @@ public static class FeatureUi
         var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fill.transform.SetParent(fillArea.transform, false);
         Stretch(fill);
-        fill.GetComponent<Image>().color = TacticalOrange;
+        fill.GetComponent<Image>().color = NeonCyanExact;
         StyleImage(fill.GetComponent<Image>());
 
         // Handle: bina gole ke slider adhoora lagta tha aur ungli ko
@@ -353,7 +433,7 @@ public static class FeatureUi
         himg.color = Color.white;
         StyleImage(himg, true);
         var hout = handle.AddComponent<Outline>();
-        hout.effectColor = TacticalOrange;
+        hout.effectColor = NeonCyanExact;
         hout.effectDistance = new Vector2(3f, -3f);
 
         var slider = go.GetComponent<Slider>();
@@ -369,13 +449,18 @@ public static class FeatureUi
 
     /// <summary>Naam likhne ka input box (SceneBuilder.CreateInput jaisa).</summary>
     public static TMP_InputField Input(Transform parent, string name, string placeholder,
-        Vector2 anchor, int characterLimit)
+        Vector2 anchor, int characterLimit, float width = 640f)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image),
             typeof(TMP_InputField));
         go.transform.SetParent(parent, false);
-        Place(go, anchor, new Vector2(640f, 110f));
-        go.GetComponent<Image>().color = new Color(0.08f, 0.11f, 0.19f, 1f); // dark input, safed dabba local lagta tha
+        Place(go, anchor, new Vector2(width, 100f));
+        var inputImg = go.GetComponent<Image>();
+        inputImg.color = new Color(0.02f, 0.04f, 0.09f, 0.95f);
+        StyleImage(inputImg);
+        var inputOutline = go.AddComponent<Outline>();
+        inputOutline.effectColor = NeonCyanExact;
+        inputOutline.effectDistance = new Vector2(2f, -2f);
 
         var textArea = new GameObject("Text Area", typeof(RectTransform),
             typeof(RectMask2D));
@@ -387,11 +472,11 @@ public static class FeatureUi
         areaRt.offsetMax = new Vector2(-24f, -8f);
 
         var placeholderText = Text(textArea.transform, "Placeholder", placeholder,
-            42f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
+            40f, new Vector2(0.5f, 0.5f), new Vector2(width - 56f, 80f),
             FontStyles.Normal, new Color(0.45f, 0.50f, 0.62f),
             TextAlignmentOptions.Left);
         var inputText = Text(textArea.transform, "Text", "",
-            44f, new Vector2(0.5f, 0.5f), new Vector2(600f, 90f),
+            42f, new Vector2(0.5f, 0.5f), new Vector2(width - 56f, 80f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
 
         var input = go.GetComponent<TMP_InputField>();

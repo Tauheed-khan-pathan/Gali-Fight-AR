@@ -351,7 +351,7 @@ public static class SceneBuilder
         // Health bar + number (neeche-baayein)
         ui.HealthBar = CreateHealthBar(ui.HudPanel.transform);
         ui.HealthText = CreateText(ui.HudPanel.transform, "HealthText", "100", 52,
-            new Vector2(0.075f, 0.115f), new Vector2(240f, 90f), FontStyles.Bold);
+            new Vector2(0.055f, 0.06f), new Vector2(180f, 84f), FontStyles.Bold);
 
         ui.AmmoText = CreateText(ui.HudPanel.transform, "AmmoText", "12 / 12", 56,
             new Vector2(0.915f, 0.795f), new Vector2(320f, 96f), FontStyles.Bold);
@@ -363,7 +363,7 @@ public static class SceneBuilder
             new Vector2(0.905f, 0.235f), FightRed, new Vector2(270f, 270f));
         // AIM circle baayein (landscape HUD) — sirf nishan, raycast band
         var aimText = CreateText(ui.HudPanel.transform, "AimLabel", "AIM", 44,
-            new Vector2(0.095f, 0.235f), new Vector2(250f, 250f), FontStyles.Bold);
+            new Vector2(0.095f, 0.27f), new Vector2(250f, 250f), FontStyles.Bold);
         aimText.raycastTarget = false;
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
             new Vector2(0.905f, 0.545f), ButtonDark, new Vector2(270f, 110f));
@@ -738,7 +738,7 @@ public static class SceneBuilder
     {
         var go = new GameObject("HealthBar", typeof(RectTransform), typeof(Slider));
         go.transform.SetParent(parent, false);
-        Place(go, new Vector2(0.24f, 0.06f), new Vector2(460f, 44f));
+        Place(go, new Vector2(0.255f, 0.06f), new Vector2(460f, 44f));
 
         var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
         bg.transform.SetParent(go.transform, false);

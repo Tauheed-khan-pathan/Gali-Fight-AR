@@ -4,8 +4,12 @@ using UnityEngine.UI;
 
 /// <summary>
 /// FeatureHub panels — Settings, Profile, Weapons, Shop, Stats,
-/// Tutorial/Play Safe, Daily reward. Ek hi overlay panel hai, har
-/// open par content dobara banta hai (fresh coins/unlocks dikhte hain).
+/// Tutorial/Play Safe, Daily reward. Home page (COMBAT NEON) jaisi
+/// hi quality har page par (Tauheed 29 Dec 2026): wahi photo
+/// background + gehra overlay, glass cards, real professional icons,
+/// sahi gap, overlap/clipping bilkul nahi, ek hi font.
+/// Reference canvas 1920x1080 landscape. Title band y 0.89-0.98,
+/// content y 0.06-0.87 ke andar rehta hai.
 /// Sab local PlayerPrefs stores par chalta hai, network bilkul nahi.
 /// </summary>
 public partial class FeatureHub
@@ -13,6 +17,7 @@ public partial class FeatureHub
     private GameObject panelRoot;
     private Transform panelContent;
     private TMP_Text panelTitle;
+    private Image panelTitleIcon;
 
     // Profile panel ke temp choices (save dabane par hi pakke hote hain)
     private int tempAvatarIndex;
@@ -24,41 +29,42 @@ public partial class FeatureHub
     private void BuildPanelsRoot()
     {
         panelRoot = FeatureUi.Panel(canvasRoot, "FeaturePanel", FeatureUi.Charcoal);
+        FeatureUi.PanelPhotoBackground(panelRoot.transform);
         FeatureUi.PanelDecor(panelRoot.transform);
+        panelTitleIcon = FeatureUi.Icon(panelRoot.transform, "settings",
+            new Vector2(0.345f, 0.935f), 58f, FeatureUi.NeonCyanExact);
         panelTitle = FeatureUi.Text(panelRoot.transform, "PanelTitle", "",
-            68f, new Vector2(0.5f, 0.93f), new Vector2(950f, 110f),
-            FontStyles.Bold, FeatureUi.NeonCyan);
+            58f, new Vector2(0.60f, 0.935f), new Vector2(860f, 90f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        panelTitle.textWrappingMode = TextWrappingModes.NoWrap;
 
         var contentGo = new GameObject("PanelContent", typeof(RectTransform));
         contentGo.transform.SetParent(panelRoot.transform, false);
         FeatureUi.Stretch(contentGo);
         panelContent = contentGo.transform;
 
-        // CLOSE upar-daayein kone me — neeche beech me tha to tutorial ke
-        // NEXT/BACK se takrata tha aur landscape me aadha screen se bahar
-        // chala jata tha (28 Dec 2026 screenshot)
+        // CLOSE upar-daayein kone me, title se saaf gap ke saath
         var closeBtn = FeatureUi.Button(panelRoot.transform, "PanelCloseButton",
-            "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
-            new Vector2(250f, 100f), 40f);
-        FeatureUi.Icon(closeBtn.transform, "close", new Vector2(0.16f, 0.5f),
-            42f, Color.white);
-        var closeLabel = closeBtn.GetComponentInChildren<TMP_Text>();
-        if (closeLabel != null)
-            FeatureUi.Place(closeLabel.gameObject, new Vector2(0.60f, 0.5f),
-                new Vector2(180f, 64f));
+            "CLOSE", new Vector2(0.925f, 0.935f), FeatureUi.NeonRed,
+            new Vector2(240f, 88f), 38f);
+        FeatureUi.ButtonIcon(closeBtn, "close", Color.white, 42f);
         closeBtn.onClick.AddListener(ClosePanel);
 
         panelRoot.SetActive(false);
     }
 
     /// <summary>Panel kholo, purana content saaf karke naya banane do.</summary>
-    private Transform OpenPanel(string title)
+    private Transform OpenPanel(string title, string icon = "settings")
     {
         panelTitle.text = title;
+        if (panelTitleIcon != null)
+            panelTitleIcon.sprite = FeatureUi.LoadIcon(icon);
         for (int i = panelContent.childCount - 1; i >= 0; i--)
             Destroy(panelContent.GetChild(i).gameObject);
         panelRoot.SetActive(true);
         panelRoot.transform.SetAsLastSibling(); // sabse upar
+        if (toastText != null && toastText.gameObject.activeSelf)
+            toastText.transform.SetAsLastSibling();
         return panelContent;
     }
 
@@ -69,42 +75,95 @@ public partial class FeatureHub
     }
 
     private TMP_Text PanelText(Transform parent, string text, float y,
-        float fontSize = 42f, Color? color = null,
+        float fontSize = 40f, Color? color = null,
         TextAlignmentOptions alignment = TextAlignmentOptions.Center)
     {
         return FeatureUi.Text(parent, "Text", text, fontSize,
-            new Vector2(0.5f, y), new Vector2(950f, 90f),
+            new Vector2(0.5f, y), new Vector2(1400f, 64f),
             FontStyles.Normal, color, alignment);
     }
 
+    /// <summary>Upar-daayein coin balance (real coin icon ke saath).</summary>
+    private void CoinsHeader(Transform c)
+    {
+        FeatureUi.Icon(c, "coin", new Vector2(0.782f, 0.855f), 46f,
+            FeatureUi.NeonAmber);
+        var t = FeatureUi.Text(c, "CoinsHeader", EconomyStore.Coins.ToString("N0"),
+            42f, new Vector2(0.855f, 0.855f), new Vector2(240f, 60f),
+            FontStyles.Bold, FeatureUi.NeonAmber, TextAlignmentOptions.Left);
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+    }
+
     // ------------------------------------------------------------------
-    // Settings: volume, sensitivity, haptics, hide flashes, quality
+    // Settings: do glass cards — baayein audio/controls, daayein
+    // display + toggles. Har row ke beech saaf gap.
     // ------------------------------------------------------------------
     private void OpenSettings()
     {
-        Transform c = OpenPanel("SETTINGS");
+        Transform c = OpenPanel("SETTINGS", "settings");
+        FeatureUi.Card(c, "SettingsCardL", new Vector2(0.285f, 0.50f),
+            new Vector2(780f, 700f), FeatureUi.NeonCyanExact);
+        FeatureUi.Card(c, "SettingsCardR", new Vector2(0.715f, 0.50f),
+            new Vector2(780f, 700f), FeatureUi.NeonRed);
 
-        PanelText(c, "AUDIO", 0.875f, 34f, FeatureUi.TacticalOrange);
-        PanelText(c, "Volume", 0.845f);
+        // Baayein card (x 157-937)
+        FeatureUi.SectionHeader(c, "AUDIO", "play",
+            new Vector2(0.285f, 0.785f), FeatureUi.NeonCyanExact, 680f);
+        FeatureUi.Text(c, "VolumeLabel", "Volume", 38f,
+            new Vector2(0.285f, 0.725f), new Vector2(680f, 54f),
+            FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
         var volume = FeatureUi.Slider(c, "VolumeSlider",
-            new Vector2(0.5f, 0.79f), new Vector2(760f, 60f),
+            new Vector2(0.285f, 0.665f), new Vector2(680f, 56f),
             0f, 1f, GameSettings.Volume);
         volume.onValueChanged.AddListener(v => GameSettings.SetVolume(v));
 
-        PanelText(c, "CONTROLS", 0.735f, 34f, FeatureUi.TacticalOrange);
-        PanelText(c, "Aim sensitivity", 0.71f);
+        FeatureUi.SectionHeader(c, "CONTROLS", "practice",
+            new Vector2(0.285f, 0.575f), FeatureUi.NeonCyanExact, 680f);
+        FeatureUi.Text(c, "SensitivityLabel", "Aim sensitivity", 38f,
+            new Vector2(0.285f, 0.515f), new Vector2(680f, 54f),
+            FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
         var sensitivity = FeatureUi.Slider(c, "SensitivitySlider",
-            new Vector2(0.5f, 0.655f), new Vector2(760f, 60f),
+            new Vector2(0.285f, 0.455f), new Vector2(680f, 56f),
             0.5f, 2f, GameSettings.Sensitivity);
         sensitivity.onValueChanged.AddListener(v =>
         {
             GameSettings.SetSensitivity(v);
             ApplyCrosshairScale();
         });
+        FeatureUi.Text(c, "SettingsNote",
+            "Settings save automatically\non this phone.", 32f,
+            new Vector2(0.285f, 0.32f), new Vector2(680f, 110f),
+            FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
+
+        // Daayein card (x 983-1763)
+        FeatureUi.SectionHeader(c, "DISPLAY", "stats",
+            new Vector2(0.715f, 0.785f), FeatureUi.NeonRed, 680f);
+        FeatureUi.Text(c, "QualityLabel", "Graphics quality", 38f,
+            new Vector2(0.715f, 0.725f), new Vector2(680f, 54f),
+            FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+        string[] qualityNames = { "LOW", "MEDIUM", "HIGH" };
+        var qualityButtons = new Button[3];
+        for (int i = 0; i < 3; i++)
+        {
+            int level = i;
+            qualityButtons[i] = FeatureUi.Button(c, "Quality" + i, qualityNames[i],
+                new Vector2(0.715f + (i - 1) * 0.122f, 0.655f),
+                GameSettings.Quality == i ? FeatureUi.NeonRed : FeatureUi.ButtonDark,
+                new Vector2(214f, 92f), 34f);
+            qualityButtons[i].onClick.AddListener(() =>
+            {
+                GameSettings.SetQuality(level);
+                for (int j = 0; j < 3; j++)
+                    qualityButtons[j].GetComponent<Image>().color =
+                        j == level ? FeatureUi.NeonRed : FeatureUi.ButtonDark;
+            });
+        }
 
         var hapticsBtn = FeatureUi.Button(c, "HapticsButton",
             "Haptics: " + (GameSettings.HapticsEnabled ? "ON" : "OFF"),
-            new Vector2(0.5f, 0.56f), FeatureUi.ButtonDark, new Vector2(620f, 105f), 42f);
+            new Vector2(0.715f, 0.535f), FeatureUi.ButtonDark,
+            new Vector2(680f, 96f), 40f);
+        FeatureUi.ButtonIcon(hapticsBtn, "shield", FeatureUi.NeonCyanExact);
         hapticsBtn.onClick.AddListener(() =>
         {
             GameSettings.SetHaptics(!GameSettings.HapticsEnabled);
@@ -115,7 +174,9 @@ public partial class FeatureHub
 
         var flashesBtn = FeatureUi.Button(c, "FlashesButton",
             "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"),
-            new Vector2(0.5f, 0.475f), FeatureUi.ButtonDark, new Vector2(620f, 105f), 42f);
+            new Vector2(0.715f, 0.42f), FeatureUi.ButtonDark,
+            new Vector2(680f, 96f), 40f);
+        FeatureUi.ButtonIcon(flashesBtn, "star", FeatureUi.NeonAmber);
         flashesBtn.onClick.AddListener(() =>
         {
             GameSettings.SetHideFlashes(!GameSettings.HideFlashes);
@@ -123,32 +184,14 @@ public partial class FeatureHub
                 "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"));
         });
 
-        PanelText(c, "DISPLAY", 0.425f, 34f, FeatureUi.TacticalOrange);
-        PanelText(c, "Graphics quality", 0.395f);
-        string[] qualityNames = { "LOW", "MEDIUM", "HIGH" };
-        var qualityButtons = new Button[3];
-        for (int i = 0; i < 3; i++)
-        {
-            int level = i;
-            qualityButtons[i] = FeatureUi.Button(c, "Quality" + i, qualityNames[i],
-                new Vector2(0.22f + i * 0.28f, 0.325f),
-                GameSettings.Quality == i ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(280f, 105f), 40f);
-            qualityButtons[i].onClick.AddListener(() =>
-            {
-                GameSettings.SetQuality(level);
-                for (int j = 0; j < 3; j++)
-                    qualityButtons[j].GetComponent<Image>().color =
-                        j == level ? FeatureUi.FightRed : FeatureUi.ButtonDark;
-            });
-        }
-
-        PanelText(c, "Settings save automatically on this phone.",
-            0.22f, 36f, new Color(0.75f, 0.75f, 0.8f));
+        FeatureUi.Text(c, "QualityNote",
+            "HIGH = smooth edges + 60 FPS.\nLOW = battery saver.", 32f,
+            new Vector2(0.715f, 0.30f), new Vector2(680f, 110f),
+            FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
     }
 
     // ------------------------------------------------------------------
-    // Profile: callsign, avatar colour, team colour
+    // Profile: baayein avatar preview card, daayein form card
     // ------------------------------------------------------------------
     private void OpenProfile()
     {
@@ -160,35 +203,72 @@ public partial class FeatureHub
 
     private void BuildProfilePanel()
     {
-        Transform c = OpenPanel("PROFILE");
+        Transform c = OpenPanel("PROFILE", "profile");
 
-        PanelText(c, "Your callsign (name in match)", 0.855f);
+        // Baayein preview card
+        FeatureUi.Card(c, "ProfilePreview", new Vector2(0.245f, 0.50f),
+            new Vector2(620f, 700f), FeatureUi.NeonCyanExact);
+        var avatarCircle = FeatureUi.Box(c, "AvatarPreview",
+            new Vector2(0.245f, 0.66f), new Vector2(230f, 230f),
+            PlayerProfileStore.Palette[tempAvatarIndex]);
+        FeatureUi.StyleImage(avatarCircle, true);
+        FeatureUi.Icon(c, "profile", new Vector2(0.245f, 0.66f), 150f, Color.white);
+        string shownName = string.IsNullOrEmpty(tempCallsign) ? "Player" : tempCallsign;
+        var nameText = FeatureUi.Text(c, "PreviewName", shownName, 52f,
+            new Vector2(0.245f, 0.475f), new Vector2(560f, 76f),
+            FontStyles.Bold, Color.white);
+        nameText.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Text(c, "PreviewRank",
+            "Lv. " + (ProgressionStore.RankIndex + 1) + "  •  " +
+            ProgressionStore.RankName, 36f,
+            new Vector2(0.245f, 0.415f), new Vector2(560f, 56f),
+            FontStyles.Bold, FeatureUi.NeonAmber);
+        var teamChip = FeatureUi.Box(c, "TeamChip", new Vector2(0.245f, 0.335f),
+            new Vector2(360f, 64f), PlayerProfileStore.Palette[tempTeamIndex]);
+        FeatureUi.Text(c, "TeamChipText",
+            "TEAM  " + PlayerProfileStore.PaletteNames[tempTeamIndex], 32f,
+            new Vector2(0.245f, 0.335f), new Vector2(340f, 56f),
+            FontStyles.Bold, Color.black);
+        FeatureUi.Text(c, "PreviewNote",
+            "Colours show on your phone.\nName shows to everyone\nin the match.",
+            30f, new Vector2(0.245f, 0.24f), new Vector2(540f, 120f),
+            FontStyles.Normal, FeatureUi.MutedText);
+
+        // Daayein form card
+        FeatureUi.Card(c, "ProfileForm", new Vector2(0.68f, 0.50f),
+            new Vector2(900f, 700f), FeatureUi.NeonRed);
+        FeatureUi.SectionHeader(c, "CALLSIGN", "profile",
+            new Vector2(0.685f, 0.785f), FeatureUi.NeonRed, 800f);
         var nameInput = FeatureUi.Input(c, "CallsignInput", "Your name",
-            new Vector2(0.5f, 0.795f), 16);
+            new Vector2(0.685f, 0.715f), 16, 800f);
         nameInput.text = tempCallsign;
-        nameInput.onValueChanged.AddListener(v => tempCallsign = v);
+        nameInput.onValueChanged.AddListener(v =>
+        {
+            tempCallsign = v;
+            if (nameText != null)
+                nameText.text = string.IsNullOrEmpty(v) ? "Player" : v;
+        });
 
-        PanelText(c, "Avatar colour", 0.715f);
-        BuildColourRow(c, 0.655f, tempAvatarIndex, i =>
+        FeatureUi.SectionHeader(c, "AVATAR COLOUR", "star",
+            new Vector2(0.685f, 0.62f), FeatureUi.NeonCyanExact, 800f);
+        BuildColourRow(c, 0.685f, 0.555f, tempAvatarIndex, i =>
         {
             tempAvatarIndex = i;
             BuildProfilePanel();
         });
 
-        PanelText(c, "Team colour", 0.565f);
-        BuildColourRow(c, 0.505f, tempTeamIndex, i =>
+        FeatureUi.SectionHeader(c, "TEAM COLOUR", "users",
+            new Vector2(0.685f, 0.465f), FeatureUi.NeonCyanExact, 800f);
+        BuildColourRow(c, 0.685f, 0.40f, tempTeamIndex, i =>
         {
             tempTeamIndex = i;
             BuildProfilePanel();
         });
 
-        PanelText(c,
-            "Avatar: " + PlayerProfileStore.PaletteNames[tempAvatarIndex] +
-            "    Team: " + PlayerProfileStore.PaletteNames[tempTeamIndex],
-            0.425f, 40f, FeatureUi.NeonCyan);
-
         var saveBtn = FeatureUi.Button(c, "ProfileSaveButton", "SAVE PROFILE",
-            new Vector2(0.5f, 0.33f), FeatureUi.FightRed, new Vector2(560f, 115f), 44f);
+            new Vector2(0.685f, 0.27f), FeatureUi.NeonRed,
+            new Vector2(560f, 104f), 42f);
+        FeatureUi.ButtonIcon(saveBtn, "check", Color.white);
         saveBtn.onClick.AddListener(() =>
         {
             PlayerProfileStore.Save(tempCallsign, tempAvatarIndex, tempTeamIndex);
@@ -198,74 +278,92 @@ public partial class FeatureHub
             ClosePanel();
             ShowToast("Profile saved");
         });
-
-        PanelText(c, "Colours show on your phone. Name shows to everyone in the match.",
-            0.23f, 34f, new Color(0.75f, 0.75f, 0.8f));
     }
 
-    private void BuildColourRow(Transform parent, float y, int selectedIndex,
-        System.Action<int> onPick)
+    private void BuildColourRow(Transform parent, float centerX, float y,
+        int selectedIndex, System.Action<int> onPick)
     {
+        // 6 rang, 96 chaudi, 18 gap — kul 666, card ke andar saaf
         for (int i = 0; i < PlayerProfileStore.Palette.Length; i++)
         {
             int index = i;
-            var btn = FeatureUi.Button(parent, "Colour" + i,
-                i == selectedIndex ? "OK" : "",
-                new Vector2(0.14f + i * 0.144f, y),
-                PlayerProfileStore.Palette[i], new Vector2(125f, 95f), 36f);
+            float x = centerX + (i - 2.5f) * 114f / 1920f;
+            var btn = FeatureUi.Button(parent, "Colour" + i, "",
+                new Vector2(x, y), PlayerProfileStore.Palette[i],
+                new Vector2(96f, 84f), 34f);
+            if (i == selectedIndex)
+            {
+                FeatureUi.Icon(btn.transform, "check", new Vector2(0.5f, 0.5f),
+                    52f, Color.black);
+                var outline = btn.gameObject.GetComponent<Outline>();
+                if (outline == null) outline = btn.gameObject.AddComponent<Outline>();
+                outline.effectColor = Color.white;
+                outline.effectDistance = new Vector2(4f, -4f);
+            }
             btn.onClick.AddListener(() => onPick(index));
         }
     }
 
     // ------------------------------------------------------------------
-    // Weapons: 4 variants, stats, buy/select
+    // Weapons: har gun ek glass card row, real icon, stat bars, button
     // ------------------------------------------------------------------
     private void OpenWeapons()
     {
-        Transform c = OpenPanel("WEAPONS");
-        PanelText(c, "Coins: " + EconomyStore.Coins, 0.865f, 44f, FeatureUi.Gold);
+        Transform c = OpenPanel("WEAPONS", "weapons");
+        CoinsHeader(c);
+        FeatureUi.Text(c, "WeaponsHint", "Pick your blaster", 36f,
+            new Vector2(0.21f, 0.855f), new Vector2(520f, 56f),
+            FontStyles.Bold, FeatureUi.NeonSilver, TextAlignmentOptions.Left);
 
         for (int i = 0; i < WeaponCatalog.Weapons.Length; i++)
         {
             int index = i;
             WeaponCatalog.WeaponDef w = WeaponCatalog.Weapons[i];
-            float y = 0.79f - i * 0.155f;
+            float y = 0.755f - i * 0.16f; // card 150 uncha, gap ~23
 
-            FeatureUi.Box(c, "WeaponColour" + i, new Vector2(0.08f, y),
-                new Vector2(55f, 150f), w.Colour);
-            FeatureUi.Text(c, "WeaponName" + i, w.Name, 48f,
-                new Vector2(0.40f, y + 0.048f), new Vector2(560f, 70f),
+            FeatureUi.Card(c, "WeaponCard" + i, new Vector2(0.5f, y),
+                new Vector2(1560f, 150f), w.Colour);
+            var badge = FeatureUi.Box(c, "WeaponBadge" + i,
+                new Vector2(0.135f, y), new Vector2(104f, 104f), w.Colour);
+            FeatureUi.StyleImage(badge, true);
+            FeatureUi.Icon(c, "weapons", new Vector2(0.135f, y), 68f, Color.black);
+
+            var nameT = FeatureUi.Text(c, "WeaponName" + i, w.Name, 46f,
+                new Vector2(0.315f, y + 0.032f), new Vector2(460f, 62f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
-            FeatureUi.Text(c, "WeaponStats" + i,
-                "DMG " + w.Damage + "  •  " + w.FireRate + "/s  •  MAG " + w.Magazine +
-                "\n" + w.Blurb,
-                34f, new Vector2(0.40f, y + 0.002f), new Vector2(560f, 90f),
-                FontStyles.Normal, new Color(0.8f, 0.8f, 0.85f),
-                TextAlignmentOptions.Left);
+            nameT.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Text(c, "WeaponBlurb" + i, w.Blurb, 30f,
+                new Vector2(0.315f, y - 0.028f), new Vector2(460f, 48f),
+                FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
 
-            // Stat bars (asal catalog values, normalized)
-            StatBar(c, i, "DMG", w.Damage / 60f, y - 0.045f);
-            StatBar(c, i, "RATE", w.FireRate / 12f, y - 0.072f);
+            // Stat bars beech me (asal catalog values)
+            StatBar(c, i, "DMG", w.Damage / 60f, y + 0.038f);
+            StatBar(c, i, "RATE", w.FireRate / 12f, y + 0.004f);
+            StatBar(c, i, "MAG", w.Magazine / 24f, y - 0.030f);
+            FeatureUi.Text(c, "WeaponNums" + i,
+                w.Damage + " dmg  •  " + w.FireRate + "/s  •  " + w.Magazine + " mag",
+                28f, new Vector2(0.585f, y - 0.055f), new Vector2(520f, 40f),
+                FontStyles.Normal, FeatureUi.NeonSilver);
 
             bool unlocked = WeaponCatalog.IsUnlocked(i);
             bool selected = WeaponCatalog.SelectedIndex == i;
             string label = selected ? "SELECTED"
                 : unlocked ? "SELECT"
-                : w.Cost + " coins";
+                : w.Cost.ToString();
             var btn = FeatureUi.Button(c, "WeaponButton" + i, label,
-                new Vector2(0.845f, y),
-                selected ? new Color(0.1f, 0.55f, 0.2f, 0.95f)
-                    : unlocked ? FeatureUi.ButtonDark : FeatureUi.FightRed,
-                new Vector2(270f, 105f), 38f);
-            btn.interactable = !selected;
+                new Vector2(0.835f, y),
+                selected ? FeatureUi.Success
+                    : unlocked ? FeatureUi.ButtonDark : FeatureUi.NeonRed,
+                new Vector2(260f, 100f), 33f);
+            FeatureUi.ButtonIcon(btn,
+                selected ? "check" : unlocked ? "play" : "coin",
+                selected || !unlocked ? Color.white : FeatureUi.NeonCyanExact, 44f);
             btn.onClick.AddListener(() =>
             {
+                if (WeaponCatalog.SelectedIndex == index) return;
                 if (WeaponCatalog.IsUnlocked(index))
                 {
                     WeaponCatalog.Select(index);
-                    if (boundGun != null) WeaponCatalog.ApplyTo(boundGun);
-                    RefreshWeaponChip();
-                    ApplyGunColour();
                 }
                 else if (!WeaponCatalog.TryBuy(index))
                 {
@@ -275,47 +373,60 @@ public partial class FeatureHub
                 else
                 {
                     WeaponCatalog.Select(index);
-                    if (boundGun != null) WeaponCatalog.ApplyTo(boundGun);
-                    RefreshWeaponChip();
-                    ApplyGunColour();
                     CheckAchievementToast();
                 }
+                if (boundGun != null) WeaponCatalog.ApplyTo(boundGun);
+                RefreshWeaponChip();
+                ApplyGunColour();
                 OpenWeapons(); // fresh state ke saath dobara banao
             });
         }
 
         PanelText(c, "Earn coins from kills, wins, daily rewards and practice.",
-            0.155f, 34f, new Color(0.75f, 0.75f, 0.8f));
+            0.105f, 32f, FeatureUi.MutedText);
     }
 
     private static void StatBar(Transform parent, int row, string label,
         float fraction, float y)
     {
         FeatureUi.Text(parent, "StatLabel" + row + label, label, 26f,
-            new Vector2(0.16f, y), new Vector2(110f, 40f),
+            new Vector2(0.465f, y), new Vector2(100f, 38f),
             FontStyles.Bold, FeatureUi.MutedText, TextAlignmentOptions.Left);
-        FeatureUi.Box(parent, "StatBg" + row + label, new Vector2(0.33f, y),
-            new Vector2(360f, 14f), new Color(0f, 0f, 0f, 0.55f));
-        float w = Mathf.Max(8f, 360f * Mathf.Clamp01(fraction));
+        FeatureUi.Box(parent, "StatBg" + row + label, new Vector2(0.585f, y),
+            new Vector2(340f, 14f), new Color(0f, 0f, 0f, 0.55f));
+        float w = Mathf.Max(8f, 340f * Mathf.Clamp01(fraction));
         FeatureUi.Box(parent, "StatFill" + row + label,
-            new Vector2(0.33f - (360f - w) / 2f / 1920f, y),
-            new Vector2(w, 14f), FeatureUi.TacticalOrange);
+            new Vector2(0.585f - (340f - w) / 2f / 1920f, y),
+            new Vector2(w, 14f), FeatureUi.NeonAmber);
     }
 
     // ------------------------------------------------------------------
-    // Shop: gun skins + daily reward (coins only, no real money)
+    // Shop: daily banner + skins 2-column card grid
     // ------------------------------------------------------------------
     private void OpenShop()
     {
-        Transform c = OpenPanel("SHOP");
-        PanelText(c, "Coins: " + EconomyStore.Coins, 0.865f, 46f, FeatureUi.Gold);
+        Transform c = OpenPanel("SHOP", "shop");
+        CoinsHeader(c);
+        FeatureUi.Text(c, "ShopHint", "Gun skins", 36f,
+            new Vector2(0.21f, 0.855f), new Vector2(520f, 56f),
+            FontStyles.Bold, FeatureUi.NeonSilver, TextAlignmentOptions.Left);
 
+        // Daily reward banner
+        FeatureUi.Card(c, "DailyBanner", new Vector2(0.5f, 0.775f),
+            new Vector2(1560f, 118f), FeatureUi.NeonAmber);
+        FeatureUi.Icon(c, "gift", new Vector2(0.135f, 0.775f), 72f,
+            FeatureUi.NeonAmber);
         if (EconomyStore.DailyRewardAvailable)
         {
+            FeatureUi.Text(c, "DailyBannerText",
+                "Daily reward ready  •  Day " + (EconomyStore.Streak + 1) + " streak",
+                38f, new Vector2(0.44f, 0.775f), new Vector2(880f, 60f),
+                FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
             var dailyBtn = FeatureUi.Button(c, "DailyClaimButton",
-                "DAILY REWARD: +" + EconomyStore.NextDailyReward + " coins",
-                new Vector2(0.5f, 0.795f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
-                new Vector2(760f, 105f), 40f);
+                "CLAIM +" + EconomyStore.NextDailyReward,
+                new Vector2(0.835f, 0.775f), FeatureUi.Success,
+                new Vector2(300f, 92f), 38f);
+            FeatureUi.ButtonIcon(dailyBtn, "coin", Color.white, 44f);
             dailyBtn.onClick.AddListener(() =>
             {
                 int got = EconomyStore.ClaimDailyReward();
@@ -327,36 +438,53 @@ public partial class FeatureHub
         }
         else
         {
-            PanelText(c, "Daily reward claimed. Streak: " + EconomyStore.Streak +
-                " day(s). Come back tomorrow!",
-                0.795f, 36f, new Color(0.75f, 0.9f, 0.75f));
+            FeatureUi.Text(c, "DailyBannerText",
+                "Daily reward claimed  •  Streak: " + EconomyStore.Streak +
+                " day(s)  •  Come back tomorrow!",
+                34f, new Vector2(0.53f, 0.775f), new Vector2(1220f, 60f),
+                FontStyles.Bold, new Color(0.75f, 0.9f, 0.75f),
+                TextAlignmentOptions.Left);
         }
 
-        PanelText(c, "Gun skins", 0.725f, 44f, FeatureUi.NeonCyan);
+        // Skins grid: 2 column x 3 row, card 760x128, gap saaf
         for (int i = 0; i < SkinCatalog.Skins.Length; i++)
         {
             int index = i;
             SkinCatalog.SkinDef s = SkinCatalog.Skins[i];
-            float y = 0.66f - i * 0.082f;
+            float x = i % 2 == 0 ? 0.295f : 0.705f;
+            float y = 0.645f - (i / 2) * 0.145f;
 
             Color swatch = i == 0 ? WeaponCatalog.Selected.Colour : s.Colour;
-            FeatureUi.Box(c, "SkinColour" + i, new Vector2(0.10f, y),
-                new Vector2(70f, 80f), swatch);
-            FeatureUi.Text(c, "SkinName" + i, s.Name, 42f,
-                new Vector2(0.42f, y), new Vector2(520f, 80f),
+            FeatureUi.Card(c, "SkinCard" + i, new Vector2(x, y),
+                new Vector2(760f, 128f), swatch);
+            var badge = FeatureUi.Box(c, "SkinBadge" + i,
+                new Vector2(x - 0.155f, y), new Vector2(88f, 88f), swatch);
+            FeatureUi.StyleImage(badge, true);
+            FeatureUi.Icon(c, "weapons", new Vector2(x - 0.155f, y), 56f,
+                Color.black);
+            var nameT = FeatureUi.Text(c, "SkinName" + i, s.Name, 40f,
+                new Vector2(x - 0.015f, y + 0.018f), new Vector2(340f, 56f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+            nameT.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Text(c, "SkinSub" + i,
+                SkinCatalog.IsUnlocked(i) ? "Unlocked" : s.Cost + " coins",
+                28f, new Vector2(x - 0.015f, y - 0.032f), new Vector2(340f, 42f),
+                FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
 
             bool unlocked = SkinCatalog.IsUnlocked(i);
             bool selected = SkinCatalog.SelectedIndex == i;
-            string label = selected ? "IN USE" : unlocked ? "USE" : s.Cost + " coins";
+            string label = selected ? "IN USE" : unlocked ? "USE" : "BUY";
             var btn = FeatureUi.Button(c, "SkinButton" + i, label,
-                new Vector2(0.845f, y),
-                selected ? new Color(0.1f, 0.55f, 0.2f, 0.95f)
-                    : unlocked ? FeatureUi.ButtonDark : FeatureUi.FightRed,
-                new Vector2(270f, 90f), 36f);
-            btn.interactable = !selected;
+                new Vector2(x + 0.135f, y),
+                selected ? FeatureUi.Success
+                    : unlocked ? FeatureUi.ButtonDark : FeatureUi.NeonRed,
+                new Vector2(210f, 92f), 36f);
+            FeatureUi.ButtonIcon(btn,
+                selected ? "check" : unlocked ? "play" : "coin",
+                Color.white, 42f);
             btn.onClick.AddListener(() =>
             {
+                if (SkinCatalog.SelectedIndex == index) return;
                 if (!SkinCatalog.IsUnlocked(index) && !SkinCatalog.TryBuy(index))
                 {
                     ShowToast("Not enough coins");
@@ -368,63 +496,106 @@ public partial class FeatureHub
                 OpenShop();
             });
         }
+
+        PanelText(c, "Skins change your blaster's energy colour. Coins only — no real money.",
+            0.13f, 32f, FeatureUi.MutedText);
     }
 
     // ------------------------------------------------------------------
-    // Stats: rank/XP, lifetime stats, achievements
+    // Stats: profile strip, XP bar, 6 stat tiles, achievements grid
     // ------------------------------------------------------------------
     private void OpenStats()
     {
-        Transform c = OpenPanel("STATS");
+        Transform c = OpenPanel("STATS", "stats");
 
         string name = PlayerProfileStore.Callsign;
         if (string.IsNullOrEmpty(name)) name = "Player";
-        PanelText(c, name + "  •  " + ProgressionStore.RankName,
-            0.86f, 52f, FeatureUi.NeonCyan);
+        var avatarCircle = FeatureUi.Box(c, "StatsAvatar",
+            new Vector2(0.135f, 0.825f), new Vector2(92f, 92f),
+            PlayerProfileStore.AvatarColor);
+        FeatureUi.StyleImage(avatarCircle, true);
+        FeatureUi.Icon(c, "profile", new Vector2(0.135f, 0.825f), 62f, Color.white);
+        var nameT = FeatureUi.Text(c, "StatsName",
+            name + "   •   " + ProgressionStore.RankName, 48f,
+            new Vector2(0.44f, 0.825f), new Vector2(1000f, 70f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        nameT.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Icon(c, "trophy", new Vector2(0.815f, 0.825f), 52f,
+            FeatureUi.NeonAmber);
+        FeatureUi.Text(c, "StatsLevel", "Lv. " + (ProgressionStore.RankIndex + 1),
+            42f, new Vector2(0.875f, 0.825f), new Vector2(180f, 62f),
+            FontStyles.Bold, FeatureUi.NeonAmber, TextAlignmentOptions.Left);
 
         // XP progress bar
-        FeatureUi.Box(c, "XpBarBg", new Vector2(0.5f, 0.81f),
-            new Vector2(800f, 42f), new Color(0f, 0f, 0f, 0.6f));
+        FeatureUi.Box(c, "XpBarBg", new Vector2(0.5f, 0.755f),
+            new Vector2(1560f, 34f), new Color(0f, 0f, 0f, 0.6f));
         float progress = ProgressionStore.RankProgress;
-        float fillWidth = Mathf.Max(8f, 800f * progress);
+        float fillWidth = Mathf.Max(8f, 1560f * progress);
         FeatureUi.Box(c, "XpBarFill",
-            new Vector2(0.5f - (800f - fillWidth) / 2f / 1920f, 0.81f),
-            new Vector2(fillWidth, 42f), FeatureUi.NeonCyan);
+            new Vector2(0.5f - (1560f - fillWidth) / 2f / 1920f, 0.755f),
+            new Vector2(fillWidth, 34f), FeatureUi.NeonCyanExact);
         PanelText(c, ProgressionStore.XpToNextRank > 0
                 ? "XP " + ProgressionStore.Xp + "  •  " +
                   ProgressionStore.XpToNextRank + " XP to next rank"
                 : "XP " + ProgressionStore.Xp + "  •  Max rank!",
-            0.765f, 38f);
+            0.71f, 34f, FeatureUi.NeonSilver);
 
+        // 6 stat tiles ek line me
         float kd = ProgressionStore.Deaths > 0
             ? (float)ProgressionStore.Kills / ProgressionStore.Deaths
             : ProgressionStore.Kills;
-        PanelText(c,
-            "Kills " + ProgressionStore.Kills +
-            "   Deaths " + ProgressionStore.Deaths +
-            "   K/D " + kd.ToString("0.00") + "\n" +
-            "Wins " + ProgressionStore.Wins +
-            "   Matches " + ProgressionStore.Matches +
-            "   Best score " + ProgressionStore.BestScore,
-            0.69f, 42f);
+        string[] tileIcons = { "crosshair", "skull", "stats", "trophy", "gamepad", "star" };
+        string[] tileLabels = { "KILLS", "DEATHS", "K/D", "WINS", "MATCHES", "BEST" };
+        string[] tileValues =
+        {
+            ProgressionStore.Kills.ToString(), ProgressionStore.Deaths.ToString(),
+            kd.ToString("0.00"), ProgressionStore.Wins.ToString(),
+            ProgressionStore.Matches.ToString(), ProgressionStore.BestScore.ToString(),
+        };
+        for (int i = 0; i < 6; i++)
+        {
+            float x = 0.5f + (i - 2.5f) * 262f / 1920f;
+            FeatureUi.Card(c, "StatTile" + i, new Vector2(x, 0.615f),
+                new Vector2(242f, 128f),
+                i % 2 == 0 ? FeatureUi.NeonCyanExact : FeatureUi.NeonRed);
+            FeatureUi.Icon(c, tileIcons[i], new Vector2(x, 0.648f), 42f,
+                FeatureUi.NeonAmber);
+            FeatureUi.Text(c, "StatValue" + i, tileValues[i], 44f,
+                new Vector2(x, 0.608f), new Vector2(230f, 56f),
+                FontStyles.Bold, Color.white);
+            FeatureUi.Text(c, "StatLabel" + i, tileLabels[i], 25f,
+                new Vector2(x, 0.572f), new Vector2(230f, 36f),
+                FontStyles.Bold, FeatureUi.MutedText);
+        }
 
-        PanelText(c, "ACHIEVEMENTS", 0.615f, 44f, FeatureUi.Gold);
-        var lines = new System.Text.StringBuilder();
+        FeatureUi.SectionHeader(c, "ACHIEVEMENTS", "trophy",
+            new Vector2(0.5f, 0.50f), FeatureUi.NeonAmber, 1560f);
+        // 2 column x 5 row — har achievement apni card row, check/lock icon
         for (int i = 0; i < ProgressionStore.Achievements.Length; i++)
         {
             var a = ProgressionStore.Achievements[i];
             bool done = ProgressionStore.IsAchievementUnlocked(i);
-            lines.Append(done ? "[DONE] " : "[    ] ");
-            lines.Append(a.Name).Append(" — ").Append(a.Goal);
-            if (i < ProgressionStore.Achievements.Length - 1) lines.Append('\n');
+            float x = i % 2 == 0 ? 0.295f : 0.705f;
+            float y = 0.44f - (i / 2) * 0.078f;
+            FeatureUi.Card(c, "AchCard" + i, new Vector2(x, y),
+                new Vector2(760f, 74f),
+                done ? FeatureUi.NeonAmber : FeatureUi.Gunmetal);
+            FeatureUi.Icon(c, done ? "check" : "lock",
+                new Vector2(x - 0.18f, y), 46f,
+                done ? FeatureUi.NeonAmber : FeatureUi.MutedText);
+            var achName = FeatureUi.Text(c, "AchName" + i, a.Name, 34f,
+                new Vector2(x - 0.005f, y + 0.014f), new Vector2(560f, 46f),
+                FontStyles.Bold, done ? Color.white : FeatureUi.MutedText,
+                TextAlignmentOptions.Left);
+            achName.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Text(c, "AchGoal" + i, a.Goal, 26f,
+                new Vector2(x - 0.005f, y - 0.022f), new Vector2(560f, 36f),
+                FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
         }
-        FeatureUi.Text(c, "AchievementList", lines.ToString(), 37f,
-            new Vector2(0.5f, 0.375f), new Vector2(950f, 740f),
-            FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
     }
 
     // ------------------------------------------------------------------
-    // Tutorial + Play Safe briefing (first launch cards)
+    // Guide (Tutorial + Play Safe) — step icon, card, dots, buttons
     // ------------------------------------------------------------------
     private static readonly string[] TutorialTitles =
     {
@@ -433,6 +604,9 @@ public partial class FeatureHub
         "PLAY SAFE",
         "COINS AND WEAPONS",
     };
+
+    private static readonly string[] TutorialIcons =
+        { "users", "crosshair", "shield", "coin" };
 
     private static readonly string[] TutorialBodies =
     {
@@ -464,32 +638,43 @@ public partial class FeatureHub
 
     private void BuildTutorialCard()
     {
-        Transform c = OpenPanel(TutorialTitles[tutorialCardIndex]);
+        Transform c = OpenPanel(TutorialTitles[tutorialCardIndex], "guide");
 
         PanelText(c, "GUIDE  •  STEP " + (tutorialCardIndex + 1) + " OF " +
-            TutorialTitles.Length, 0.845f, 32f, FeatureUi.Gold);
-        FeatureUi.Box(c, "TutorialCard", new Vector2(0.5f, 0.585f),
-            new Vector2(1240f, 500f), FeatureUi.Gunmetal);
-        FeatureUi.Box(c, "TutorialCardAccent", new Vector2(0.5f, 0.815f),
-            new Vector2(1240f, 5f), FeatureUi.NeonCyan);
+            TutorialTitles.Length, 0.862f, 32f, FeatureUi.NeonAmber);
+        FeatureUi.Card(c, "TutorialCard", new Vector2(0.5f, 0.565f),
+            new Vector2(1360f, 560f), FeatureUi.NeonCyanExact);
+        var stepBadge = FeatureUi.Box(c, "TutorialBadge",
+            new Vector2(0.5f, 0.765f), new Vector2(96f, 96f), FeatureUi.NeonRed);
+        FeatureUi.StyleImage(stepBadge, true);
+        FeatureUi.Icon(c, TutorialIcons[tutorialCardIndex],
+            new Vector2(0.5f, 0.765f), 64f, Color.white);
         var body = FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
-            40f, new Vector2(0.5f, 0.60f), new Vector2(1100f, 560f),
+            33f, new Vector2(0.5f, 0.525f), new Vector2(1220f, 430f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
-        body.textWrappingMode = TextWrappingModes.Normal; // lambi line screen se bahar na kate
+        body.lineSpacing = 2f;
+        body.textWrappingMode = TextWrappingModes.Normal;
+        body.verticalAlignment = VerticalAlignmentOptions.Middle;
 
-        string dots = "";
+        // Dots: asal gol nishan, text wale nahi
         for (int i = 0; i < TutorialTitles.Length; i++)
-            dots += i == tutorialCardIndex ? "● " : "○ ";
-        PanelText(c, dots.Trim(), 0.255f, 44f, FeatureUi.NeonCyan);
+        {
+            float x = 0.5f + (i - 1.5f) * 54f / 1920f;
+            var dot = FeatureUi.Box(c, "GuideDot" + i, new Vector2(x, 0.27f),
+                new Vector2(i == tutorialCardIndex ? 26f : 18f,
+                            i == tutorialCardIndex ? 26f : 18f),
+                i == tutorialCardIndex ? FeatureUi.NeonCyanExact
+                                       : new Color(1f, 1f, 1f, 0.30f));
+            FeatureUi.StyleImage(dot, true);
+        }
 
-        // NEXT/BACK ek hi line me side by side, screen ke andar, bade
-        // touch area ke saath (landscape 1920x1080 reference)
         bool last = tutorialCardIndex >= TutorialTitles.Length - 1;
         bool hasBack = tutorialCardIndex > 0;
         var nextBtn = FeatureUi.Button(c, "TutorialNextButton",
             last ? "LET'S PLAY" : "NEXT",
-            new Vector2(hasBack ? 0.635f : 0.5f, 0.13f), FeatureUi.FightRed,
-            new Vector2(460f, 125f), 46f);
+            new Vector2(hasBack ? 0.635f : 0.5f, 0.145f), FeatureUi.NeonRed,
+            new Vector2(460f, 118f), 46f);
+        FeatureUi.ButtonIcon(nextBtn, last ? "play" : "chevron", Color.white, 52f);
         nextBtn.onClick.AddListener(() =>
         {
             if (last)
@@ -505,11 +690,18 @@ public partial class FeatureHub
             }
         });
 
-        if (tutorialCardIndex > 0)
+        if (hasBack)
         {
             var backBtn = FeatureUi.Button(c, "TutorialBackButton", "BACK",
-                new Vector2(0.365f, 0.13f), FeatureUi.ButtonDark,
-                new Vector2(340f, 125f), 46f);
+                new Vector2(0.365f, 0.145f), FeatureUi.ButtonDark,
+                new Vector2(340f, 118f), 46f);
+            var backIcon = FeatureUi.Icon(backBtn.transform, "chevron",
+                new Vector2(0.14f, 0.5f), 46f, FeatureUi.NeonCyanExact);
+            backIcon.transform.localScale = new Vector3(-1f, 1f, 1f);
+            var backLabel = backBtn.GetComponentInChildren<TMP_Text>();
+            if (backLabel != null)
+                FeatureUi.Place(backLabel.gameObject, new Vector2(0.60f, 0.5f),
+                    new Vector2(258f, 102f));
             backBtn.onClick.AddListener(() =>
             {
                 tutorialCardIndex--;
@@ -523,29 +715,39 @@ public partial class FeatureHub
     // ------------------------------------------------------------------
     private void OpenDailyReward()
     {
-        Transform c = OpenPanel("DAILY REWARD");
-        PanelText(c, "Welcome back, fighter!", 0.74f, 52f);
+        Transform c = OpenPanel("DAILY REWARD", "gift");
+        FeatureUi.Card(c, "DailyCard", new Vector2(0.5f, 0.52f),
+            new Vector2(1400f, 660f), FeatureUi.NeonAmber);
+        var giftBadge = FeatureUi.Box(c, "DailyGiftBadge",
+            new Vector2(0.5f, 0.745f), new Vector2(130f, 130f), FeatureUi.NeonAmber);
+        FeatureUi.StyleImage(giftBadge, true);
+        FeatureUi.Icon(c, "gift", new Vector2(0.5f, 0.745f), 88f, Color.black);
+        PanelText(c, "Welcome back, fighter!", 0.655f, 46f);
         PanelText(c, "+" + EconomyStore.NextDailyReward + " coins",
-            0.64f, 84f, FeatureUi.Gold);
+            0.585f, 80f, FeatureUi.NeonAmber);
         PanelText(c, "Login every day to grow your streak. Day 7: 300 coins.",
-            0.545f, 38f, new Color(0.85f, 0.85f, 0.9f));
+            0.515f, 34f, FeatureUi.MutedText);
         for (int d = 0; d < EconomyStore.DailyRewards.Length; d++)
         {
-            bool today = EconomyStore.DailyRewards[d] == EconomyStore.NextDailyReward &&
-                d == System.Array.IndexOf(EconomyStore.DailyRewards, EconomyStore.NextDailyReward);
-            FeatureUi.Box(c, "StreakCard" + d,
-                new Vector2(0.20f + d * 0.10f, 0.455f), new Vector2(165f, 105f),
-                today ? FeatureUi.Gold : FeatureUi.ButtonDark);
+            bool today = d == System.Array.IndexOf(
+                EconomyStore.DailyRewards, EconomyStore.NextDailyReward);
+            float x = 0.5f + (d - 3f) * 180f / 1920f;
+            FeatureUi.Card(c, "StreakCard" + d, new Vector2(x, 0.415f),
+                new Vector2(162f, 118f),
+                today ? FeatureUi.NeonAmber : FeatureUi.Gunmetal);
+            FeatureUi.Icon(c, "coin", new Vector2(x, 0.448f), 40f,
+                today ? FeatureUi.NeonAmber : FeatureUi.MutedText);
             FeatureUi.Text(c, "StreakText" + d,
-                "DAY " + (d + 1) + "\n" + EconomyStore.DailyRewards[d],
-                32f, new Vector2(0.20f + d * 0.10f, 0.455f),
-                new Vector2(165f, 105f), FontStyles.Bold,
-                today ? Color.black : Color.white);
+                (today ? "TODAY" : "DAY " + (d + 1)) + "\n" +
+                EconomyStore.DailyRewards[d],
+                27f, new Vector2(x, 0.398f), new Vector2(162f, 66f),
+                FontStyles.Bold, today ? Color.white : FeatureUi.MutedText);
         }
 
         var claimBtn = FeatureUi.Button(c, "DailyClaimPopupButton", "CLAIM",
-            new Vector2(0.5f, 0.335f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
-            new Vector2(520f, 120f), 48f);
+            new Vector2(0.5f, 0.275f), FeatureUi.Success,
+            new Vector2(520f, 112f), 48f);
+        FeatureUi.ButtonIcon(claimBtn, "check", Color.white, 52f);
         claimBtn.onClick.AddListener(() =>
         {
             int got = EconomyStore.ClaimDailyReward();

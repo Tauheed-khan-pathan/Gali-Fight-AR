@@ -37,29 +37,70 @@ public partial class FeatureHub
     // ------------------------------------------------------------------
     private void BuildResultsExtras()
     {
+        // Existing ResultPanel ko bhi Combat Neon theme do — photo
+        // background, winner text aur BACK button nayi jagah par taaki
+        // scoreboard/rewards/rematch se overlap na ho
+        if (resultPanelGo != null)
+        {
+            Transform rp = resultPanelGo.transform;
+            FeatureUi.PanelPhotoBackground(rp);
+            Transform winnerT = rp.Find("WinnerText");
+            if (winnerT != null)
+            {
+                var winner = winnerT.GetComponent<TMP_Text>();
+                winner.fontSize = 46f;
+                winner.color = FeatureUi.NeonSilver;
+                winner.textWrappingMode = TextWrappingModes.NoWrap;
+                FeatureUi.Place(winnerT.gameObject, new Vector2(0.5f, 0.50f),
+                    new Vector2(1200f, 68f));
+            }
+            Transform backT = rp.Find("BackToMenuButton");
+            if (backT != null)
+            {
+                FeatureUi.Place(backT.gameObject, new Vector2(0.32f, 0.27f),
+                    new Vector2(520f, 108f));
+                var backImg = backT.GetComponent<Image>();
+                if (backImg != null) backImg.color = FeatureUi.ButtonDark;
+                var backBtn = backT.GetComponent<Button>();
+                if (backBtn != null)
+                    FeatureUi.ButtonIcon(backBtn, "home", FeatureUi.NeonCyanExact, 52f);
+            }
+        }
+
         resultsRoot = new GameObject("FeatureResultsRoot", typeof(RectTransform));
         resultsRoot.transform.SetParent(canvasRoot, false);
         FeatureUi.Stretch(resultsRoot);
 
         resultBannerText = FeatureUi.Text(resultsRoot.transform, "ResultBanner",
-            "", 110f, new Vector2(0.5f, 0.93f), new Vector2(1200f, 150f),
-            FontStyles.Bold, FeatureUi.Gold);
+            "", 104f, new Vector2(0.5f, 0.90f), new Vector2(1200f, 140f),
+            FontStyles.Bold, FeatureUi.NeonAmber);
+        resultBannerText.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Card(resultsRoot.transform, "ScoreboardCard",
+            new Vector2(0.5f, 0.685f), new Vector2(1120f, 300f),
+            FeatureUi.NeonCyanExact);
+        FeatureUi.Icon(resultsRoot.transform, "trophy",
+            new Vector2(0.5f, 0.815f), 54f, FeatureUi.NeonAmber);
         scoreboardText = FeatureUi.Text(resultsRoot.transform, "ScoreboardText",
-            "", 44f, new Vector2(0.5f, 0.80f), new Vector2(900f, 300f),
+            "", 38f, new Vector2(0.5f, 0.66f), new Vector2(1000f, 260f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+        scoreboardText.verticalAlignment = VerticalAlignmentOptions.Middle;
+
+        FeatureUi.Icon(resultsRoot.transform, "coin",
+            new Vector2(0.415f, 0.435f), 50f, FeatureUi.NeonAmber);
         rewardsText = FeatureUi.Text(resultsRoot.transform, "RewardsText",
-            "", 42f, new Vector2(0.5f, 0.505f), new Vector2(900f, 80f),
-            FontStyles.Bold, FeatureUi.Gold);
+            "", 44f, new Vector2(0.58f, 0.435f), new Vector2(560f, 70f),
+            FontStyles.Bold, FeatureUi.NeonAmber, TextAlignmentOptions.Left);
+        rewardsText.textWrappingMode = TextWrappingModes.NoWrap;
 
         rematchButton = FeatureUi.Button(resultsRoot.transform, "RematchButton",
-            "REMATCH", new Vector2(0.5f, 0.30f), FeatureUi.FightRed,
-            new Vector2(560f, 120f), 48f);
+            "REMATCH", new Vector2(0.68f, 0.27f), FeatureUi.NeonRed,
+            new Vector2(520f, 108f), 48f);
+        FeatureUi.ButtonIcon(rematchButton, "play", Color.white, 54f);
         rematchButton.onClick.AddListener(OnRematchClicked);
 
         rematchStatusText = FeatureUi.Text(resultsRoot.transform,
-            "RematchStatus", "", 36f, new Vector2(0.5f, 0.225f),
-            new Vector2(900f, 70f), FontStyles.Normal,
-            new Color(0.85f, 0.85f, 0.9f));
+            "RematchStatus", "", 34f, new Vector2(0.5f, 0.175f),
+            new Vector2(1200f, 56f), FontStyles.Normal, FeatureUi.MutedText);
 
         resultsRoot.SetActive(false);
     }
@@ -96,7 +137,7 @@ public partial class FeatureHub
         if (resultBannerText != null)
         {
             resultBannerText.text = won ? "VICTORY" : "DEFEAT";
-            resultBannerText.color = won ? FeatureUi.Gold : FeatureUi.FightRed;
+            resultBannerText.color = won ? FeatureUi.NeonAmber : FeatureUi.NeonRed;
         }
         if (rewardsText != null)
             rewardsText.text = won
@@ -131,30 +172,58 @@ public partial class FeatureHub
             new Color(0f, 0f, 0f, 0.18f));
         // Panel clicks rokega taaki peeche menu ke button na dab jayein,
         // lekin crosshair/HUD iske upar nahi hai — practice apna FIRE deta hai
+        Transform pr = practiceRoot.transform;
 
-        FeatureUi.Text(practiceRoot.transform, "PracticeTitle", "PRACTICE",
-            64f, new Vector2(0.5f, 0.93f), new Vector2(700f, 100f),
-            FontStyles.Bold, FeatureUi.NeonCyan);
-        practiceScoreText = FeatureUi.Text(practiceRoot.transform,
-            "PracticeScore", "Targets broken: 0", 44f,
-            new Vector2(0.5f, 0.875f), new Vector2(800f, 80f), FontStyles.Bold);
-        FeatureUi.Text(practiceRoot.transform, "PracticeHint",
-            "Aim the centre of your screen at a target and tap FIRE.\n" +
-            "Each broken target gives 2 coins.",
-            38f, new Vector2(0.5f, 0.80f), new Vector2(950f, 130f));
+        // Upar header card: title + score + hint, camera saaf dikhe
+        FeatureUi.Card(pr, "PracticeHeader", new Vector2(0.5f, 0.885f),
+            new Vector2(1320f, 190f), FeatureUi.NeonCyanExact);
+        FeatureUi.Icon(pr, "practice", new Vector2(0.225f, 0.915f), 64f,
+            FeatureUi.NeonCyanExact);
+        var title = FeatureUi.Text(pr, "PracticeTitle", "PRACTICE",
+            58f, new Vector2(0.40f, 0.915f), new Vector2(520f, 84f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Icon(pr, "coin", new Vector2(0.60f, 0.915f), 50f,
+            FeatureUi.NeonAmber);
+        practiceScoreText = FeatureUi.Text(pr,
+            "PracticeScore", "Broken: 0", 40f,
+            new Vector2(0.735f, 0.915f), new Vector2(460f, 64f),
+            FontStyles.Bold, FeatureUi.NeonAmber, TextAlignmentOptions.Left);
+        practiceScoreText.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Text(pr, "PracticeHint",
+            "Aim at a target and tap FIRE.  Each broken target gives 2 coins.",
+            31f, new Vector2(0.5f, 0.84f), new Vector2(1240f, 52f),
+            FontStyles.Normal, FeatureUi.NeonSilver);
 
-        // Centre aim dot
-        FeatureUi.Box(practiceRoot.transform, "PracticeDot",
-            new Vector2(0.5f, 0.5f), new Vector2(14f, 14f), FeatureUi.FightRed);
+        // Centre aim ring + dot
+        var ring = FeatureUi.Box(pr, "PracticeRing",
+            new Vector2(0.5f, 0.5f), new Vector2(110f, 110f),
+            new Color(0f, 0.851f, 1f, 0.18f));
+        FeatureUi.StyleImage(ring, true);
+        var ringOutline = ring.gameObject.AddComponent<Outline>();
+        ringOutline.effectColor = FeatureUi.NeonCyanExact;
+        ringOutline.effectDistance = new Vector2(3f, -3f);
+        var dot = FeatureUi.Box(pr, "PracticeDot",
+            new Vector2(0.5f, 0.5f), new Vector2(14f, 14f), FeatureUi.NeonRed);
+        FeatureUi.StyleImage(dot, true);
 
-        var fireBtn = FeatureUi.Button(practiceRoot.transform, "PracticeFireButton",
-            "FIRE", new Vector2(0.83f, 0.24f), FeatureUi.FightRed,
-            new Vector2(240f, 240f), 52f);
+        var fireBtn = FeatureUi.Button(pr, "PracticeFireButton",
+            "FIRE", new Vector2(0.885f, 0.235f), FeatureUi.NeonRed,
+            new Vector2(250f, 250f), 50f);
+        var fireImg = fireBtn.GetComponent<Image>();
+        if (fireImg != null) FeatureUi.StyleImage(fireImg, true);
+        FeatureUi.Icon(fireBtn.transform, "crosshair", new Vector2(0.5f, 0.68f),
+            92f, Color.white);
+        var fireLabel = fireBtn.GetComponentInChildren<TMP_Text>();
+        if (fireLabel != null)
+            FeatureUi.Place(fireLabel.gameObject, new Vector2(0.5f, 0.30f),
+                new Vector2(220f, 76f));
         fireBtn.onClick.AddListener(PracticeFire);
 
-        var exitBtn = FeatureUi.Button(practiceRoot.transform, "PracticeExitButton",
-            "EXIT", new Vector2(0.17f, 0.10f), FeatureUi.ButtonDark,
-            new Vector2(300f, 110f), 44f);
+        var exitBtn = FeatureUi.Button(pr, "PracticeExitButton",
+            "EXIT", new Vector2(0.13f, 0.115f), FeatureUi.ButtonDark,
+            new Vector2(320f, 104f), 44f);
+        FeatureUi.ButtonIcon(exitBtn, "exit", FeatureUi.NeonRed, 52f);
         exitBtn.onClick.AddListener(StopPractice);
 
         practiceRoot.SetActive(false);
@@ -257,7 +326,7 @@ public partial class FeatureHub
     private void UpdatePracticeScore()
     {
         if (practiceScoreText != null)
-            practiceScoreText.text = "Targets broken: " + practiceScore +
-                "   •   Coins: " + EconomyStore.Coins;
+            practiceScoreText.text = "Broken: " + practiceScore +
+                "   •   " + EconomyStore.Coins + " coins";
     }
 }

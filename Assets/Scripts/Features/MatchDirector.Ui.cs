@@ -30,6 +30,7 @@ public partial class MatchDirector
     private GameObject panelRoot;
     private Transform panelContent;
     private TMP_Text panelTitle;
+    private Image panelTitleIcon;
     private Button panelCloseButton;
     private System.Action panelCloseAction;
 
@@ -132,7 +133,7 @@ public partial class MatchDirector
 
         // Neeche-beech me: upar timer/kill-feed/toast se takraav nahi
         modeChipText = FeatureUi.Text(hudRoot.transform, "ModeChip", "",
-            36f, new Vector2(0.5f, 0.055f), new Vector2(860f, 60f),
+            34f, new Vector2(0.5f, 0.87f), new Vector2(760f, 56f),
             FontStyles.Bold, FeatureUi.NeonCyan);
 
         effectChipText = FeatureUi.Text(hudRoot.transform, "EffectChip", "",
@@ -141,7 +142,7 @@ public partial class MatchDirector
         effectChipText.gameObject.SetActive(false);
 
         announcementText = FeatureUi.Text(hudRoot.transform, "Announcement", "",
-            84f, new Vector2(0.5f, 0.705f), new Vector2(980f, 135f),
+            84f, new Vector2(0.5f, 0.72f), new Vector2(980f, 135f),
             FontStyles.Bold, FeatureUi.Gold);
         announcementText.gameObject.SetActive(false);
         announcementSubText = FeatureUi.Text(hudRoot.transform, "AnnouncementSub", "",
@@ -150,8 +151,8 @@ public partial class MatchDirector
         announcementSubText.gameObject.SetActive(false);
 
         var pauseBtn = FeatureUi.Button(hudRoot.transform, "PauseButton",
-            "", new Vector2(0.945f, 0.925f), FeatureUi.ButtonDark,
-            new Vector2(125f, 90f), 40f);
+            "", new Vector2(0.952f, 0.935f), FeatureUi.ButtonDark,
+            new Vector2(104f, 88f), 40f);
         FeatureUi.Icon(pauseBtn.transform, "pause", new Vector2(0.5f, 0.5f),
             52f, Color.white);
         pauseBtn.onClick.AddListener(OpenPause);
@@ -372,10 +373,14 @@ public partial class MatchDirector
     private void BuildPanelRoot()
     {
         panelRoot = FeatureUi.Panel(canvasRoot, "DirectorPanel", FeatureUi.Charcoal);
+        FeatureUi.PanelPhotoBackground(panelRoot.transform);
         FeatureUi.PanelDecor(panelRoot.transform);
+        panelTitleIcon = FeatureUi.Icon(panelRoot.transform, "modes",
+            new Vector2(0.345f, 0.935f), 58f, FeatureUi.NeonCyanExact);
         panelTitle = FeatureUi.Text(panelRoot.transform, "DirectorPanelTitle", "",
-            68f, new Vector2(0.5f, 0.93f), new Vector2(950f, 110f),
-            FontStyles.Bold, FeatureUi.NeonCyan);
+            58f, new Vector2(0.60f, 0.935f), new Vector2(860f, 90f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        panelTitle.textWrappingMode = TextWrappingModes.NoWrap;
 
         var contentGo = new GameObject("DirectorPanelContent", typeof(RectTransform));
         contentGo.transform.SetParent(panelRoot.transform, false);
@@ -385,15 +390,9 @@ public partial class MatchDirector
         // CLOSE upar-daayein — neeche beech me landscape me screen se
         // bahar jata tha aur dusre buttons se takrata tha
         panelCloseButton = FeatureUi.Button(panelRoot.transform, "DirectorPanelClose",
-            "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
-            new Vector2(250f, 100f), 40f);
-        FeatureUi.Icon(panelCloseButton.transform, "close",
-            new Vector2(0.16f, 0.5f), 42f, Color.white);
-        var directorCloseLabel =
-            panelCloseButton.GetComponentInChildren<TMP_Text>();
-        if (directorCloseLabel != null)
-            FeatureUi.Place(directorCloseLabel.gameObject,
-                new Vector2(0.60f, 0.5f), new Vector2(180f, 64f));
+            "CLOSE", new Vector2(0.925f, 0.935f), FeatureUi.NeonRed,
+            new Vector2(240f, 88f), 38f);
+        FeatureUi.ButtonIcon(panelCloseButton, "close", Color.white, 42f);
         panelCloseButton.onClick.AddListener(() =>
         {
             System.Action action = panelCloseAction;
@@ -404,12 +403,25 @@ public partial class MatchDirector
     }
 
     private Transform OpenPanel(string title, string closeLabel,
-        System.Action closeAction)
+        System.Action closeAction, string icon = "modes")
     {
         panelTitle.text = title;
+        if (panelTitleIcon != null)
+            panelTitleIcon.sprite = FeatureUi.LoadIcon(icon);
         for (int i = panelContent.childCount - 1; i >= 0; i--)
             Destroy(panelContent.GetChild(i).gameObject);
         FeatureUi.SetButtonLabel(panelCloseButton, closeLabel);
+        Transform closeIconT = panelCloseButton.transform.Find("Icon_close");
+        if (closeIconT != null)
+        {
+            var closeIcon = closeIconT.GetComponent<Image>();
+            if (closeIcon != null)
+                closeIcon.sprite = FeatureUi.LoadIcon(
+                    closeLabel == "RESUME" ? "play" :
+                    closeLabel == "BACK" ? "chevron" : "close");
+            closeIconT.localScale = closeLabel == "BACK"
+                ? new Vector3(-1f, 1f, 1f) : Vector3.one;
+        }
         panelCloseAction = closeAction;
         panelRoot.SetActive(true);
         panelRoot.transform.SetAsLastSibling();
@@ -428,7 +440,7 @@ public partial class MatchDirector
         float height = 90f)
     {
         return FeatureUi.Text(parent, "Text", text, fontSize,
-            new Vector2(0.5f, y), new Vector2(950f, height),
+            new Vector2(0.5f, y), new Vector2(1400f, height),
             FontStyles.Normal, color, alignment);
     }
 
@@ -438,19 +450,42 @@ public partial class MatchDirector
 
     private void OpenModesPanel()
     {
-        Transform c = OpenPanel("GAME MODES", "CLOSE", null);
+        Transform c = OpenPanel("GAME MODES", "CLOSE", null, "modes");
         GaliMode selected = GameModeCatalog.Selected;
+        string[] modeIcons = { "users", "shield", "crosshair", "practice" };
 
         for (int i = 0; i < GameModeCatalog.Modes.Length; i++)
         {
             GameModeCatalog.ModeDef def = GameModeCatalog.Modes[i];
             GaliMode mode = def.Mode;
             bool isSelected = mode == selected;
-            var card = FeatureUi.Button(c, "ModeCard" + i,
-                (isSelected ? "> " : "") + def.Name + "\n" + def.Blurb,
-                new Vector2(0.5f, 0.825f - i * 0.108f),
-                isSelected ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(980f, 108f), 34f);
+            float y = 0.795f - i * 0.125f; // card 116 uncha, gap ~19
+            var card = FeatureUi.Button(c, "ModeCard" + i, "",
+                new Vector2(0.5f, y),
+                isSelected ? new Color(0.30f, 0.02f, 0.05f, 0.95f)
+                           : FeatureUi.CardFill,
+                new Vector2(1420f, 116f), 34f);
+            var outline = card.gameObject.GetComponent<Outline>();
+            if (outline == null) outline = card.gameObject.AddComponent<Outline>();
+            outline.effectColor = isSelected ? FeatureUi.NeonRed
+                                             : FeatureUi.NeonCyanExact;
+            outline.effectDistance = new Vector2(2f, -2f);
+            var badge = FeatureUi.Box(c, "ModeBadge" + i,
+                new Vector2(0.175f, y), new Vector2(88f, 88f),
+                isSelected ? FeatureUi.NeonRed : FeatureUi.ButtonDark);
+            FeatureUi.StyleImage(badge, true);
+            FeatureUi.Icon(c, modeIcons[i], new Vector2(0.175f, y), 58f,
+                isSelected ? Color.white : FeatureUi.NeonCyanExact);
+            var modeName = FeatureUi.Text(c, "ModeName" + i, def.Name, 44f,
+                new Vector2(0.47f, y + 0.024f), new Vector2(900f, 58f),
+                FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+            modeName.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Text(c, "ModeBlurb" + i, def.Blurb, 30f,
+                new Vector2(0.47f, y - 0.028f), new Vector2(900f, 46f),
+                FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
+            if (isSelected)
+                FeatureUi.Icon(c, "check", new Vector2(0.83f, y), 56f,
+                    FeatureUi.NeonRed);
             card.onClick.AddListener(() =>
             {
                 GameModeCatalog.Select(mode);
@@ -460,17 +495,17 @@ public partial class MatchDirector
             });
         }
 
-        PanelText(c, "Bot difficulty (solo play)", 0.375f, 36f,
-            new Color(0.8f, 0.8f, 0.85f), height: 55f);
+        FeatureUi.SectionHeader(c, "BOT DIFFICULTY (SOLO PLAY)", "stats",
+            new Vector2(0.5f, 0.285f), FeatureUi.NeonAmber, 1420f);
         string[] difficultyNames = { "EASY", "NORMAL", "HARD" };
         for (int i = 0; i < 3; i++)
         {
             int level = i;
             var btn = FeatureUi.Button(c, "Difficulty" + i, difficultyNames[i],
-                new Vector2(0.22f + i * 0.28f, 0.325f),
+                new Vector2(0.5f + (i - 1) * 0.175f, 0.222f),
                 (int)GameModeCatalog.Difficulty == i
-                    ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(280f, 95f), 40f);
+                    ? FeatureUi.NeonRed : FeatureUi.ButtonDark,
+                new Vector2(300f, 88f), 38f);
             btn.onClick.AddListener(() =>
             {
                 GameModeCatalog.SetDifficulty((BotDifficulty)level);
@@ -480,15 +515,10 @@ public partial class MatchDirector
 
         var playBtn = FeatureUi.Button(c, "PlayModeButton",
             "PLAY: " + GameModeCatalog.SelectedDef.Name,
-            new Vector2(0.5f, 0.235f), new Color(0.1f, 0.55f, 0.2f, 0.95f),
-            new Vector2(720f, 115f), 44f);
+            new Vector2(0.5f, 0.135f), FeatureUi.Success,
+            new Vector2(760f, 104f), 40f);
+        FeatureUi.ButtonIcon(playBtn, "play", Color.white, 52f);
         playBtn.onClick.AddListener(PlaySelectedMode);
-
-        PanelText(c,
-            "Solo play adds bot drones. In a friends room, the host picks the mode.\n" +
-            "Power-ups: green Heal - cyan Shield - orange Rapid - gold Ammo.\n" +
-            "Shoot them or walk into them to pick up.",
-            0.125f, 31f, new Color(0.78f, 0.78f, 0.83f), height: 130f);
     }
 
     // ------------------------------------------------------------------
@@ -497,39 +527,62 @@ public partial class MatchDirector
 
     private void OpenLeaderboardPanel()
     {
-        Transform c = OpenPanel("LEADERBOARD", "CLOSE", null);
+        Transform c = OpenPanel("LEADERBOARD", "CLOSE", null, "trophy");
 
-        PanelText(c,
-            "Best on this phone  •  Kills " + LeaderboardStore.BestKills +
-            "  •  Wave " + LeaderboardStore.BestWave,
-            0.855f, 40f, FeatureUi.Gold);
+        // Upar summary strip
+        FeatureUi.Card(c, "LbSummary", new Vector2(0.5f, 0.805f),
+            new Vector2(1420f, 88f), FeatureUi.NeonAmber);
+        FeatureUi.Icon(c, "trophy", new Vector2(0.175f, 0.805f), 58f,
+            FeatureUi.NeonAmber);
+        FeatureUi.Text(c, "LbSummaryText",
+            "Best on this phone   •   Kills " + LeaderboardStore.BestKills +
+            "   •   Wave " + LeaderboardStore.BestWave,
+            40f, new Vector2(0.54f, 0.805f), new Vector2(1180f, 62f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
 
         if (LeaderboardStore.Count == 0)
         {
-            PanelText(c,
-                "No matches yet.\nPlay a mode and your best scores will show here.",
-                0.62f, 44f);
+            FeatureUi.Icon(c, "gamepad", new Vector2(0.5f, 0.60f), 110f,
+                FeatureUi.NeonCyanExact);
+            PanelText(c, "No matches yet.", 0.50f, 48f, Color.white);
+            PanelText(c, "Play a mode and your best scores will show here.",
+                0.44f, 36f, FeatureUi.MutedText);
         }
         else
         {
-            var sb = new System.Text.StringBuilder();
+            // Har entry apni card row — 8 tak, gap saaf, katna nahi
             for (int i = 0; i < LeaderboardStore.Count; i++)
             {
                 LeaderboardStore.Entry entry = LeaderboardStore.Get(i);
-                sb.Append(i + 1).Append(".  ").Append(entry.Score).Append(" pts")
-                  .Append("  •  ").Append(entry.Kills).Append(" kills");
-                if (entry.Wave > 0)
-                    sb.Append("  •  Wave ").Append(entry.Wave);
-                sb.Append("\n      ").Append(entry.Mode);
-                if (i < LeaderboardStore.Count - 1) sb.Append('\n');
+                float y = 0.71f - i * 0.076f;
+                bool top = i == 0;
+                FeatureUi.Card(c, "LbRow" + i, new Vector2(0.5f, y),
+                    new Vector2(1420f, 70f),
+                    top ? FeatureUi.NeonAmber : FeatureUi.Gunmetal);
+                FeatureUi.Icon(c, top ? "trophy" : "star",
+                    new Vector2(0.175f, y), 46f,
+                    top ? FeatureUi.NeonAmber : FeatureUi.MutedText);
+                var rank = FeatureUi.Text(c, "LbRank" + i, "#" + (i + 1), 40f,
+                    new Vector2(0.245f, y), new Vector2(110f, 56f),
+                    FontStyles.Bold, top ? FeatureUi.NeonAmber : Color.white,
+                    TextAlignmentOptions.Left);
+                rank.textWrappingMode = TextWrappingModes.NoWrap;
+                string detail = entry.Score + " pts   •   " + entry.Kills + " kills";
+                if (entry.Wave > 0) detail += "   •   Wave " + entry.Wave;
+                var detailT = FeatureUi.Text(c, "LbDetail" + i, detail, 38f,
+                    new Vector2(0.52f, y), new Vector2(760f, 56f),
+                    FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+                detailT.textWrappingMode = TextWrappingModes.NoWrap;
+                var modeT = FeatureUi.Text(c, "LbMode" + i, entry.Mode, 32f,
+                    new Vector2(0.80f, y), new Vector2(420f, 52f),
+                    FontStyles.Normal, FeatureUi.MutedText,
+                    TextAlignmentOptions.Right);
+                modeT.textWrappingMode = TextWrappingModes.NoWrap;
             }
-            FeatureUi.Text(c, "LeaderboardRows", sb.ToString(), 40f,
-                new Vector2(0.5f, 0.52f), new Vector2(900f, 1050f),
-                FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
         }
 
         PanelText(c, "This list lives on your phone only.",
-            0.135f, 34f, new Color(0.75f, 0.75f, 0.8f));
+            0.105f, 32f, FeatureUi.MutedText);
     }
 
     // ------------------------------------------------------------------
@@ -538,24 +591,36 @@ public partial class MatchDirector
 
     private void BuildPausePanel()
     {
-        Transform c = OpenPanel("PAUSED", "RESUME", ResumeFromPause);
+        Transform c = OpenPanel("PAUSED", "RESUME", ResumeFromPause, "pause");
         GameModeCatalog.ModeDef def = GameModeCatalog.Modes[(int)effectiveMode];
-        PanelText(c, def.Name + "\n" + def.Objective, 0.835f, 42f,
-            FeatureUi.NeonCyan, height: 130f);
+        FeatureUi.Card(c, "PauseCard", new Vector2(0.5f, 0.50f),
+            new Vector2(900f, 680f), FeatureUi.NeonCyanExact);
+        FeatureUi.Icon(c, "modes", new Vector2(0.5f, 0.755f), 64f,
+            FeatureUi.NeonCyanExact);
+        var modeT = FeatureUi.Text(c, "PauseMode", def.Name, 46f,
+            new Vector2(0.5f, 0.69f), new Vector2(820f, 62f),
+            FontStyles.Bold, Color.white);
+        modeT.textWrappingMode = TextWrappingModes.NoWrap;
+        FeatureUi.Text(c, "PauseObjective", def.Objective, 32f,
+            new Vector2(0.5f, 0.635f), new Vector2(820f, 52f),
+            FontStyles.Normal, FeatureUi.MutedText);
 
         var resumeBtn = FeatureUi.Button(c, "ResumeButton", "RESUME",
-            new Vector2(0.5f, 0.705f), FeatureUi.FightRed,
-            new Vector2(620f, 115f), 48f);
+            new Vector2(0.5f, 0.54f), FeatureUi.NeonRed,
+            new Vector2(640f, 104f), 46f);
+        FeatureUi.ButtonIcon(resumeBtn, "play", Color.white, 52f);
         resumeBtn.onClick.AddListener(ResumeFromPause);
 
         var settingsBtn = FeatureUi.Button(c, "PauseSettingsButton", "SETTINGS",
-            new Vector2(0.5f, 0.59f), FeatureUi.ButtonDark,
-            new Vector2(620f, 115f), 48f);
+            new Vector2(0.5f, 0.425f), FeatureUi.ButtonDark,
+            new Vector2(640f, 104f), 46f);
+        FeatureUi.ButtonIcon(settingsBtn, "settings", FeatureUi.NeonCyanExact, 52f);
         settingsBtn.onClick.AddListener(BuildPauseSettings);
 
         var quitBtn = FeatureUi.Button(c, "QuitButton", "QUIT TO MENU",
-            new Vector2(0.5f, 0.475f), FeatureUi.ButtonDark,
-            new Vector2(620f, 115f), 48f);
+            new Vector2(0.5f, 0.31f), FeatureUi.ButtonDark,
+            new Vector2(640f, 104f), 46f);
+        FeatureUi.ButtonIcon(quitBtn, "exit", FeatureUi.NeonRed, 52f);
         quitBtn.onClick.AddListener(QuitToMenu);
 
         bool solo = RoomManager.Instance == null ||
@@ -563,23 +628,27 @@ public partial class MatchDirector
         PanelText(c, solo
                 ? "Game is paused. Take your time."
                 : "Multiplayer match keeps running while you are here.",
-            0.35f, 36f, new Color(0.8f, 0.8f, 0.85f));
+            0.225f, 34f, FeatureUi.MutedText);
     }
 
     private void BuildPauseSettings()
     {
-        Transform c = OpenPanel("SETTINGS", "BACK", BuildPausePanel);
+        Transform c = OpenPanel("SETTINGS", "BACK", BuildPausePanel, "settings");
 
-        PanelText(c, "Volume", 0.845f);
+        FeatureUi.Card(c, "PauseSettingsCard", new Vector2(0.5f, 0.55f),
+            new Vector2(980f, 620f), FeatureUi.NeonCyanExact);
+        FeatureUi.SectionHeader(c, "AUDIO", "play",
+            new Vector2(0.5f, 0.795f), FeatureUi.NeonCyanExact, 820f);
         var volume = FeatureUi.Slider(c, "PauseVolumeSlider",
-            new Vector2(0.5f, 0.79f), new Vector2(760f, 60f),
+            new Vector2(0.5f, 0.725f), new Vector2(820f, 56f),
             0f, 1f, GameSettings.Volume);
         volume.onValueChanged.AddListener(v => GameSettings.SetVolume(v));
 
         var hapticsBtn = FeatureUi.Button(c, "PauseHapticsButton",
             "Haptics: " + (GameSettings.HapticsEnabled ? "ON" : "OFF"),
-            new Vector2(0.5f, 0.68f), FeatureUi.ButtonDark,
-            new Vector2(620f, 105f), 42f);
+            new Vector2(0.5f, 0.615f), FeatureUi.ButtonDark,
+            new Vector2(820f, 96f), 42f);
+        FeatureUi.ButtonIcon(hapticsBtn, "shield", FeatureUi.NeonCyanExact);
         hapticsBtn.onClick.AddListener(() =>
         {
             GameSettings.SetHaptics(!GameSettings.HapticsEnabled);
@@ -589,8 +658,9 @@ public partial class MatchDirector
 
         var flashesBtn = FeatureUi.Button(c, "PauseFlashesButton",
             "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"),
-            new Vector2(0.5f, 0.575f), FeatureUi.ButtonDark,
-            new Vector2(620f, 105f), 42f);
+            new Vector2(0.5f, 0.50f), FeatureUi.ButtonDark,
+            new Vector2(820f, 96f), 42f);
+        FeatureUi.ButtonIcon(flashesBtn, "star", FeatureUi.NeonAmber);
         flashesBtn.onClick.AddListener(() =>
         {
             GameSettings.SetHideFlashes(!GameSettings.HideFlashes);
@@ -599,8 +669,9 @@ public partial class MatchDirector
         });
 
         var backBtn = FeatureUi.Button(c, "PauseSettingsBack", "BACK TO PAUSE",
-            new Vector2(0.5f, 0.44f), FeatureUi.FightRed,
-            new Vector2(620f, 110f), 44f);
+            new Vector2(0.5f, 0.385f), FeatureUi.NeonRed,
+            new Vector2(820f, 100f), 44f);
+        FeatureUi.ButtonIcon(backBtn, "pause", Color.white, 50f);
         backBtn.onClick.AddListener(BuildPausePanel);
     }
 }

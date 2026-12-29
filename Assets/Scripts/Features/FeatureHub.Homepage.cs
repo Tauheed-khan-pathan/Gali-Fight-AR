@@ -613,9 +613,13 @@ public partial class FeatureHub
             label.fontSize = 32f;
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            FeatureUi.Place(label.gameObject, new Vector2(0.5f, 0.22f),
+            FeatureUi.Place(label.gameObject, new Vector2(0.5f, 0.34f),
                 new Vector2(320f, 48f));
         }
+        var subText = FeatureUi.Text(btnT, "CardSub", sub, 23f,
+            new Vector2(0.5f, 0.13f), new Vector2(320f, 36f),
+            FontStyles.Normal, FeatureUi.MutedText);
+        subText.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     /// <summary>Bottom card ka real professional icon image.</summary>

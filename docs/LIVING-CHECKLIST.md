@@ -35,3 +35,6 @@
 - [x] v1.16 master redesign homepage code (JOIN upar laal, CREATE cyan, saaf header, bottom nav 5 + EXIT confirm) — push card decline hua tha
 - [x] v1.17 real professional icons har jagah (32 icon images base64 Resources/icons.txt, code-drawn icons hate), neeche ki footer line poori hati (Ready to Play / FIGHT CONNECT WIN), status sirf header dot, buttons gap/overlap check
 - [ ] v1.17 build green + phone verify (homepage + HUD screenshot)
+- [x] v1.19 pakki test keystore signing (parse-error fix: har build ek hi signature), target SDK 34
+- [x] v1.20 saare pages home quality (29 Dec 2026, Tauheed order): PROFILE/WEAPONS/SHOP/STATS/GUIDE/PRACTICE + MODES/RANKS/SETTINGS/RESULT/PAUSE/HUD — COMBAT NEON theme, home photo background + overlay har panel par, glass cards, real professional icons har button/row par, sahi gap, overlap/clipping fix (mode blurb, achievements, leaderboard rows, result winner/back), ek hi font
+- [ ] v1.20 build green + phone verify (har page screenshot)

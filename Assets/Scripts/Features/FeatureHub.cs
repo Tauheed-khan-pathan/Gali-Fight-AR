@@ -284,11 +284,11 @@ public partial class FeatureHub : MonoBehaviour
         FeatureUi.Icon(menuRoot.transform, "profile",
             new Vector2(0.669f, 0.948f), 52f, Color.white);
         profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
-            27f, new Vector2(0.743f, 0.957f), new Vector2(200f, 64f),
+            27f, new Vector2(0.756f, 0.957f), new Vector2(250f, 64f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
         profileChipText.textWrappingMode = TextWrappingModes.NoWrap;
         coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
-            32f, new Vector2(0.881f, 0.948f), new Vector2(140f, 56f),
+            32f, new Vector2(0.895f, 0.948f), new Vector2(140f, 56f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
         coinsText.textWrappingMode = TextWrappingModes.NoWrap;
 
@@ -406,7 +406,7 @@ public partial class FeatureHub : MonoBehaviour
         {
             string name = PlayerProfileStore.Callsign;
             if (string.IsNullOrEmpty(name)) name = "Player";
-            profileChipText.text = name + "\n<size=24><color=#A9B7CC>Lv. " +
+            profileChipText.text = name + "\n<size=22><color=#A9B7CC>Lv. " +
                 (ProgressionStore.RankIndex + 1) + "  •  " +
                 ProgressionStore.RankName + "</color></size>";
         }
@@ -447,22 +447,22 @@ public partial class FeatureHub : MonoBehaviour
         for (int i = 0; i < killFeedLines.Length; i++)
         {
             killFeedLines[i] = FeatureUi.Text(hudRoot.transform, "KillFeed" + i, "",
-                36f, new Vector2(0.30f, 0.90f - i * 0.035f),
-                new Vector2(600f, 60f), FontStyles.Bold, Color.white,
+                34f, new Vector2(0.28f, 0.80f - i * 0.042f),
+                new Vector2(560f, 52f), FontStyles.Bold, Color.white,
                 TextAlignmentOptions.Left);
             killFeedLines[i].gameObject.SetActive(false);
         }
 
         // Weapon + team chip (neeche ammo ke upar), K/D chip upar-daayein
         weaponChipText = FeatureUi.Text(hudRoot.transform, "WeaponChip", "",
-            38f, new Vector2(0.72f, 0.175f), new Vector2(420f, 70f),
+            38f, new Vector2(0.68f, 0.16f), new Vector2(420f, 70f),
             FontStyles.Bold, FeatureUi.NeonCyan);
         kdText = FeatureUi.Text(hudRoot.transform, "KdText", "K 0  D 0",
-            40f, new Vector2(0.85f, 0.95f), new Vector2(300f, 80f), FontStyles.Bold);
+            40f, new Vector2(0.825f, 0.935f), new Vector2(280f, 80f), FontStyles.Bold);
 
         // Spawn shield timer (crosshair ke neeche)
         shieldText = FeatureUi.Text(hudRoot.transform, "ShieldText", "",
-            42f, new Vector2(0.5f, 0.42f), new Vector2(600f, 80f),
+            42f, new Vector2(0.5f, 0.455f), new Vector2(600f, 80f),
             FontStyles.Bold, FeatureUi.NeonCyan);
         shieldText.gameObject.SetActive(false);
 
