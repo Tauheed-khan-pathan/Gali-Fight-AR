@@ -163,6 +163,8 @@ public class UIManager : MonoBehaviour
         exit.callback.AddListener(_ => fireHeld = false);
         fireTrigger.triggers.Add(exit);
         reloadButton.onClick.AddListener(OnReloadClicked);
+        // EventTrigger ke alawa seedha onClick bhi — tap kabhi miss na ho
+        fireButton.onClick.AddListener(OnFireClicked);
 
         RoomManager.Instance.ConnectToServer(nameInput != null ? nameInput.text : "Player");
     }

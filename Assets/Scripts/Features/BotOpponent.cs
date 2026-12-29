@@ -60,7 +60,7 @@ public class BotOpponent : MonoBehaviour
             ? bot.DisplayName : null;
     }
 
-    private CapsuleCollider hitbox;
+    private SphereCollider hitCollider;
     private Transform eye;
     private Transform barFill;
     private Material barFillMaterial;
@@ -84,61 +84,115 @@ public class BotOpponent : MonoBehaviour
     private float flashUntil = -1f;
     private bool charging;
 
-    /// <summary>Pool ke liye bot banao (BotSquad ek baar banata hai).</summary>
+    private readonly Transform[] rotors = new Transform[4];
+
+    private static GameObject Part(Transform parent, string name,
+        PrimitiveType type, Vector3 pos, Vector3 scale, Material mat,
+        Vector3 euler = default)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        go.transform.localRotation = Quaternion.Euler(euler);
+        Destroy(go.GetComponent<Collider>());
+        go.GetComponent<MeshRenderer>().material = mat;
+        return go;
+    }
+
+    /// <summary>
+    /// Pool ke liye bot banao (BotSquad ek baar banata hai).
+    /// Asal quadcopter drone model (29 Dec 2026): beech me body,
+    /// chaar baanh (arm), chaar ghumte rotor + motor pod, saamne
+    /// badi aankh (camera lens), neeche glow ring, upar antenna.
+    /// Pehle sirf capsule + gola tha — Tauheed ne bola drone ki
+    /// jagah square/circle dikh rahe hain.
+    /// </summary>
     public static BotOpponent Create(Transform parent, int slot)
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        go.name = "BotDrone" + slot;
+        var go = new GameObject("BotDrone" + slot);
         go.transform.SetParent(parent, false);
-        go.transform.localScale = new Vector3(0.62f, 0.8f, 0.62f); // ~1.6m uncha
 
         var bot = go.AddComponent<BotOpponent>();
-        bot.hitbox = go.GetComponent<CapsuleCollider>();
+        var hit = go.AddComponent<SphereCollider>();
+        hit.radius = 0.62f;              // bada hitbox — nishana aasan
+        hit.center = Vector3.zero;
+        bot.hitbox = null;
+
+        Material dark = FeatureUi.WorldMaterial(new Color(0.08f, 0.10f, 0.15f));
+        Material silver = FeatureUi.WorldMaterial(new Color(0.55f, 0.60f, 0.68f));
         bot.bodyMaterial = FeatureUi.WorldMaterial(Color.magenta);
-        go.GetComponent<MeshRenderer>().material = bot.bodyMaterial;
 
-        // Aankh (charge telegraph yahin chamakta hai)
-        var eyeGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        eyeGo.name = "Eye";
-        eyeGo.transform.SetParent(go.transform, false);
-        eyeGo.transform.localPosition = new Vector3(0f, 0.42f, 0.40f);
-        eyeGo.transform.localScale = Vector3.one * 0.30f;
-        Destroy(eyeGo.GetComponent<Collider>());
+        // Body: chapta gola (drone ka shareer) + upar ki plate
+        Part(go.transform, "Body", PrimitiveType.Sphere,
+            Vector3.zero, new Vector3(0.78f, 0.42f, 0.92f), bot.bodyMaterial);
+        Part(go.transform, "TopPlate", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.20f, 0f), new Vector3(0.52f, 0.05f, 0.52f), dark);
+        Part(go.transform, "Belly", PrimitiveType.Cylinder,
+            new Vector3(0f, -0.22f, 0f), new Vector3(0.44f, 0.06f, 0.44f), dark);
+        // Neeche glow ring (hover light)
+        Part(go.transform, "GlowRing", PrimitiveType.Cylinder,
+            new Vector3(0f, -0.27f, 0f), new Vector3(0.40f, 0.025f, 0.40f),
+            bot.bodyMaterial);
+
+        // Chaar arm + motor pod + ghumta rotor (X shape)
+        float[][] corners = { new[]{-1f,1f}, new[]{1f,1f}, new[]{-1f,-1f}, new[]{1f,-1f} };
+        for (int i = 0; i < 4; i++)
+        {
+            float cx = corners[i][0], cz = corners[i][1];
+            var arm = Part(go.transform, "Arm" + i, PrimitiveType.Cube,
+                new Vector3(cx * 0.42f, 0.10f, cz * 0.42f),
+                new Vector3(0.62f, 0.07f, 0.11f), dark);
+            arm.transform.localRotation = Quaternion.Euler(0f, -cx * cz * 45f, 0f);
+            Part(go.transform, "Motor" + i, PrimitiveType.Cylinder,
+                new Vector3(cx * 0.62f, 0.16f, cz * 0.62f),
+                new Vector3(0.16f, 0.10f, 0.16f), silver);
+            // Rotor: do patli patti (blade) — Update me ghumta hai
+            var rotor = new GameObject("Rotor" + i);
+            rotor.transform.SetParent(go.transform, false);
+            rotor.transform.localPosition = new Vector3(cx * 0.62f, 0.24f, cz * 0.62f);
+            Part(rotor.transform, "BladeA", PrimitiveType.Cube,
+                Vector3.zero, new Vector3(0.72f, 0.012f, 0.07f), silver);
+            Part(rotor.transform, "BladeB", PrimitiveType.Cube,
+                Vector3.zero, new Vector3(0.07f, 0.012f, 0.72f), silver);
+            Part(rotor.transform, "Hub", PrimitiveType.Sphere,
+                Vector3.zero, Vector3.one * 0.09f, bot.bodyMaterial);
+            bot.rotors[i] = rotor.transform;
+            // Pair (landing leg)
+            Part(go.transform, "Leg" + i, PrimitiveType.Cylinder,
+                new Vector3(cx * 0.30f, -0.34f, cz * 0.30f),
+                new Vector3(0.045f, 0.16f, 0.045f), dark);
+        }
+
+        // Aankh: kaala lens gola + chamakti pupil (charge telegraph)
+        Part(go.transform, "EyeSocket", PrimitiveType.Sphere,
+            new Vector3(0f, 0.02f, 0.40f), Vector3.one * 0.34f, dark);
+        var eyeGo = Part(go.transform, "Eye", PrimitiveType.Sphere,
+            new Vector3(0f, 0.02f, 0.52f), Vector3.one * 0.20f,
+            FeatureUi.WorldMaterial(Color.white));
         bot.eye = eyeGo.transform;
-        bot.eyeMaterial = FeatureUi.WorldMaterial(Color.white);
-        eyeGo.GetComponent<MeshRenderer>().material = bot.eyeMaterial;
-
-        // Neeche hover disc — drone hawa me tairta lage
-        var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        disc.name = "HoverDisc";
-        disc.transform.SetParent(go.transform, false);
-        disc.transform.localPosition = new Vector3(0f, -1.08f, 0f);
-        disc.transform.localScale = new Vector3(1.15f, 0.05f, 1.15f);
-        Destroy(disc.GetComponent<Collider>());
-        disc.GetComponent<MeshRenderer>().material = bot.bodyMaterial;
+        bot.eyeMaterial = eyeGo.GetComponent<MeshRenderer>().material;
+        // Antenna
+        Part(go.transform, "Antenna", PrimitiveType.Cylinder,
+            new Vector3(0.18f, 0.38f, -0.25f), new Vector3(0.02f, 0.22f, 0.02f),
+            silver, new Vector3(18f, 0f, -12f));
+        Part(go.transform, "AntennaTip", PrimitiveType.Sphere,
+            new Vector3(0.23f, 0.56f, -0.32f), Vector3.one * 0.055f,
+            bot.bodyMaterial);
 
         // Health bar (sir ke upar): peeche kaala, aage hara->laal
-        var barBg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        barBg.name = "HealthBarBg";
-        barBg.transform.SetParent(go.transform, false);
-        barBg.transform.localPosition = new Vector3(0f, 1.18f, 0f);
-        barBg.transform.localScale = new Vector3(0.98f, 0.11f, 0.03f);
-        Destroy(barBg.GetComponent<Collider>());
-        barBg.GetComponent<MeshRenderer>().material =
-            FeatureUi.WorldMaterial(new Color(0.05f, 0.05f, 0.08f));
-
-        var barFillGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        barFillGo.name = "HealthBarFill";
-        barFillGo.transform.SetParent(go.transform, false);
-        barFillGo.transform.localPosition = new Vector3(0f, 1.18f, 0.03f);
-        barFillGo.transform.localScale = new Vector3(0.94f, 0.08f, 0.03f);
-        Destroy(barFillGo.GetComponent<Collider>());
-        bot.barFillMaterial = FeatureUi.WorldMaterial(new Color(0.2f, 0.95f, 0.35f));
-        barFillGo.GetComponent<MeshRenderer>().material = bot.barFillMaterial;
+        Part(go.transform, "HealthBarBg", PrimitiveType.Cube,
+            new Vector3(0f, 0.72f, 0f), new Vector3(0.98f, 0.11f, 0.03f),
+            FeatureUi.WorldMaterial(new Color(0.05f, 0.05f, 0.08f)));
+        var barFillGo = Part(go.transform, "HealthBarFill", PrimitiveType.Cube,
+            new Vector3(0f, 0.72f, 0.03f), new Vector3(0.94f, 0.08f, 0.03f),
+            FeatureUi.WorldMaterial(new Color(0.2f, 0.95f, 0.35f)));
+        bot.barFillMaterial = barFillGo.GetComponent<MeshRenderer>().material;
         bot.barFill = barFillGo.transform;
 
-        if (bot.hitbox != null)
-            ByCollider[bot.hitbox] = bot;
+        ByCollider[hit] = bot;
+        bot.hitCollider = hit;
         go.SetActive(false);
         return bot;
     }
@@ -173,12 +227,12 @@ public class BotOpponent : MonoBehaviour
         flashUntil = -1f;
         strafeSpeed = Mathf.Max(0.2f, moveSpeed);
         strafePhase = UnityEngine.Random.Range(0f, 6.28f);
-        strafeAmount = UnityEngine.Random.Range(0.8f, 1.4f);
+        strafeAmount = UnityEngine.Random.Range(0.18f, 0.32f);
         anchor = position;
         transform.position = position;
-        transform.localScale = new Vector3(0.62f, 0.8f, 0.62f);
+        transform.localScale = Vector3.one;
         transform.rotation = Quaternion.identity;
-        if (hitbox != null) hitbox.enabled = true;
+        if (hitCollider != null) hitCollider.enabled = true;
         ApplyColours();
         UpdateHealthBar();
         gameObject.SetActive(true);
@@ -211,7 +265,7 @@ public class BotOpponent : MonoBehaviour
         dying = true;
         deathAt = Time.time;
         charging = false;
-        if (hitbox != null) hitbox.enabled = false; // goli paar jaayegi
+        if (hitCollider != null) hitCollider.enabled = false; // goli paar jaayegi
         OnDied?.Invoke(this, killerActorNumber);
     }
 
@@ -221,7 +275,7 @@ public class BotOpponent : MonoBehaviour
         if (charging == on) return;
         charging = on;
         if (eye != null)
-            eye.localScale = Vector3.one * (on ? 0.44f : 0.30f);
+            eye.localScale = Vector3.one * (on ? 0.30f : 0.20f);
         if (eyeMaterial != null)
             eyeMaterial.color = on ? new Color(1f, 0.15f, 0.1f) : eyeColour;
     }
@@ -243,10 +297,15 @@ public class BotOpponent : MonoBehaviour
             p.y -= 1.6f * Time.deltaTime;
             transform.position = p;
             float s = 1f - t * 0.8f;
-            transform.localScale = new Vector3(0.62f, 0.8f, 0.62f) * s;
+            transform.localScale = Vector3.one * s;
             return;
         }
         if (!IsAlive) return;
+
+        // Rotor ghumao (asal drone lage)
+        for (int i = 0; i < rotors.Length; i++)
+            if (rotors[i] != null)
+                rotors[i].Rotate(0f, (i % 2 == 0 ? 1440f : -1440f) * Time.deltaTime, 0f);
 
         // Hit flash khatam ho to asli rang wapas
         if (flashUntil > 0f && Time.time >= flashUntil)
@@ -276,7 +335,7 @@ public class BotOpponent : MonoBehaviour
                 right = Vector3.Cross(Vector3.up, toPlayer.normalized);
         }
         Vector3 pos = anchor + right * (sway * strafeAmount);
-        pos.y = anchor.y + Mathf.Sin(Time.time * 2.1f + strafePhase) * 0.14f;
+        pos.y = anchor.y + Mathf.Sin(Time.time * 2.1f + strafePhase) * 0.07f;
         transform.position = pos;
 
         // Player ki taraf munh rakho (sirf yaw — drone ulta nahi hoga)
@@ -291,7 +350,7 @@ public class BotOpponent : MonoBehaviour
 
     private void ScheduleReposition()
     {
-        repositionAt = Time.time + UnityEngine.Random.Range(3.5f, 6.5f);
+        repositionAt = Time.time + 9999f; // drone ek jagah fixed (Tauheed)
     }
 
     private void PickNewAnchor()
@@ -320,7 +379,7 @@ public class BotOpponent : MonoBehaviour
     {
         if (bodyMaterial != null) bodyMaterial.color = bodyColour;
         if (eyeMaterial != null) eyeMaterial.color = eyeColour;
-        if (eye != null) eye.localScale = Vector3.one * 0.30f;
+        if (eye != null) eye.localScale = Vector3.one * 0.20f;
     }
 
     private void UpdateHealthBar()
@@ -343,9 +402,9 @@ public class BotOpponent : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (hitbox != null &&
-            ByCollider.TryGetValue(hitbox, out BotOpponent current) && current == this)
-            ByCollider.Remove(hitbox);
+        if (hitCollider != null &&
+            ByCollider.TryGetValue(hitCollider, out BotOpponent current) && current == this)
+            ByCollider.Remove(hitCollider);
         if (ByActor.TryGetValue(ActorNumber, out BotOpponent byActor) && byActor == this)
             ByActor.Remove(ActorNumber);
     }

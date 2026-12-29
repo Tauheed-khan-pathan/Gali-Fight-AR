@@ -305,7 +305,7 @@ public class AaaUi : MonoBehaviour
             var reloadLabel = reload.GetComponentInChildren<TMP_Text>();
             if (reloadLabel != null)
                 FeatureUi.Place(reloadLabel.gameObject, new Vector2(0.60f, 0.5f),
-                    new Vector2(200f, 80f));
+                    new Vector2(235f, 80f));
         }
         // Coins/Profile ke peeche chip nahi — header bar pehle se hai,
         // bade chips nav buttons par chadh rahe the (overlap)
@@ -318,7 +318,7 @@ public class AaaUi : MonoBehaviour
             var rt = (RectTransform)ring.transform;
             var art = (RectTransform)aim;
             rt.anchorMin = rt.anchorMax = art.anchorMin;
-            rt.sizeDelta = new Vector2(250f, 250f);
+            rt.sizeDelta = new Vector2(210f, 210f);
             var img = ring.GetComponent<Image>();
             img.sprite = FeatureUi.CircleSprite;
             img.color = new Color(0.05f, 0.08f, 0.14f, 0.55f);

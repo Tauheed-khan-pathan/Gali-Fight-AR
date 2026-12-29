@@ -164,7 +164,7 @@ public static class SceneBuilder
     {
         var gun = new GameObject("Gun");
         gun.transform.SetParent(cameraTransform, false);
-        gun.transform.localPosition = new Vector3(0.16f, -0.16f, 0.42f);
+        gun.transform.localPosition = new Vector3(0.17f, -0.175f, 0.46f);
         gun.transform.localRotation = Quaternion.Euler(0f, 4f, 0f);
 
         // AAA gun: gunmetal body, red accent, cyan energy core (apni design)
@@ -174,42 +174,73 @@ public static class SceneBuilder
             new Color(0.62f, 0.68f, 0.76f), metallic: 0.95f, smoothness: 0.8f);
         Material red = CreateMaterial("Assets/Materials/GunRed.mat",
             FightRed, metallic: 0.4f, smoothness: 0.6f);
-        AddShape(gun, "Body", PrimitiveType.Cube,
-            new Vector3(0f, 0f, 0f), new Vector3(0.055f, 0.10f, 0.36f), dark);
-        AddShape(gun, "TopRail", PrimitiveType.Cube,
-            new Vector3(0f, 0.062f, 0.03f), new Vector3(0.03f, 0.025f, 0.30f), silver);
-        AddShape(gun, "EnergyCore", PrimitiveType.Cube,
-            new Vector3(0.031f, 0f, 0.02f), new Vector3(0.008f, 0.045f, 0.20f), gunMat);
-        AddShape(gun, "EnergyCoreL", PrimitiveType.Cube,
-            new Vector3(-0.031f, 0f, 0.02f), new Vector3(0.008f, 0.045f, 0.20f), gunMat);
+        // Asal rifle jaisa model (29 Dec 2026): receiver, handguard
+        // rail, barrel + muzzle brake, sight lens, grip, magazine,
+        // stock, energy cell — pehle sirf dabbe the.
+        AddShape(gun, "Receiver", PrimitiveType.Cube,
+            new Vector3(0f, 0f, -0.02f), new Vector3(0.062f, 0.11f, 0.34f), dark);
+        AddShape(gun, "ReceiverSide", PrimitiveType.Cube,
+            new Vector3(0.034f, -0.01f, -0.02f), new Vector3(0.008f, 0.07f, 0.26f), silver);
+        AddShape(gun, "ReceiverSideL", PrimitiveType.Cube,
+            new Vector3(-0.034f, -0.01f, -0.02f), new Vector3(0.008f, 0.07f, 0.26f), silver);
+        AddShape(gun, "Handguard", PrimitiveType.Cube,
+            new Vector3(0f, 0.005f, 0.24f), new Vector3(0.056f, 0.085f, 0.20f), dark);
+        for (int i = 0; i < 4; i++)
+            AddShape(gun, "RailSlot" + i, PrimitiveType.Cube,
+                new Vector3(0f, 0.052f, 0.17f + i * 0.045f),
+                new Vector3(0.04f, 0.012f, 0.024f), silver);
+        AddShape(gun, "EnergyCell", PrimitiveType.Cube,
+            new Vector3(0.031f, -0.005f, 0.24f), new Vector3(0.008f, 0.04f, 0.16f), gunMat);
+        AddShape(gun, "EnergyCellL", PrimitiveType.Cube,
+            new Vector3(-0.031f, -0.005f, 0.24f), new Vector3(0.008f, 0.04f, 0.16f), gunMat);
         AddShape(gun, "AccentStripe", PrimitiveType.Cube,
-            new Vector3(0f, -0.038f, 0.05f), new Vector3(0.058f, 0.018f, 0.26f), red);
+            new Vector3(0f, -0.048f, 0.06f), new Vector3(0.064f, 0.016f, 0.34f), red);
         var barrel = AddShape(gun, "Barrel", PrimitiveType.Cylinder,
-            new Vector3(0f, 0.02f, 0.26f), new Vector3(0.034f, 0.15f, 0.034f), silver);
+            new Vector3(0f, 0.025f, 0.42f), new Vector3(0.030f, 0.11f, 0.030f), silver);
         barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        var muzzle = AddShape(gun, "Muzzle", PrimitiveType.Cylinder,
-            new Vector3(0f, 0.02f, 0.38f), new Vector3(0.05f, 0.045f, 0.05f), dark);
+        var muzzle = AddShape(gun, "MuzzleBrake", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.025f, 0.52f), new Vector3(0.046f, 0.05f, 0.046f), dark);
         muzzle.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        AddShape(gun, "MuzzleRing", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.025f, 0.545f), new Vector3(0.05f, 0.012f, 0.05f), red)
+            .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         var grip = AddShape(gun, "Grip", PrimitiveType.Cube,
-            new Vector3(0f, -0.10f, -0.09f), new Vector3(0.048f, 0.14f, 0.065f), dark);
-        grip.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
-        AddShape(gun, "GripAccent", PrimitiveType.Cube,
-            new Vector3(0f, -0.145f, -0.115f), new Vector3(0.052f, 0.03f, 0.07f), red);
-        AddShape(gun, "Magazine", PrimitiveType.Cube,
-            new Vector3(0f, -0.09f, 0.06f), new Vector3(0.04f, 0.11f, 0.055f), silver);
-        AddShape(gun, "Sight", PrimitiveType.Cube,
-            new Vector3(0f, 0.095f, 0.02f), new Vector3(0.022f, 0.045f, 0.09f), dark);
-        AddShape(gun, "SightDot", PrimitiveType.Sphere,
-            new Vector3(0f, 0.105f, 0.07f), new Vector3(0.016f, 0.016f, 0.016f), gunMat);
-        AddShape(gun, "Stock", PrimitiveType.Cube,
-            new Vector3(0f, -0.01f, -0.22f), new Vector3(0.045f, 0.08f, 0.10f), dark);
+            new Vector3(0f, -0.115f, -0.11f), new Vector3(0.05f, 0.15f, 0.068f), dark);
+        grip.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+        AddShape(gun, "GripBase", PrimitiveType.Cube,
+            new Vector3(0f, -0.185f, -0.135f), new Vector3(0.056f, 0.028f, 0.08f), red);
+        var mag = AddShape(gun, "Magazine", PrimitiveType.Cube,
+            new Vector3(0f, -0.105f, 0.07f), new Vector3(0.042f, 0.13f, 0.06f), silver);
+        mag.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
+        AddShape(gun, "MagBase", PrimitiveType.Cube,
+            new Vector3(0f, -0.175f, 0.085f), new Vector3(0.048f, 0.024f, 0.07f), dark);
+        AddShape(gun, "TriggerGuard", PrimitiveType.Cube,
+            new Vector3(0f, -0.075f, -0.035f), new Vector3(0.02f, 0.045f, 0.09f), dark);
+        // Sight: mount + tube + lens
+        AddShape(gun, "SightMount", PrimitiveType.Cube,
+            new Vector3(0f, 0.075f, 0.0f), new Vector3(0.03f, 0.04f, 0.10f), dark);
+        var sightTube = AddShape(gun, "SightTube", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.115f, 0.0f), new Vector3(0.042f, 0.055f, 0.042f), dark);
+        sightTube.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var lens = AddShape(gun, "SightLens", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.115f, 0.052f), new Vector3(0.034f, 0.006f, 0.034f), gunMat);
+        lens.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        AddShape(gun, "FrontPost", PrimitiveType.Cube,
+            new Vector3(0f, 0.075f, 0.33f), new Vector3(0.012f, 0.05f, 0.012f), silver);
+        // Stock
+        var stock = AddShape(gun, "Stock", PrimitiveType.Cube,
+            new Vector3(0f, -0.015f, -0.27f), new Vector3(0.048f, 0.085f, 0.16f), dark);
+        stock.transform.localRotation = Quaternion.Euler(-6f, 0f, 0f);
+        AddShape(gun, "ButtPad", PrimitiveType.Cube,
+            new Vector3(0f, -0.025f, -0.355f), new Vector3(0.052f, 0.11f, 0.02f), red);
+        gun.AddComponent<GunView>();
 
         // Muzzle flash — goli chalne par UIManager ise ek pal dikhata hai
         var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         flash.name = "MuzzleFlash";
         flash.transform.SetParent(gun.transform, false);
-        flash.transform.localPosition = new Vector3(0f, 0.02f, 0.4f);
-        flash.transform.localScale = Vector3.one * 0.09f;
+        flash.transform.localPosition = new Vector3(0f, 0.025f, 0.56f);
+        flash.transform.localScale = Vector3.one * 0.13f;
         flash.GetComponent<MeshRenderer>().sharedMaterial = gunMat;
         UnityEngine.Object.DestroyImmediate(flash.GetComponent<Collider>());
         flash.SetActive(false);
@@ -362,11 +393,11 @@ public static class SceneBuilder
         ui.FireButton = CreateButton(ui.HudPanel.transform, "FireButton", "TAG",
             new Vector2(0.905f, 0.235f), FightRed, new Vector2(270f, 270f));
         // AIM circle baayein (landscape HUD) — sirf nishan, raycast band
-        var aimText = CreateText(ui.HudPanel.transform, "AimLabel", "AIM", 44,
-            new Vector2(0.095f, 0.27f), new Vector2(250f, 250f), FontStyles.Bold);
+        var aimText = CreateText(ui.HudPanel.transform, "AimLabel", "AIM", 40,
+            new Vector2(0.095f, 0.30f), new Vector2(210f, 210f), FontStyles.Bold);
         aimText.raycastTarget = false;
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
-            new Vector2(0.905f, 0.545f), ButtonDark, new Vector2(270f, 110f));
+            new Vector2(0.898f, 0.545f), ButtonDark, new Vector2(310f, 110f));
 
         ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
     }

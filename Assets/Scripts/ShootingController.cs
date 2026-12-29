@@ -160,6 +160,7 @@ public class ShootingController : MonoBehaviourPun
 
         PlaySound(shootClip);
         UIManager.Instance?.PlayShootFeedback();           // muzzle flash / recoil
+        GunView.Kick();                                    // gun peeche jhatka khaye
 
         // AR camera Awake me na mila ho to yahan dobara dhoondho;
         // phir bhi na mile to goli mat chalao (crash se behtar hai)
@@ -169,8 +170,18 @@ public class ShootingController : MonoBehaviourPun
 
         // Screen ke center (crosshair) se ray bhejo
         Ray ray = arCamera.ViewportPointToRay(ScreenCenter);
-        if (Physics.Raycast(ray, out RaycastHit hit, maxRange, hitLayers,
-                QueryTriggerInteraction.Collide))
+        // Laser tracer: gun ke munh se nishane tak — goli chali hai
+        // ye saaf dikhe (pehle kuch dikhta hi nahi tha)
+        Transform gunT = arCamera.transform.Find("Gun");
+        Vector3 muzzle = gunT != null
+            ? gunT.TransformPoint(new Vector3(0f, 0.03f, 0.55f))
+            : arCamera.transform.position + arCamera.transform.forward * 0.4f;
+        bool rayHit = Physics.Raycast(ray, out RaycastHit hit, maxRange,
+            hitLayers, QueryTriggerInteraction.Collide);
+        LaserTracer.Show(muzzle,
+            rayHit ? hit.point : ray.GetPoint(maxRange),
+            new Color(0f, 0.85f, 1f));
+        if (rayHit)
         {
             // Hit effect pool se (Instantiate nahi)
             if (hitEffectPool != null)

@@ -182,7 +182,7 @@ public class BotSquad : MonoBehaviour
 
         // Camera ke saamne chaap (arc) me faila kar rakho
         float spread = total > 1 ? (slot / (float)(total - 1) - 0.5f) * 5.2f : 0f;
-        float distance = 4.6f + (slot % 3) * 0.9f;
+        float distance = 3.9f + (slot % 3) * 0.8f;
         Vector3 pos = arenaOrigin + forward * distance + right * spread;
         pos.y = arenaOrigin.y + UnityEngine.Random.Range(-0.15f, 0.3f);
         return pos;
