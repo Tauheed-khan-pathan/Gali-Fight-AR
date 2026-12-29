@@ -238,7 +238,16 @@ public static class FeatureUi
     private static TMP_FontAsset gamingFont;
     private static bool gamingFontTried;
 
-    /// <summary>Gaming font (Audiowide) — title/logo ke liye.</summary>
+    /// <summary>
+    /// Gaming font (Audiowide) — title/logo ke liye.
+    /// 30 Dec 2026 home bigaad ki wajah: cloud build me bana TMP font
+    /// asset adhoora tha (atlas/material sub-asset save nahi hue), use
+    /// text par lagate hi exception aaya aur poora homepage layout
+    /// beech me ruk gaya — purana layout reh gaya. Isliye: asset
+    /// adhoora ho to use bilkul mat lagao; pehle Resources wali asal
+    /// .ttf se runtime par dynamic font asset banao, wo bhi na bane
+    /// to purana font hi chalega. Font kabhi layout nahi rokega.
+    /// </summary>
     public static TMP_FontAsset GamingFont
     {
         get
@@ -246,24 +255,64 @@ public static class FeatureUi
             if (!gamingFontTried)
             {
                 gamingFontTried = true;
-                gamingFont = Resources.Load<TMP_FontAsset>("GamingFont");
+                try
+                {
+                    var ttf = Resources.Load<Font>("GamingFont");
+                    if (ttf != null)
+                    {
+                        gamingFont = TMP_FontAsset.CreateFontAsset(ttf);
+                        if (gamingFont != null)
+                            gamingFont.atlasPopulationMode =
+                                AtlasPopulationMode.Dynamic;
+                    }
+                    if (!IsFontUsable(gamingFont))
+                    {
+                        var asset = Resources.Load<TMP_FontAsset>("GamingFont");
+                        gamingFont = IsFontUsable(asset) ? asset : null;
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("[FeatureUi] Gaming font load fail: " +
+                                     e.Message);
+                    gamingFont = null;
+                }
             }
             return gamingFont;
         }
     }
 
-    /// <summary>Text par gaming font + metallic italic style lagao.</summary>
+    private static bool IsFontUsable(TMP_FontAsset font)
+    {
+        return font != null && font.material != null &&
+               font.atlasTextures != null && font.atlasTextures.Length > 0 &&
+               font.atlasTextures[0] != null;
+    }
+
+    /// <summary>Text par gaming font + metallic italic style lagao.
+    /// Kabhi exception nahi phenkega — style fail ho to text jaisa
+    /// hai waisa rahega, layout aage badhega.</summary>
     public static void ApplyGamingStyle(TMP_Text text)
     {
         if (text == null) return;
-        if (GamingFont != null) text.font = GamingFont;
-        text.fontStyle = FontStyles.Bold | FontStyles.Italic;
-        text.enableVertexGradient = true;
-        text.colorGradient = new VertexGradient(
-            Color.white, Color.white,
-            new Color(0.55f, 0.65f, 0.80f), new Color(0.55f, 0.65f, 0.80f));
-        text.outlineWidth = 0.18f;
-        text.outlineColor = new Color32(4, 10, 24, 255);
+        try
+        {
+            if (GamingFont != null) text.font = GamingFont;
+            text.fontStyle = FontStyles.Bold | FontStyles.Italic;
+            text.enableVertexGradient = true;
+            text.colorGradient = new VertexGradient(
+                Color.white, Color.white,
+                new Color(0.55f, 0.65f, 0.80f), new Color(0.55f, 0.65f, 0.80f));
+            if (text.fontMaterial != null)
+            {
+                text.outlineWidth = 0.18f;
+                text.outlineColor = new Color32(4, 10, 24, 255);
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[FeatureUi] Gaming style fail: " + e.Message);
+        }
     }
 
     public static Sprite LoadBackgroundSprite(string resourceName)

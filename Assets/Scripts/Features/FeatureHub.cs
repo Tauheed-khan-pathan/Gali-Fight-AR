@@ -150,7 +150,13 @@ public partial class FeatureHub : MonoBehaviour
         }
 
         BuildMenuExtras();
-        BuildCombatNeonHomepage();
+        // Homepage fail ho to bhi HUD/panels banein (30 Dec 2026:
+        // font exception ne homepage ke baad ka sab rok diya tha)
+        try { BuildCombatNeonHomepage(); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[FeatureHub] Homepage build fail: " + e.Message);
+        }
         // Version label — screen ke upar-baayein kone me hamesha dikhe,
         // taaki Tauheed ko pakka pata chale phone par naya build chala
         // hai ya purana (29 Dec 2026: purana APK install hone ka shak).

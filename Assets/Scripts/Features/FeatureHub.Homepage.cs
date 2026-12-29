@@ -50,11 +50,23 @@ public partial class FeatureHub
             BuildNeonArena(menu);
             BuildNeonCharacter(menu);
         }
-        RestyleNeonMenuControls(menu);
-        BuildNeonHeaderDecor();
-        BuildNeonBottomCards();
-        BuildNeonFooter();
+        // Har step alag safe: ek step fail ho to baaki layout phir
+        // bhi bane (30 Dec 2026: font exception ne poora homepage
+        // rok diya tha, purana layout reh gaya tha)
+        SafeStep(() => RestyleNeonMenuControls(menu));
+        SafeStep(BuildNeonHeaderDecor);
+        SafeStep(BuildNeonBottomCards);
+        SafeStep(BuildNeonFooter);
         neonAnimT = 0f;
+    }
+
+    private static void SafeStep(System.Action step)
+    {
+        try { step(); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[FeatureHub] Homepage step fail: " + e.Message);
+        }
     }
 
     // ------------------------------------------------------------------
@@ -327,21 +339,25 @@ public partial class FeatureHub
     // ------------------------------------------------------------------
     private void RestyleNeonMenuControls(Transform menu)
     {
-        // Logo beech me, metallic safed + laal AR
+        // Logo baayein, EK line me, metallic safed + laal AR.
+        // Pehle jagah pakki karo, style baad me — style fail ho
+        // to bhi layout sahi rahe (30 Dec 2026 bigaad).
         Transform titleT = menu.Find("Title");
         if (titleT != null)
         {
+            FeatureUi.Place(titleT.gameObject, new Vector2(0.215f, 0.705f),
+                new Vector2(780f, 150f));
             var title = titleT.GetComponent<TMP_Text>();
-            title.text = "GALI\nFIGHT <color=#FF1A26>AR</color>";
-            FeatureUi.ApplyGamingStyle(title);
-            title.fontSize = 118f;
+            title.text = "GALI FIGHT <color=#FF1A26>AR</color>";
+            title.fontSize = 96f;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 56f;
+            title.fontSizeMax = 96f;
             title.color = NeonSilver;
             title.alignment = TextAlignmentOptions.Center;
-            title.lineSpacing = -12f;
             title.textWrappingMode = TextWrappingModes.NoWrap;
-            // Baayein dark hisse me logo, character beech me saaf dikhe
-            FeatureUi.Place(titleT.gameObject, new Vector2(0.205f, 0.685f),
-                new Vector2(700f, 260f));
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            FeatureUi.ApplyGamingStyle(title);
             var shadow = titleT.gameObject.GetComponent<Shadow>();
             if (shadow == null) shadow = titleT.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0.6f, 0.9f, 0.45f);
@@ -350,91 +366,54 @@ public partial class FeatureHub
         Transform tagT = menu.Find("Tagline");
         if (tagT != null)
         {
+            FeatureUi.Place(tagT.gameObject, new Vector2(0.215f, 0.60f),
+                new Vector2(740f, 52f));
             var tag = tagT.GetComponent<TMP_Text>();
-            tag.text = "REAL ROOM. REAL FRIENDS.";
-            tag.fontSize = 27f;
+            tag.text = "REAL ROOM. REAL FRIENDS. LASER TAG.";
+            tag.fontSize = 30f;
+            tag.enableAutoSizing = true;
+            tag.fontSizeMin = 20f;
+            tag.fontSizeMax = 30f;
             tag.color = Color.white;
+            tag.alignment = TextAlignmentOptions.Center;
             tag.textWrappingMode = TextWrappingModes.NoWrap;
-            FeatureUi.Place(tagT.gameObject, new Vector2(0.205f, 0.535f),
-                new Vector2(640f, 48f));
         }
-        // Logo ke upar/neeche neon lakeerein
-        Decor(menu, "LogoLineTop", new Vector2(0.205f, 0.825f),
-            new Vector2(520f, 5f), NeonRedGlow);
-        Decor(menu, "LogoLineBottom", new Vector2(0.205f, 0.50f),
-            new Vector2(480f, 4f), NeonRedGlow);
+        // Logo ke upar/neeche neon lakeerein (title/tagline se door)
+        Decor(menu, "LogoLineTop", new Vector2(0.215f, 0.795f),
+            new Vector2(560f, 5f), NeonRedGlow);
+        Decor(menu, "LogoLineBottom", new Vector2(0.215f, 0.555f),
+            new Vector2(520f, 4f), NeonRedGlow);
 
-        // Naam input logo ke neeche beech me
-        Transform nameT = menu.Find("NameInput");
-        if (nameT != null)
+        // Naam/code input home par NAHI — CREATE/JOIN ke alag pages
+        // par hain (Tauheed 29 Dec). Home par sirf bade panels.
+        string[] hideOnHome = { "NameInput", "CodeInput", "OrText",
+            "RoomCodeText", "PlayerCountText", "StartMatchButton" };
+        foreach (string hideName in hideOnHome)
         {
-            FeatureUi.Place(nameT.gameObject, new Vector2(0.205f, 0.44f),
-                new Vector2(520f, 80f));
-            StyleInput(nameT, NeonCyanGlow, 520f);
+            Transform hideT = menu.Find(hideName);
+            if (hideT != null) hideT.gameObject.SetActive(false);
         }
 
-        // CREATE ROOM — cyan panel JOIN ke neeche (reference)
-        Transform createT = menu.Find("CreateRoomButton");
-        if (createT != null)
-        {
-            FeatureUi.Place(createT.gameObject, new Vector2(0.815f, 0.455f),
-                new Vector2(620f, 140f));
-            StyleNeonPanel(createT, new Color(0.01f, 0.08f, 0.14f, 0.84f),
-                NeonCyanGlow, "CREATE ROOM", "Start a new room");
-            neonCreatePanel = (RectTransform)createT;
-        }
-
-        // JOIN ROOM — laal panel uske neeche; code input panel ke andar
-        // upar ki taraf chhota box (asal input wahi hai)
+        // JOIN ROOM — laal bada panel upar (reference)
         Transform joinT = menu.Find("JoinRoomButton");
         if (joinT != null)
         {
             FeatureUi.Place(joinT.gameObject, new Vector2(0.815f, 0.685f),
-                new Vector2(620f, 140f));
-            StyleNeonPanel(joinT, new Color(0.16f, 0.01f, 0.03f, 0.84f),
+                new Vector2(620f, 150f));
+            StyleNeonPanel(joinT, new Color(0.16f, 0.01f, 0.03f, 0.88f),
                 NeonRedGlow, "JOIN ROOM", "Enter room code");
             neonJoinPanel = (RectTransform)joinT;
         }
-        Transform codeT = menu.Find("CodeInput");
-        if (codeT != null)
+        // CREATE ROOM — cyan bada panel JOIN ke neeche, saaf gap
+        Transform createT = menu.Find("CreateRoomButton");
+        if (createT != null)
         {
-            FeatureUi.Place(codeT.gameObject, new Vector2(0.815f, 0.572f),
-                new Vector2(520f, 76f));
-            StyleInput(codeT, NeonRedGlow, 520f);
-            var codeInput = codeT.GetComponent<TMP_InputField>();
-            if (codeInput != null)
-            {
-                // Code hamesha bade aksharon me (paste bhi)
-                codeInput.onValueChanged.AddListener(v =>
-                {
-                    string upper = v.ToUpperInvariant();
-                    if (upper != v) codeInput.text = upper;
-                });
-            }
+            FeatureUi.Place(createT.gameObject, new Vector2(0.815f, 0.50f),
+                new Vector2(620f, 150f));
+            StyleNeonPanel(createT, new Color(0.01f, 0.08f, 0.14f, 0.88f),
+                NeonCyanGlow, "CREATE ROOM", "Start a new room");
+            neonCreatePanel = (RectTransform)createT;
         }
-        Transform orT = menu.Find("OrText");
-        if (orT != null) orT.gameObject.SetActive(false);
-
-        // START MATCH (host) — join ke neeche cyan
-        Transform startT = menu.Find("StartMatchButton");
-        if (startT != null)
-        {
-            FeatureUi.Place(startT.gameObject, new Vector2(0.815f, 0.33f),
-                new Vector2(620f, 92f));
-            var img = startT.GetComponent<Image>();
-            if (img != null) img.color = new Color(0.02f, 0.35f, 0.28f, 1f);
-            AddOutline(startT.gameObject, NeonCyanGlow);
-        }
-
-        // Room code + player count beech me naam ke neeche
-        Transform roomCodeT = menu.Find("RoomCodeText");
-        if (roomCodeT != null)
-            FeatureUi.Place(roomCodeT.gameObject, new Vector2(0.205f, 0.27f),
-                new Vector2(620f, 60f));
-        Transform countT = menu.Find("PlayerCountText");
-        if (countT != null)
-            FeatureUi.Place(countT.gameObject, new Vector2(0.205f, 0.222f),
-                new Vector2(620f, 48f));
 
         // Status footer me chala gaya (BuildNeonFooter use uthata hai)
         Transform statusT = menu.Find("MenuStatusText");
@@ -551,10 +530,11 @@ public partial class FeatureHub
             var navLabel = navT.GetComponentInChildren<TMP_Text>();
             if (navLabel != null) navLabel.fontSize = 14f;
         }
-        // Daily badge naam input ke neeche, cards se door
+        // Daily badge baayein column me tagline ke neeche — CREATE
+        // panel (daayein) aur bottom cards dono se door, overlap nahi
         Transform dailyT = root.Find("DailyRewardBadge");
         if (dailyT != null)
-            FeatureUi.Place(dailyT.gameObject, new Vector2(0.205f, 0.345f),
+            FeatureUi.Place(dailyT.gameObject, new Vector2(0.215f, 0.465f),
                 new Vector2(340f, 68f));
         FeatureUi.Icon(root, "coin", new Vector2(0.833f, 0.948f), 44f, NeonAmber);
         Decor(root, "HeaderEdgeRed", new Vector2(0.5f, 0.888f),

@@ -212,7 +212,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.25." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.26." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
@@ -263,10 +263,13 @@ public static class CloudBuild
         try
         {
             const string b64Path = "Assets/Resources/gaming-font.txt";
-            const string fontPath = "Assets/Fonts/GamingFont.ttf";
+            // .ttf Resources me rakho taaki runtime par asal Font
+            // load karke dynamic TMP asset ban sake (30 Dec 2026:
+            // sirf .asset save karne se atlas/material sub-asset
+            // gayab the, phone par font lagate hi homepage ruk gaya)
+            const string fontPath = "Assets/Resources/GamingFont.ttf";
             const string assetPath = "Assets/Resources/GamingFont.asset";
             if (!File.Exists(b64Path)) return;
-            Directory.CreateDirectory("Assets/Fonts");
             File.WriteAllBytes(fontPath,
                 Convert.FromBase64String(File.ReadAllText(b64Path).Trim()));
             AssetDatabase.Refresh();
@@ -282,6 +285,14 @@ public static class CloudBuild
             if (asset == null) return;
             asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
             AssetDatabase.CreateAsset(asset, assetPath);
+            // Atlas texture + material ko sub-asset bana kar save
+            // karo, warna build me font adhoora jayega
+            if (asset.atlasTextures != null)
+                foreach (var tex in asset.atlasTextures)
+                    if (tex != null) AssetDatabase.AddObjectToAsset(tex, asset);
+            if (asset.material != null)
+                AssetDatabase.AddObjectToAsset(asset.material, asset);
+            EditorUtility.SetDirty(asset);
             AssetDatabase.SaveAssets();
             Debug.Log("[CloudBuild] Gaming font asset tayyar");
         }
