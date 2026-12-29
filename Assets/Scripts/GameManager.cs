@@ -125,6 +125,7 @@ public class GameManager : MonoBehaviourPunCallbacks
     /// </summary>
     public void StartMatch()
     {
+        if (MatchRunning) return; // double-tap START se score reset na ho
         if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient) return;
         AssignTeams();
         photonView.RPC(nameof(RpcStartMatch), RpcTarget.All, matchDuration, (int)mode);
@@ -190,8 +191,16 @@ public class GameManager : MonoBehaviourPunCallbacks
     }
 
     /// <summary>PlayerHealth batata hai: victim mara, killer ne maara.</summary>
+    /// <summary>Match beech me chhoda: timer/result menu par na khule.</summary>
+    public void AbortMatch()
+    {
+        MatchRunning = false;
+        WinnerOverride = null;
+    }
+
     public void RegisterKill(int victimActorNumber, int killerActorNumber)
     {
+        if (!MatchRunning || PhotonNetwork.LocalPlayer == null) return;
         // Score sirf killer ke apne phone par badhega (uska property hai)
         if (killerActorNumber == PhotonNetwork.LocalPlayer.ActorNumber &&
             killerActorNumber != victimActorNumber)

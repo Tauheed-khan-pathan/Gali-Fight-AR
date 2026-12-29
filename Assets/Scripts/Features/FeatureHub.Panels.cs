@@ -382,7 +382,7 @@ public partial class FeatureHub
         float progress = ProgressionStore.RankProgress;
         float fillWidth = Mathf.Max(8f, 800f * progress);
         FeatureUi.Box(c, "XpBarFill",
-            new Vector2(0.5f - (800f - fillWidth) / 2f / 1080f, 0.81f),
+            new Vector2(0.5f - (800f - fillWidth) / 2f / 1920f, 0.81f),
             new Vector2(fillWidth, 42f), FeatureUi.NeonCyan);
         PanelText(c, ProgressionStore.XpToNextRank > 0
                 ? "XP " + ProgressionStore.Xp + "  •  " +
@@ -525,7 +525,8 @@ public partial class FeatureHub
             0.545f, 38f, new Color(0.85f, 0.85f, 0.9f));
         for (int d = 0; d < EconomyStore.DailyRewards.Length; d++)
         {
-            bool today = d == EconomyStore.Streak % EconomyStore.DailyRewards.Length;
+            bool today = EconomyStore.DailyRewards[d] == EconomyStore.NextDailyReward &&
+                d == System.Array.IndexOf(EconomyStore.DailyRewards, EconomyStore.NextDailyReward);
             FeatureUi.Box(c, "StreakCard" + d,
                 new Vector2(0.20f + d * 0.10f, 0.455f), new Vector2(165f, 105f),
                 today ? FeatureUi.Gold : FeatureUi.ButtonDark);

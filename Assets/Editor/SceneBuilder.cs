@@ -235,8 +235,21 @@ public static class SceneBuilder
         var lightGo = new GameObject("Directional Light");
         var light = lightGo.AddComponent<Light>();
         light.type = LightType.Directional;
-        light.intensity = 1.1f;
+        light.intensity = 1.35f;
+        light.color = new Color(1f, 0.96f, 0.90f);
+        light.shadows = LightShadows.None; // AR me zameen nahi, shadow kharcha bekaar
         lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        // Ambient/rim: gun ke kaale hisse camera background me ghul na
+        // jayein — halki neeli ambient + doosri taraf se cyan rim light
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.22f, 0.28f, 0.40f);
+        var rimGo = new GameObject("Rim Light");
+        var rim = rimGo.AddComponent<Light>();
+        rim.type = LightType.Directional;
+        rim.intensity = 0.55f;
+        rim.color = new Color(0.35f, 0.75f, 1f);
+        rim.shadows = LightShadows.None;
+        rimGo.transform.rotation = Quaternion.Euler(-20f, 140f, 0f);
     }
 
     // ------------------------------------------------------------------

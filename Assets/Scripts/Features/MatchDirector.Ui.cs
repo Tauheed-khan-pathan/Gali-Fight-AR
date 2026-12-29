@@ -204,7 +204,7 @@ public partial class MatchDirector
         int best = 0;
         for (int i = 0; i < BotSquad.MaxBots; i++)
             if (BotOpponent.TryGetByActor(BotSquad.ActorBase + i, out BotOpponent bot) &&
-                bot.Kills * 100 > best)
+                bot.gameObject.activeSelf && bot.Kills * 100 > best)
                 best = bot.Kills * 100;
         return best;
     }

@@ -23,3 +23,5 @@
 - [x] v1.10 build green verified (run 52467864857, artifact 26.9MB)
 - [x] v1.11 tactical pass: electric blue/orange tokens, cinematic splash layers, home XP bar, weapon stat bars, VICTORY/DEFEAT banner, settings categories
 - [ ] v1.11 build green + phone verify; preview artifact parent update kare (home first, daily badge, tactical theme)
+- [x] v1.12 graphics/function pass (29 Dec 2026): gun skin sirf energy/accent par (gunmetal bacha), ambient+rim light, quality AA/FPS, slider handle, panel depth layers; khud check + AI reviewer review
+- [ ] v1.12 build green + phone verify (screenshot)

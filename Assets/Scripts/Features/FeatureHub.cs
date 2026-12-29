@@ -154,7 +154,7 @@ public partial class FeatureHub : MonoBehaviour
         // taaki Tauheed ko pakka pata chale phone par naya build chala
         // hai ya purana (29 Dec 2026: purana APK install hone ka shak).
         var versionLabel = FeatureUi.Text(canvasRoot, "VersionLabel",
-            "v" + Application.version, 26f, new Vector2(0.04f, 0.035f),
+            "v" + Application.version, 26f, new Vector2(0.075f, 0.035f),
             new Vector2(240f, 40f), FontStyles.Bold, FeatureUi.MutedText,
             TextAlignmentOptions.Left);
         versionLabel.transform.SetAsLastSibling();
@@ -286,8 +286,8 @@ public partial class FeatureHub : MonoBehaviour
         // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
         // player ko pata chale ye kya hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
-            "SETTINGS", new Vector2(0.93f, 0.945f), FeatureUi.ButtonDark,
-            new Vector2(240f, 92f), 36f);
+            "SETTINGS", new Vector2(0.935f, 0.945f), FeatureUi.ButtonDark,
+            new Vector2(200f, 92f), 32f);
         settingsBtn.onClick.AddListener(OpenSettings);
 
         // Upar top navigation (LANDSCAPE lobby — 28 Dec 2026 screenshots)
@@ -655,6 +655,8 @@ public partial class FeatureHub : MonoBehaviour
         matchKills = 0;
         matchDeaths = 0;
         resultRecorded = false;
+        respawnAtTime = -1f;
+        if (eliminatedRoot != null) eliminatedRoot.SetActive(false);
         if (kdText != null) kdText.text = "K 0  D 0";
         ClosePanel();
         StopPractice();
@@ -693,6 +695,7 @@ public partial class FeatureHub : MonoBehaviour
     private void OnRoomCodeReady(string code)
     {
         if (shareRow != null) shareRow.SetActive(true);
+        RefreshDailyBadge();
         if (shareStatusText != null) shareStatusText.text = "";
     }
 
@@ -704,6 +707,7 @@ public partial class FeatureHub : MonoBehaviour
     private void OnLeftRoom()
     {
         if (shareRow != null) shareRow.SetActive(false);
+        RefreshDailyBadge();
     }
 
     // ------------------------------------------------------------------
@@ -775,11 +779,34 @@ public partial class FeatureHub : MonoBehaviour
         if (gunGo == null) return;
         Color colour = SkinCatalog.SelectedColour(WeaponCatalog.Selected.Colour);
         var renderers = gunGo.GetComponentsInChildren<Renderer>(true);
+        // Sirf energy/accent hisse skin rang lete hain — poori gun ek rang
+        // karne se gunmetal/silver design mit jata tha aur gun local
+        // plastic jaisi lagti thi (29 Dec 2026 graphics check).
+        var dark = new Color(0.07f, 0.09f, 0.13f);
+        var silver = new Color(0.62f, 0.68f, 0.76f);
         for (int i = 0; i < renderers.Length; i++)
         {
-            // Muzzle flash ka rang na badlo — wo chamak hai, skin nahi
-            if (renderers[i].gameObject.name == "MuzzleFlash") continue;
-            renderers[i].material.color = colour;
+            string part = renderers[i].gameObject.name;
+            if (part == "MuzzleFlash") continue;
+            Material mat = renderers[i].material;
+            if (part == "EnergyCore" || part == "EnergyCoreL" ||
+                part == "SightDot" || part == "AccentStripe" ||
+                part == "GripAccent")
+            {
+                mat.color = colour;
+                if (mat.HasProperty("_EmissionColor"))
+                {
+                    mat.EnableKeyword("_EMISSION");
+                    mat.SetColor("_EmissionColor", colour * 1.6f);
+                }
+            }
+            else if (part == "TopRail" || part == "Barrel" || part == "Magazine")
+                mat.color = silver;
+            else
+                mat.color = dark;
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.85f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.55f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.55f);
         }
     }
 
@@ -797,7 +824,8 @@ public partial class FeatureHub : MonoBehaviour
     public void RefreshDailyBadge()
     {
         if (dailyBadge == null) return;
-        bool available = EconomyStore.DailyRewardAvailable;
+        bool available = EconomyStore.DailyRewardAvailable &&
+            (shareRow == null || !shareRow.activeSelf);
         dailyBadge.SetActive(available);
         if (available && dailyBadgeLabel != null)
             dailyBadgeLabel.text = "DAILY +" + EconomyStore.NextDailyReward;

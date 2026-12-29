@@ -87,7 +87,7 @@ public class AaaUi : MonoBehaviour
         music.loop = true;
         music.playOnAwake = false;
         music.clip = MakeMusicLoop();
-        music.volume = 0.16f * GameSettings.Volume;
+        music.volume = 0.16f; // AudioListener volume pehle se lagta hai
         music.Play();
     }
 
@@ -133,7 +133,7 @@ public class AaaUi : MonoBehaviour
             }
         }
         if (music != null)
-            music.volume = 0.16f * GameSettings.Volume;
+            music.volume = 0.16f; // AudioListener volume pehle se lagta hai
         scanTimer -= Time.unscaledDeltaTime;
         if (scanTimer <= 0f) { scanTimer = 0.6f; Restyle(); }
     }

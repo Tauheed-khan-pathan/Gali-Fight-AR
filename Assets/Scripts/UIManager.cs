@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using Photon.Pun;
 
@@ -145,7 +146,22 @@ public class UIManager : MonoBehaviour
 
         // Fire/reload listener ek hi baar lagte hain; myGun badle to bhi
         // yehi listener naye gun ko call karega (field padha jaata hai)
-        fireButton.onClick.AddListener(OnFireClicked);
+        // Hold-to-fire: TAG dabaye rakho to lagatar goli (Rapid Viper
+        // 8/s tap se kabhi nahi chalti thi — AI review 29 Dec 2026).
+        // TryShoot ka fireInterval khud speed rokta hai.
+        var fireTrigger = fireButton.gameObject.AddComponent<EventTrigger>();
+        var down = new EventTrigger.Entry
+            { eventID = EventTriggerType.PointerDown };
+        down.callback.AddListener(_ => { fireHeld = true; OnFireClicked(); });
+        fireTrigger.triggers.Add(down);
+        var up = new EventTrigger.Entry
+            { eventID = EventTriggerType.PointerUp };
+        up.callback.AddListener(_ => fireHeld = false);
+        fireTrigger.triggers.Add(up);
+        var exit = new EventTrigger.Entry
+            { eventID = EventTriggerType.PointerExit };
+        exit.callback.AddListener(_ => fireHeld = false);
+        fireTrigger.triggers.Add(exit);
         reloadButton.onClick.AddListener(OnReloadClicked);
 
         RoomManager.Instance.ConnectToServer(nameInput != null ? nameInput.text : "Player");
@@ -174,8 +190,11 @@ public class UIManager : MonoBehaviour
         UnbindLocalPlayer();
     }
 
+    private bool fireHeld;
+
     private void Update()
     {
+        if (fireHeld && myGun != null) myGun.TryShoot();
         // Flash band karne ka time aa gaya kya? Sirf float compare — sasta kaam.
         float now = Time.time;
 

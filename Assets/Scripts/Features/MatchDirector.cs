@@ -243,7 +243,7 @@ public partial class MatchDirector : MonoBehaviour
         ClosePause(restoreTime: true);
         ClosePanel();
         if (GameManager.Instance != null)
-            GameManager.Instance.WinnerOverride = null;
+            GameManager.Instance.AbortMatch(); // timer menu me na chale
     }
 
     private void OnPlayerCountChanged()
@@ -348,7 +348,7 @@ public partial class MatchDirector : MonoBehaviour
                 for (int i = 0; i < BotSquad.MaxBots; i++)
                 {
                     if (BotOpponent.TryGetByActor(BotSquad.ActorBase + i, out BotOpponent bot) &&
-                        bot.Kills * 100 > bestBotScore)
+                        bot.gameObject.activeSelf && bot.Kills * 100 > bestBotScore)
                     {
                         bestBotScore = bot.Kills * 100;
                         bestBot = bot.DisplayName;
@@ -582,7 +582,7 @@ public partial class MatchDirector : MonoBehaviour
         ClosePanel();
         HideAnnouncement();
         if (GameManager.Instance != null)
-            GameManager.Instance.WinnerOverride = null;
+            GameManager.Instance.AbortMatch(); // timer menu me na chale
 
         if (PhotonNetwork.InRoom && RoomManager.Instance != null)
             RoomManager.Instance.LeaveRoom(); // UIManager menu khud dikhayega

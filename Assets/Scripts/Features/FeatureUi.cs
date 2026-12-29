@@ -123,6 +123,14 @@ public static class FeatureUi
     /// </summary>
     public static void PanelDecor(Transform root)
     {
+        // Background depth: upar halki neeli roshni, neeche gehra andhera
+        // (gradient jaisa asar, bina texture ke)
+        Box(root, "PanelGlowTop", new Vector2(0.5f, 0.92f),
+            new Vector2(1920f, 260f), new Color(0.10f, 0.30f, 0.55f, 0.20f));
+        Box(root, "PanelShadeBottom", new Vector2(0.5f, 0.06f),
+            new Vector2(1920f, 220f), new Color(0f, 0f, 0f, 0.35f));
+        Box(root, "PanelGlowCentre", new Vector2(0.5f, 0.52f),
+            new Vector2(1100f, 620f), new Color(0.10f, 0.55f, 1f, 0.06f));
         // Beech ka surface card — content iske upar baithta hai
         Box(root, "PanelSurface", new Vector2(0.5f, 0.47f),
             new Vector2(1560f, 860f), Surface);
@@ -227,6 +235,7 @@ public static class FeatureUi
         bg.transform.SetParent(go.transform, false);
         Stretch(bg);
         bg.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+        StyleImage(bg.GetComponent<Image>());
 
         var fillArea = new GameObject("Fill Area", typeof(RectTransform));
         fillArea.transform.SetParent(go.transform, false);
@@ -234,11 +243,31 @@ public static class FeatureUi
         var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         fill.transform.SetParent(fillArea.transform, false);
         Stretch(fill);
-        fill.GetComponent<Image>().color = NeonCyan;
+        fill.GetComponent<Image>().color = TacticalOrange;
+        StyleImage(fill.GetComponent<Image>());
+
+        // Handle: bina gole ke slider adhoora lagta tha aur ungli ko
+        // pakadne ki jagah nahi milti thi
+        var handleArea = new GameObject("Handle Slide Area",
+            typeof(RectTransform));
+        handleArea.transform.SetParent(go.transform, false);
+        Stretch(handleArea);
+        var handle = new GameObject("Handle", typeof(RectTransform),
+            typeof(Image));
+        handle.transform.SetParent(handleArea.transform, false);
+        var hrt = (RectTransform)handle.transform;
+        hrt.sizeDelta = new Vector2(54f, 54f);
+        var himg = handle.GetComponent<Image>();
+        himg.color = Color.white;
+        StyleImage(himg, true);
+        var hout = handle.AddComponent<Outline>();
+        hout.effectColor = TacticalOrange;
+        hout.effectDistance = new Vector2(3f, -3f);
 
         var slider = go.GetComponent<Slider>();
         slider.fillRect = (RectTransform)fill.transform;
-        slider.targetGraphic = bg.GetComponent<Image>();
+        slider.handleRect = hrt;
+        slider.targetGraphic = himg;
         slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
         slider.minValue = min;
         slider.maxValue = max;

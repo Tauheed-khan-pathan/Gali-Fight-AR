@@ -329,7 +329,10 @@ public class UiAnimation : MonoBehaviour
             }
         }
         var done = new List<GameObject>();
-        foreach (KeyValuePair<GameObject, float> kv in panelAnim)
+        // Snapshot: loop ke andar panelAnim badalna InvalidOperation
+        // de sakta hai (AI review 29 Dec 2026, P0)
+        foreach (KeyValuePair<GameObject, float> kv in
+                 new List<KeyValuePair<GameObject, float>>(panelAnim))
         {
             if (kv.Key == null) { done.Add(kv.Key); continue; }
             float t = kv.Value + dt * 3.2f;

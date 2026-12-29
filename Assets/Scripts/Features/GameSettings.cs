@@ -101,5 +101,11 @@ public static class GameSettings
         int index = quality == 0 ? 0 : (quality == 2 ? count - 1 : count / 2);
         if (QualitySettings.GetQualityLevel() != index)
             QualitySettings.SetQualityLevel(index, true);
+        // Graphics asal me badle: AA + frame rate quality ke saath.
+        // AR me camera hi background hai, isliye AA gun/HUD kinaron par
+        // sabse zyada farak dikhata hai.
+        QualitySettings.antiAliasing = quality == 0 ? 0 : (quality == 2 ? 4 : 2);
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = quality == 0 ? 30 : 60;
     }
 }
