@@ -19,7 +19,7 @@ public class AaaUi : MonoBehaviour
     private RectTransform splashBar;
     private float splashTime;
     private AudioSource music;
-    private readonly HashSet<int> chipped = new HashSet<int>();
+    private readonly HashSet<EntityId> chipped = new HashSet<EntityId>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -177,7 +177,7 @@ public class AaaUi : MonoBehaviour
     private void ChipBehind(string name, Vector2 size)
     {
         Transform t = FindDeep(canvasRoot, name);
-        if (t == null || !chipped.Add(t.GetInstanceID())) return;
+        if (t == null || !chipped.Add(t.GetEntityId())) return;
         var rt = (RectTransform)t;
         var chip = new GameObject(name + "Chip", typeof(RectTransform), typeof(Image));
         chip.transform.SetParent(t.parent, false);
