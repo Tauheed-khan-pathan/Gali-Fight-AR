@@ -83,8 +83,61 @@ public static class CloudBuild
             return;
         }
 
+        // APK ki khud jaanch: file asal me khulne layak zip hai aur
+        // uske andar manifest + ARM64 native library hai ya nahi.
+        // 29 Dec 2026 v1.17 phone par "problem parsing the package"
+        // aaya tha — kharab/aadhi file build se bahar hi na jaye.
+        if (!VerifyApk(apkPath))
+        {
+            FailBuild("APK jaanch FAIL: " + apkPath +
+                      " kharab ya aadhi file lagti hai.");
+            return;
+        }
+
         Debug.Log("[CloudBuild] APK tayyar: " + apkPath +
                   " (" + (report.summary.totalSize / (1024 * 1024)) + " MB)");
+    }
+
+    // APK = zip file. Use khol kar zaroori hisse dekho; koi hissa
+    // gayab ho ya zip khule hi na, to false (build fail hoga).
+    private static bool VerifyApk(string apkPath)
+    {
+        try
+        {
+            var info = new FileInfo(apkPath);
+            if (!info.Exists || info.Length < 1024 * 1024)
+            {
+                Debug.LogError("[CloudBuild] APK file chhoti/gayab: " +
+                               info.Length + " bytes");
+                return false;
+            }
+
+            bool hasManifest = false, hasDex = false, hasArm64Lib = false;
+            using (ZipArchive zip = ZipFile.OpenRead(apkPath))
+            {
+                foreach (ZipArchiveEntry entry in zip.Entries)
+                {
+                    if (entry.FullName == "AndroidManifest.xml")
+                        hasManifest = true;
+                    else if (entry.FullName.StartsWith("classes") &&
+                             entry.FullName.EndsWith(".dex"))
+                        hasDex = true;
+                    else if (entry.FullName.StartsWith("lib/arm64-v8a/") &&
+                             entry.FullName.EndsWith(".so"))
+                        hasArm64Lib = true;
+                }
+            }
+
+            Debug.Log("[CloudBuild] APK jaanch: " + info.Length +
+                      " bytes, manifest=" + hasManifest +
+                      ", dex=" + hasDex + ", arm64=" + hasArm64Lib);
+            return hasManifest && hasDex && hasArm64Lib;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[CloudBuild] APK jaanch me error: " + e.Message);
+            return false;
+        }
     }
 
     private static void FailBuild(string message)
@@ -115,7 +168,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.17." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.18." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
@@ -140,18 +193,20 @@ public static class CloudBuild
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
             // API 24 = Android 7.0, ARCore ka minimum.
-            // Target API Automatic rakho: cloud image me jo sabse naya
-            // SDK platform hai wahi lagega — koi fix number (jaise 34)
-            // image me na ho to build wahi ruk jata hai. Play Store
-            // release ke time target API wahan ki maang par set karenge.
+            // Target API 35 par PIN hai (29 Dec 2026 v1.17 parse-error
+            // ke baad): Automatic par Unity 6.7 image ka sabse naya SDK
+            // (API 36+) lag raha tha, Tauheed ka phone Android 10 hai.
+            // 35 purane phone par bhi saaf install hota hai aur cloud
+            // image me maujood hai. Play Store release par wahan ki
+            // maang ke hisaab se badha denge.
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
 
             // Photon server se judne ke liye internet permission lazmi hai
             PlayerSettings.Android.forceInternetPermission = true;
 
             Debug.Log("[CloudBuild] Android settings set: OpenGLES3, IL2CPP, " +
-                      "ARM64, min API 24, target API Automatic.");
+                      "ARM64, min API 24, target API 35.");
         }
         catch (Exception e)
         {
