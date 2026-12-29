@@ -233,6 +233,55 @@ public static class SceneBuilder
         stock.transform.localRotation = Quaternion.Euler(-6f, 0f, 0f);
         AddShape(gun, "ButtPad", PrimitiveType.Cube,
             new Vector3(0f, -0.025f, -0.355f), new Vector3(0.052f, 0.11f, 0.02f), red);
+        // Real detail (Tauheed 30 Dec 2026: gun real dikhni chahiye):
+        // handguard vents, ejection port, charging handle, selector,
+        // screws, front grip, mag ribs, stock cheek rest.
+        for (int i = 0; i < 3; i++)
+        {
+            AddShape(gun, "VentR" + i, PrimitiveType.Cube,
+                new Vector3(0.030f, 0.02f, 0.18f + i * 0.055f),
+                new Vector3(0.006f, 0.018f, 0.032f), silver);
+            AddShape(gun, "VentL" + i, PrimitiveType.Cube,
+                new Vector3(-0.030f, 0.02f, 0.18f + i * 0.055f),
+                new Vector3(0.006f, 0.018f, 0.032f), silver);
+        }
+        AddShape(gun, "EjectionPort", PrimitiveType.Cube,
+            new Vector3(0.033f, 0.028f, -0.04f),
+            new Vector3(0.006f, 0.032f, 0.09f), silver);
+        AddShape(gun, "ChargingHandle", PrimitiveType.Cube,
+            new Vector3(0f, 0.045f, -0.205f),
+            new Vector3(0.07f, 0.016f, 0.03f), silver);
+        var selector = AddShape(gun, "Selector", PrimitiveType.Cylinder,
+            new Vector3(0.036f, -0.02f, -0.10f),
+            new Vector3(0.02f, 0.008f, 0.02f), red);
+        selector.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        for (int i = 0; i < 4; i++)
+        {
+            var screw = AddShape(gun, "Screw" + i, PrimitiveType.Cylinder,
+                new Vector3(0.036f, i % 2 == 0 ? 0.03f : -0.035f,
+                    -0.14f + i * 0.09f),
+                new Vector3(0.012f, 0.005f, 0.012f), silver);
+            screw.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+        var frontGrip = AddShape(gun, "FrontGrip", PrimitiveType.Cube,
+            new Vector3(0f, -0.085f, 0.26f),
+            new Vector3(0.042f, 0.11f, 0.055f), dark);
+        frontGrip.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
+        for (int i = 0; i < 3; i++)
+            AddShape(gun, "MagRib" + i, PrimitiveType.Cube,
+                new Vector3(0f, -0.075f - i * 0.04f, 0.062f + i * 0.009f),
+                new Vector3(0.046f, 0.012f, 0.064f), dark);
+        AddShape(gun, "CheekRest", PrimitiveType.Cube,
+            new Vector3(0f, 0.035f, -0.27f),
+            new Vector3(0.052f, 0.03f, 0.13f), silver);
+        // Scope turrets (upar/side ghundi) — scope asal lage
+        var turretTop = AddShape(gun, "ScopeTurretTop",
+            PrimitiveType.Cylinder, new Vector3(0f, 0.155f, 0.0f),
+            new Vector3(0.03f, 0.018f, 0.03f), silver);
+        var turretSide = AddShape(gun, "ScopeTurretSide",
+            PrimitiveType.Cylinder, new Vector3(0.04f, 0.115f, 0.0f),
+            new Vector3(0.026f, 0.014f, 0.026f), silver);
+        turretSide.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
         gun.AddComponent<GunView>();
 
         // Muzzle flash — goli chalne par UIManager ise ek pal dikhata hai

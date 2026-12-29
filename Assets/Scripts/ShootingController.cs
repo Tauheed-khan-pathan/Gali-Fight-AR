@@ -99,6 +99,7 @@ public class ShootingController : MonoBehaviourPun
     public void RefillAmmo()
     {
         reloadGeneration++; // chal raha reload coroutine ab purana hai
+        GunView.CancelReload();
         AmmoInMagazine = magazineSize;
         IsReloading = false;
         OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);
@@ -249,6 +250,7 @@ public class ShootingController : MonoBehaviourPun
         IsReloading = true;
         int generation = ++reloadGeneration;
         PlaySound(reloadClip);
+        GunView.PlayReload(reloadTime); // magazine nikalne-lagne ka animation
         UIManager.Instance?.ShowReloading(true);
 
         yield return reloadWait; // cached — allocation nahi
@@ -269,6 +271,7 @@ public class ShootingController : MonoBehaviourPun
     public void ResetAmmo(PlayerHealth ignored = null)
     {
         reloadGeneration++;
+        GunView.CancelReload();
         AmmoInMagazine = magazineSize;
         IsReloading = false;
         OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);

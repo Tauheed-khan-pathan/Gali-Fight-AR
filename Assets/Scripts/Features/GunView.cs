@@ -17,12 +17,24 @@ public class GunView : MonoBehaviour
     private Quaternion baseRot;
     private float recoil;          // 1 = poora kick, 0 = normal
     private float time;
+    private float scopeBlend;      // 0 = hip, 1 = scope ADS (gun center)
+    private float scopeTarget;
+    private float reloadStart = -1f;
+    private float reloadDuration = 1.5f;
+    private Transform magazine;
+    private Transform magBase;
+    private Vector3 magBasePos;
+    private Vector3 magBaseBasePos;
 
     private void Awake()
     {
         Instance = this;
         basePos = transform.localPosition;
         baseRot = transform.localRotation;
+        magazine = transform.Find("Magazine");
+        magBase = transform.Find("MagBase");
+        if (magazine != null) magBasePos = magazine.localPosition;
+        if (magBase != null) magBaseBasePos = magBase.localPosition;
     }
 
     private void Start() { Refresh(); }
@@ -61,16 +73,84 @@ public class GunView : MonoBehaviour
         if (Instance != null) Instance.recoil = 1f;
     }
 
+    /// <summary>Scope on/off: gun screen ke center (ADS) me aati hai.</summary>
+    public static void SetScope(bool scoped)
+    {
+        if (Instance != null) Instance.scopeTarget = scoped ? 1f : 0f;
+    }
+
+    /// <summary>
+    /// Reload animation (Tauheed 30 Dec 2026): gun halki jhukti hai,
+    /// magazine neeche nikal kar wapas lagta hai, aakhir me charging
+    /// jhatka. Duration asal reload time ke barabar.
+    /// </summary>
+    public static void PlayReload(float duration)
+    {
+        if (Instance == null) return;
+        Instance.reloadStart = Time.time;
+        Instance.reloadDuration = Mathf.Max(0.3f, duration);
+    }
+
+    public static void CancelReload()
+    {
+        if (Instance == null) return;
+        Instance.reloadStart = -1f;
+        Instance.ResetMagazine();
+    }
+
+    private void ResetMagazine()
+    {
+        if (magazine != null) magazine.localPosition = magBasePos;
+        if (magBase != null) magBase.localPosition = magBaseBasePos;
+    }
+
     private void Update()
     {
         time += Time.deltaTime;
         recoil = Mathf.Max(0f, recoil - Time.deltaTime * 7f);
-        float bobY = Mathf.Sin(time * 1.7f) * 0.004f;
-        float bobX = Mathf.Cos(time * 1.15f) * 0.003f;
-        transform.localPosition = basePos + new Vector3(
-            bobX, bobY + recoil * 0.012f, -recoil * 0.045f);
-        transform.localRotation = baseRot *
-            Quaternion.Euler(-recoil * 7f, 0f, Mathf.Sin(time * 0.9f) * 0.6f);
+        scopeBlend = Mathf.MoveTowards(scopeBlend, scopeTarget,
+            Time.deltaTime * 6f);
+        float bobY = Mathf.Sin(time * 1.7f) * 0.004f * (1f - scopeBlend);
+        float bobX = Mathf.Cos(time * 1.15f) * 0.003f * (1f - scopeBlend);
+
+        // Reload animation ke hisse: 0-0.35 mag bahar, 0.35-0.6 khaali,
+        // 0.6-0.85 naya mag andar, 0.85-1 charging jhatka.
+        float reloadTilt = 0f, reloadDrop = 0f, magOut = 0f;
+        if (reloadStart >= 0f)
+        {
+            float t = (Time.time - reloadStart) / reloadDuration;
+            if (t >= 1f) { reloadStart = -1f; ResetMagazine(); }
+            else
+            {
+                reloadTilt = Mathf.Sin(t * Mathf.PI) * 14f;
+                reloadDrop = Mathf.Sin(t * Mathf.PI) * 0.035f;
+                if (t < 0.35f) magOut = t / 0.35f;
+                else if (t < 0.6f) magOut = 1f;
+                else if (t < 0.85f) magOut = 1f - (t - 0.6f) / 0.25f;
+                else magOut = 0f;
+                magOut = magOut * magOut * (3f - 2f * magOut); // smooth
+                Vector3 magOffset = new Vector3(0f, -0.16f * magOut,
+                    0.03f * magOut);
+                if (magazine != null)
+                    magazine.localPosition = magBasePos + magOffset;
+                if (magBase != null)
+                    magBase.localPosition = magBaseBasePos + magOffset;
+                if (t > 0.85f)
+                    recoil = Mathf.Max(recoil, (t - 0.85f) / 0.15f * 0.6f);
+            }
+        }
+
+        // Hip position se ADS (center, sight crosshair par) tak blend
+        Vector3 adsPos = new Vector3(0f, -0.115f, 0.40f);
+        Vector3 pos = Vector3.Lerp(basePos, adsPos, scopeBlend);
+        transform.localPosition = pos + new Vector3(
+            bobX, bobY + recoil * 0.012f - reloadDrop,
+            -recoil * 0.045f);
+        Quaternion adsRot = Quaternion.identity;
+        transform.localRotation = Quaternion.Slerp(baseRot, adsRot,
+            scopeBlend) * Quaternion.Euler(-recoil * 7f + reloadTilt,
+                0f, Mathf.Sin(time * 0.9f) * 0.6f * (1f - scopeBlend)
+                    + reloadTilt * 0.5f);
     }
 }
 

@@ -118,7 +118,6 @@ public class BotOpponent : MonoBehaviour
         var hit = go.AddComponent<SphereCollider>();
         hit.radius = 0.62f;              // bada hitbox — nishana aasan
         hit.center = Vector3.zero;
-        bot.hitbox = null;
 
         Material dark = FeatureUi.WorldMaterial(new Color(0.08f, 0.10f, 0.15f));
         Material silver = FeatureUi.WorldMaterial(new Color(0.55f, 0.60f, 0.68f));
