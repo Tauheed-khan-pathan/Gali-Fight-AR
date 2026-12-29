@@ -235,6 +235,37 @@ public static class FeatureUi
     private static readonly Dictionary<string, Sprite> bgCache =
         new Dictionary<string, Sprite>();
 
+    private static TMP_FontAsset gamingFont;
+    private static bool gamingFontTried;
+
+    /// <summary>Gaming font (Audiowide) — title/logo ke liye.</summary>
+    public static TMP_FontAsset GamingFont
+    {
+        get
+        {
+            if (!gamingFontTried)
+            {
+                gamingFontTried = true;
+                gamingFont = Resources.Load<TMP_FontAsset>("GamingFont");
+            }
+            return gamingFont;
+        }
+    }
+
+    /// <summary>Text par gaming font + metallic italic style lagao.</summary>
+    public static void ApplyGamingStyle(TMP_Text text)
+    {
+        if (text == null) return;
+        if (GamingFont != null) text.font = GamingFont;
+        text.fontStyle = FontStyles.Bold | FontStyles.Italic;
+        text.enableVertexGradient = true;
+        text.colorGradient = new VertexGradient(
+            Color.white, Color.white,
+            new Color(0.55f, 0.65f, 0.80f), new Color(0.55f, 0.65f, 0.80f));
+        text.outlineWidth = 0.18f;
+        text.outlineColor = new Color32(4, 10, 24, 255);
+    }
+
     public static Sprite LoadBackgroundSprite(string resourceName)
     {
         Sprite cached;

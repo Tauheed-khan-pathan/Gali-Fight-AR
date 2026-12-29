@@ -333,6 +333,7 @@ public partial class FeatureHub
         {
             var title = titleT.GetComponent<TMP_Text>();
             title.text = "GALI\nFIGHT <color=#FF1A26>AR</color>";
+            FeatureUi.ApplyGamingStyle(title);
             title.fontSize = 118f;
             title.color = NeonSilver;
             title.alignment = TextAlignmentOptions.Center;
@@ -525,9 +526,10 @@ public partial class FeatureHub
         Transform root = menuRoot.transform;
         // Do line ka logo — ek line me "GALI FIGH..." kat raha tha
         var headerLogo = FeatureUi.Text(root, "HeaderLogo",
-            "<color=#FF1738>G</color>  GALI FIGHT <color=#FF1738>AR</color>", 34f,
+            "GALI FIGHT <color=#FF1738>AR</color>", 36f,
             new Vector2(0.155f, 0.948f), new Vector2(560f, 56f),
             FontStyles.Bold, NeonSilver, TextAlignmentOptions.Left);
+        FeatureUi.ApplyGamingStyle(headerLogo);
         headerLogo.textWrappingMode = TextWrappingModes.NoWrap;
         headerLogo.lineSpacing = -6f;
         // Crowded top nav hatao: HOME band, baaki 6 chhote icon

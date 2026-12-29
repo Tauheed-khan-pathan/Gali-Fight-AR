@@ -12,6 +12,7 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Rendering;
+using TMPro;
 
 public static class CloudBuild
 {
@@ -46,6 +47,11 @@ public static class CloudBuild
         // APK banega par camera kaala rahega, AR chalega hi nahi. Cloud
         // par tick karne wala koi nahi, isliye settings asset yahi banao.
         EnsureArCoreLoader();
+
+        // 0d) Gaming font (Audiowide, free licence) base64 text se
+        // asal .ttf banao aur TMP font asset Resources me rakho —
+        // title/logo dono jagah yahi font chalega (Tauheed 29 Dec).
+        EnsureGamingFont();
 
         // 1) Poora game scene banao (AR rig, gun, menu, HUD, player prefab)
         SceneBuilder.BuildGameScene();
@@ -206,7 +212,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.23." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.24." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
@@ -249,6 +255,40 @@ public static class CloudBuild
         catch (Exception e)
         {
             Debug.LogError("[CloudBuild] Android settings set fail: " + e);
+        }
+    }
+
+    private static void EnsureGamingFont()
+    {
+        try
+        {
+            const string b64Path = "Assets/Resources/gaming-font.txt";
+            const string fontPath = "Assets/Fonts/GamingFont.ttf";
+            const string assetPath = "Assets/Resources/GamingFont.asset";
+            if (!File.Exists(b64Path)) return;
+            Directory.CreateDirectory("Assets/Fonts");
+            File.WriteAllBytes(fontPath,
+                Convert.FromBase64String(File.ReadAllText(b64Path).Trim()));
+            AssetDatabase.Refresh();
+            var font = AssetDatabase.LoadAssetAtPath<Font>(fontPath);
+            if (font == null)
+            {
+                Debug.LogWarning("[CloudBuild] Gaming font load nahi hua");
+                return;
+            }
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
+            if (existing != null) AssetDatabase.DeleteAsset(assetPath);
+            TMP_FontAsset asset = TMP_FontAsset.CreateFontAsset(font);
+            if (asset == null) return;
+            asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            AssetDatabase.CreateAsset(asset, assetPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CloudBuild] Gaming font asset tayyar");
+        }
+        catch (Exception e)
+        {
+            // Font na bane to bhi build na ruke — purana font chalega
+            Debug.LogWarning("[CloudBuild] Gaming font fail: " + e.Message);
         }
     }
 
