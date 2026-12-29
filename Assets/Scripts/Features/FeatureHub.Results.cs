@@ -19,6 +19,7 @@ public partial class FeatureHub
 {
     // Results extras
     private GameObject resultsRoot;
+    private TMP_Text resultBannerText;
     private TMP_Text scoreboardText;
     private TMP_Text rewardsText;
     private Button rematchButton;
@@ -40,8 +41,11 @@ public partial class FeatureHub
         resultsRoot.transform.SetParent(canvasRoot, false);
         FeatureUi.Stretch(resultsRoot);
 
+        resultBannerText = FeatureUi.Text(resultsRoot.transform, "ResultBanner",
+            "", 110f, new Vector2(0.5f, 0.93f), new Vector2(1200f, 150f),
+            FontStyles.Bold, FeatureUi.Gold);
         scoreboardText = FeatureUi.Text(resultsRoot.transform, "ScoreboardText",
-            "", 44f, new Vector2(0.5f, 0.85f), new Vector2(900f, 340f),
+            "", 44f, new Vector2(0.5f, 0.80f), new Vector2(900f, 300f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
         rewardsText = FeatureUi.Text(resultsRoot.transform, "RewardsText",
             "", 42f, new Vector2(0.5f, 0.505f), new Vector2(900f, 80f),
@@ -89,6 +93,11 @@ public partial class FeatureHub
             scoreboardText.text = sb.ToString();
         }
 
+        if (resultBannerText != null)
+        {
+            resultBannerText.text = won ? "VICTORY" : "DEFEAT";
+            resultBannerText.color = won ? FeatureUi.Gold : FeatureUi.FightRed;
+        }
         if (rewardsText != null)
             rewardsText.text = won
                 ? "+100 coins  •  +150 XP"

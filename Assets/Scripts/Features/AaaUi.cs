@@ -48,6 +48,16 @@ public class AaaUi : MonoBehaviour
         // Laal upar patti + beech title block
         FeatureUi.Box(splash.transform, "SplashTopBar", new Vector2(0.5f, 0.985f),
             new Vector2(1920f, 10f), FeatureUi.FightRed);
+        // Cinematic layers: skyline silhouette + orange frame ring
+        for (int i = 0; i < 9; i++)
+            FeatureUi.Box(splash.transform, "SplashSkyline" + i,
+                new Vector2(0.06f + i * 0.11f, 0.10f),
+                new Vector2(180f, 120f + (i % 4) * 70f),
+                new Color(0.05f, 0.07f, 0.13f, 1f));
+        FeatureUi.Box(splash.transform, "SplashFrame", new Vector2(0.5f, 0.66f),
+            new Vector2(340f, 240f), new Color(1f, 0.55f, 0.10f, 0.16f));
+        FeatureUi.Box(splash.transform, "SplashFrameEdge", new Vector2(0.5f, 0.775f),
+            new Vector2(340f, 5f), FeatureUi.TacticalOrange);
         FeatureUi.Text(splash.transform, "SplashLogo", "GF", 150f,
             new Vector2(0.5f, 0.66f), new Vector2(500f, 220f),
             FontStyles.Bold, FeatureUi.FightRed);
@@ -59,7 +69,7 @@ public class AaaUi : MonoBehaviour
         FeatureUi.Box(splash.transform, "SplashBarBg", new Vector2(0.5f, 0.30f),
             new Vector2(760f, 22f), new Color(1f, 1f, 1f, 0.14f));
         var bar = FeatureUi.Box(splash.transform, "SplashBar", new Vector2(0.5f, 0.30f),
-            new Vector2(760f, 22f), FeatureUi.FightRed);
+            new Vector2(760f, 22f), FeatureUi.TacticalOrange);
         splashBar = (RectTransform)bar.transform;
         splashBar.pivot = new Vector2(0f, 0.5f);
         splashBar.anchorMin = splashBar.anchorMax = new Vector2(0.302f, 0.30f);

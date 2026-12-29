@@ -64,6 +64,7 @@ public partial class FeatureHub : MonoBehaviour
 
     private bool resultRecorded;
     private GameObject dailyBadge;
+    private Image homeXpFill;
     private TMP_Text dailyBadgeLabel;
 
     private void Awake()
@@ -187,6 +188,14 @@ public partial class FeatureHub : MonoBehaviour
         // user experience kharab karta hai. Home pehle dikhega; guide
         // sirf GUIDE button se, daily reward home ke badge se khulega.
         RefreshDailyBadge();
+        if (homeXpFill != null)
+        {
+            float w = Mathf.Max(10f, 380f * ProgressionStore.RankProgress);
+            var rt = (RectTransform)homeXpFill.transform;
+            rt.sizeDelta = new Vector2(w, 16f);
+            rt.anchorMin = rt.anchorMax = new Vector2(
+                0.165f - (380f - w) / 2f / 1920f, 0.812f);
+        }
     }
 
     private void OnDestroy()
@@ -267,6 +276,13 @@ public partial class FeatureHub : MonoBehaviour
             40f, new Vector2(0.165f, 0.865f), new Vector2(380f, 60f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
 
+        // XP bar — home dashboard feel (asal ProgressionStore data)
+        FeatureUi.Box(menuRoot.transform, "HomeXpBg", new Vector2(0.165f, 0.812f),
+            new Vector2(380f, 16f), new Color(0f, 0f, 0f, 0.55f));
+        homeXpFill = FeatureUi.Box(menuRoot.transform, "HomeXpFill",
+            new Vector2(0.165f, 0.812f), new Vector2(10f, 16f),
+            FeatureUi.ElectricBlue);
+
         // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
         // player ko pata chale ye kya hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
@@ -293,7 +309,7 @@ public partial class FeatureHub : MonoBehaviour
         // Daily reward badge — auto popup nahi, home par chhota gold
         // button; dabane par hi reward panel khulta hai
         var dailyBtn = FeatureUi.Button(menuRoot.transform, "DailyRewardBadge",
-            "DAILY REWARD", new Vector2(0.5f, 0.125f), FeatureUi.Gold,
+            "DAILY REWARD", new Vector2(0.5f, 0.125f), FeatureUi.TacticalOrange,
             new Vector2(380f, 105f), 34f);
         dailyBadge = dailyBtn.gameObject;
         dailyBadgeLabel = dailyBtn.GetComponentInChildren<TMP_Text>();

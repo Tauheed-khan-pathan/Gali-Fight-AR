@@ -29,6 +29,9 @@ public static class FeatureUi
     public static readonly Color Gunmetal = new Color(0.10f, 0.13f, 0.20f, 1f);
     public static readonly Color Surface = new Color(0.065f, 0.085f, 0.14f, 1f);
     public static readonly Color Success = new Color(0.08f, 0.62f, 0.32f, 1f);
+    // Tactical reference direction (29 Dec 2026): electric blue + orange
+    public static readonly Color ElectricBlue = new Color(0.10f, 0.55f, 1f, 1f);
+    public static readonly Color TacticalOrange = new Color(1f, 0.55f, 0.10f, 1f);
     private static Sprite roundedSprite;
     private static Sprite circleSprite;
     public static Sprite RoundedSprite { get { if (roundedSprite == null) roundedSprite = MakeShapeSprite(false); return roundedSprite; } }
@@ -127,7 +130,7 @@ public static class FeatureUi
             new Vector2(1560f, 4f), new Color(0.13f, 0.83f, 0.93f, 0.55f));
         // Upar tactical accent patti + title hairline
         Box(root, "PanelTopAccent", new Vector2(0.5f, 0.997f),
-            new Vector2(1920f, 8f), FightRed);
+            new Vector2(1920f, 8f), TacticalOrange);
         Box(root, "PanelTitleLine", new Vector2(0.5f, 0.878f),
             new Vector2(520f, 3f), new Color(1f, 1f, 1f, 0.18f));
         // Kinare glow strips (depth, bina shor ke)

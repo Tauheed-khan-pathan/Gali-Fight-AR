@@ -20,3 +20,6 @@
 - [x] v1.9 build green (EntityId fix, Copilot), phone par guide auto-open dikha
 - [x] v1.10: home pehle (guide sirf GUIDE button, daily reward home badge), panel tactical depth layers
 - [ ] v1.10 build green + phone verify (home first, badge, guide button)
+- [x] v1.10 build green verified (run 52467864857, artifact 26.9MB)
+- [x] v1.11 tactical pass: electric blue/orange tokens, cinematic splash layers, home XP bar, weapon stat bars, VICTORY/DEFEAT banner, settings categories
+- [ ] v1.11 build green + phone verify; preview artifact parent update kare (home first, daily badge, tactical theme)

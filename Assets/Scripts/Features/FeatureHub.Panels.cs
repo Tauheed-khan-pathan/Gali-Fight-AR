@@ -78,12 +78,14 @@ public partial class FeatureHub
     {
         Transform c = OpenPanel("SETTINGS");
 
+        PanelText(c, "AUDIO", 0.875f, 34f, FeatureUi.TacticalOrange);
         PanelText(c, "Volume", 0.845f);
         var volume = FeatureUi.Slider(c, "VolumeSlider",
             new Vector2(0.5f, 0.79f), new Vector2(760f, 60f),
             0f, 1f, GameSettings.Volume);
         volume.onValueChanged.AddListener(v => GameSettings.SetVolume(v));
 
+        PanelText(c, "CONTROLS", 0.735f, 34f, FeatureUi.TacticalOrange);
         PanelText(c, "Aim sensitivity", 0.71f);
         var sensitivity = FeatureUi.Slider(c, "SensitivitySlider",
             new Vector2(0.5f, 0.655f), new Vector2(760f, 60f),
@@ -115,6 +117,7 @@ public partial class FeatureHub
                 "Hide flashes: " + (GameSettings.HideFlashes ? "ON" : "OFF"));
         });
 
+        PanelText(c, "DISPLAY", 0.425f, 34f, FeatureUi.TacticalOrange);
         PanelText(c, "Graphics quality", 0.395f);
         string[] qualityNames = { "LOW", "MEDIUM", "HIGH" };
         var qualityButtons = new Button[3];
@@ -220,19 +223,23 @@ public partial class FeatureHub
         {
             int index = i;
             WeaponCatalog.WeaponDef w = WeaponCatalog.Weapons[i];
-            float y = 0.775f - i * 0.145f;
+            float y = 0.79f - i * 0.155f;
 
             FeatureUi.Box(c, "WeaponColour" + i, new Vector2(0.08f, y),
                 new Vector2(55f, 150f), w.Colour);
             FeatureUi.Text(c, "WeaponName" + i, w.Name, 48f,
-                new Vector2(0.40f, y + 0.032f), new Vector2(560f, 70f),
+                new Vector2(0.40f, y + 0.048f), new Vector2(560f, 70f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
             FeatureUi.Text(c, "WeaponStats" + i,
                 "DMG " + w.Damage + "  •  " + w.FireRate + "/s  •  MAG " + w.Magazine +
                 "\n" + w.Blurb,
-                34f, new Vector2(0.40f, y - 0.028f), new Vector2(560f, 90f),
+                34f, new Vector2(0.40f, y + 0.002f), new Vector2(560f, 90f),
                 FontStyles.Normal, new Color(0.8f, 0.8f, 0.85f),
                 TextAlignmentOptions.Left);
+
+            // Stat bars (asal catalog values, normalized)
+            StatBar(c, i, "DMG", w.Damage / 60f, y - 0.045f);
+            StatBar(c, i, "RATE", w.FireRate / 12f, y - 0.072f);
 
             bool unlocked = WeaponCatalog.IsUnlocked(i);
             bool selected = WeaponCatalog.SelectedIndex == i;
@@ -273,6 +280,20 @@ public partial class FeatureHub
 
         PanelText(c, "Earn coins from kills, wins, daily rewards and practice.",
             0.155f, 34f, new Color(0.75f, 0.75f, 0.8f));
+    }
+
+    private static void StatBar(Transform parent, int row, string label,
+        float fraction, float y)
+    {
+        FeatureUi.Text(parent, "StatLabel" + row + label, label, 26f,
+            new Vector2(0.16f, y), new Vector2(110f, 40f),
+            FontStyles.Bold, FeatureUi.MutedText, TextAlignmentOptions.Left);
+        FeatureUi.Box(parent, "StatBg" + row + label, new Vector2(0.33f, y),
+            new Vector2(360f, 14f), new Color(0f, 0f, 0f, 0.55f));
+        float w = Mathf.Max(8f, 360f * Mathf.Clamp01(fraction));
+        FeatureUi.Box(parent, "StatFill" + row + label,
+            new Vector2(0.33f - (360f - w) / 2f / 1920f, y),
+            new Vector2(w, 14f), FeatureUi.TacticalOrange);
     }
 
     // ------------------------------------------------------------------
