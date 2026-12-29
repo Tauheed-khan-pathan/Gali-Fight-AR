@@ -221,7 +221,13 @@ public class UIManager : MonoBehaviour
 
     private void OnCreateRoomClicked()
     {
-        // Double-tap se do room na banein — jawab aane tak dono band
+        // Alag CREATE ROOM page kholo (Tauheed 29 Dec 2026) — naam,
+        // mode, code sab usi page par. Page na ho to purana rasta.
+        if (FeatureHub.Instance != null)
+        {
+            FeatureHub.Instance.OpenCreateRoomPage();
+            return;
+        }
         createRoomButton.interactable = false;
         joinRoomButton.interactable = false;
         SetMenuStatus("Creating room...");
@@ -231,6 +237,11 @@ public class UIManager : MonoBehaviour
 
     private void OnJoinRoomClicked()
     {
+        if (FeatureHub.Instance != null)
+        {
+            FeatureHub.Instance.OpenJoinRoomPage();
+            return;
+        }
         createRoomButton.interactable = false;
         joinRoomButton.interactable = false;
         SetMenuStatus("Joining room...");

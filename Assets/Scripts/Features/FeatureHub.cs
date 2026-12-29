@@ -228,6 +228,7 @@ public partial class FeatureHub : MonoBehaviour
         UpdateShieldTimer();
         UpdateVignette();
         UpdateKillFeedFade();
+        RefreshRoomPage();
 
         if (toastHideTime >= 0f && Time.time >= toastHideTime)
         {
