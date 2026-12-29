@@ -71,6 +71,7 @@ public class BotOpponent : MonoBehaviour
 
     // Movement state
     private Vector3 anchor;
+    private Vector3 targetAnchor;
     private Vector3 arenaOrigin;
     private float arenaRadius = 8f;
     private float strafePhase;
@@ -228,6 +229,7 @@ public class BotOpponent : MonoBehaviour
         strafePhase = UnityEngine.Random.Range(0f, 6.28f);
         strafeAmount = UnityEngine.Random.Range(0.18f, 0.32f);
         anchor = position;
+        targetAnchor = position;
         transform.position = position;
         transform.localScale = Vector3.one;
         transform.rotation = Quaternion.identity;
@@ -323,33 +325,65 @@ public class BotOpponent : MonoBehaviour
             ScheduleReposition();
         }
 
-        // Anchor ke aas-paas strafe + halka bob — nishana mushkil, lag nahi
+        // Nayi jagah ki taraf dheere-dheere sarako (teleport nahi)
+        anchor = Vector3.Lerp(anchor, targetAnchor,
+            Time.deltaTime * 0.55f);
+
+        // Strafe + door-nazdeek movement (Tauheed 30 Dec 2026:
+        // drone khud door jaye aur nazdeek aaye) + halka bob
         float sway = Mathf.Sin(Time.time * strafeSpeed + strafePhase);
+        float inOut = Mathf.Sin(Time.time * 0.38f + strafePhase * 1.7f);
         Vector3 right = Vector3.right;
+        Vector3 toward = Vector3.forward;
         if (playerCamera != null)
         {
             Vector3 toPlayer = playerCamera.position - anchor;
             toPlayer.y = 0f;
             if (toPlayer.sqrMagnitude > 0.01f)
-                right = Vector3.Cross(Vector3.up, toPlayer.normalized);
+            {
+                toward = toPlayer.normalized;
+                right = Vector3.Cross(Vector3.up, toward);
+            }
         }
-        Vector3 pos = anchor + right * (sway * strafeAmount);
-        pos.y = anchor.y + Mathf.Sin(Time.time * 2.1f + strafePhase) * 0.07f;
+        Vector3 pos = anchor + right * (sway * strafeAmount)
+                    + toward * (inOut * 1.15f);
+        // Player se na chipke, na bahut door gayab ho
+        if (playerCamera != null)
+        {
+            Vector3 flat = pos - playerCamera.position;
+            flat.y = 0f;
+            float dist = flat.magnitude;
+            if (dist < 2.1f && dist > 0.01f)
+                pos = playerCamera.position + flat / dist * 2.1f;
+            else if (dist > 9.5f)
+                pos = playerCamera.position + flat / dist * 9.5f;
+            pos.y = anchor.y + Mathf.Sin(Time.time * 2.1f + strafePhase) * 0.07f;
+        }
         transform.position = pos;
 
-        // Player ki taraf munh rakho (sirf yaw — drone ulta nahi hoga)
+        // Drone hamesha SEEDHA rahe (tedha nahi): sirf yaw ghumao,
+        // pitch/roll hamesha zero — munh player ki taraf
         if (playerCamera != null)
         {
             Vector3 look = playerCamera.position - pos;
             look.y = 0f;
             if (look.sqrMagnitude > 0.01f)
-                transform.rotation = Quaternion.LookRotation(look.normalized, Vector3.up);
+            {
+                float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+        }
+        else
+        {
+            Vector3 e = transform.rotation.eulerAngles;
+            transform.rotation = Quaternion.Euler(0f, e.y, 0f);
         }
     }
 
     private void ScheduleReposition()
     {
-        repositionAt = Time.time + 9999f; // drone ek jagah fixed (Tauheed)
+        // Har 7-11 second me nayi jagah (door/nazdeek, side me)
+        repositionAt = Time.time + UnityEngine.Random.Range(7f, 11f);
     }
 
     private void PickNewAnchor()
@@ -369,7 +403,7 @@ public class BotOpponent : MonoBehaviour
                 float dist = flat.magnitude;
                 if (dist < 2.6f || dist > 10.5f) continue;
             }
-            anchor = candidate;
+            targetAnchor = candidate; // anchor dheere-dheere wahan jayega
             return;
         }
     }

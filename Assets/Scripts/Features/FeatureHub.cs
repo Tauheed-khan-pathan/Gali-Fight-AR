@@ -518,6 +518,12 @@ public partial class FeatureHub : MonoBehaviour
         if (boundGun != null)
             boundGun.OnAmmoChanged += OnLocalAmmoChanged;
 
+        // HUD ko gun do — ye call kahin hota hi nahi tha, isliye
+        // TAG/AIM dabane par kuch nahi hota tha (30 Dec 2026:
+        // UIManager.myGun hamesha null tha, firing dead thi)
+        if (UIManager.Instance != null && boundGun != null)
+            UIManager.Instance.BindLocalPlayer(boundGun, boundHealth);
+
         // Selected weapon variant apni gun par lagao
         WeaponCatalog.ApplyTo(boundGun);
         RefreshWeaponChip();

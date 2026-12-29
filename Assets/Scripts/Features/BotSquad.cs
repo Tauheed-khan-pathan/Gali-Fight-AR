@@ -236,7 +236,7 @@ public class BotSquad : MonoBehaviour
         {
             charging[slot] = false;
             if (!waveMode)
-                respawnAt[slot] = Time.time + 3f;
+                respawnAt[slot] = Time.time + 2f; // mara to naya drone 2s me
         }
 
         // Kill feed / score / stats — bilkul asli kill jaisa.

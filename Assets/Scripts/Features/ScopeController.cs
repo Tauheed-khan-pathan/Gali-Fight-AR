@@ -1,11 +1,12 @@
 using TMPro;
+using UnityEngine.XR.ARFoundation;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// ScopeController — firing scope 2x se 10x tak (Tauheed 30 Dec 2026).
-/// HUD par SCOPE button: har tap par zoom badhta hai
-/// 1x -> 2x -> 3x -> ... -> 10x -> 1x. Scope jitna, camera zoom
+/// ScopeController — firing scope sirf 2x, 4x, 8x (Tauheed
+/// 30 Dec 2026). HUD par SCOPE ya AIM button: har tap par zoom
+/// 1x -> 2x -> 4x -> 8x -> 1x. Scope jitna, camera zoom
 /// utna hi: FOV = 2*atan(tan(baseFov/2)/zoom), matlab 2x scope par
 /// cheez screen par dugni badi, 10x par das guna.
 /// Scope on hone par gun center (ADS) me aati hai aur screen par
@@ -17,8 +18,7 @@ using UnityEngine.UI;
 public class ScopeController : MonoBehaviour
 {
     private static ScopeController instance;
-    private static readonly int[] Levels =
-        { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    private static readonly int[] Levels = { 1, 2, 4, 8 };
 
     private int levelIndex;
     private Camera cam;
@@ -77,6 +77,23 @@ public class ScopeController : MonoBehaviour
         scopeLabel = scopeButton.GetComponentInChildren<TMP_Text>();
         scopeButton.onClick.AddListener(CycleScope);
         BuildOverlay(hud.transform);
+        WireAimButton(hud.transform);
+    }
+
+    /// <summary>
+    /// AIM ghaira bhi button hai (Tauheed: AIM kaam nahi karta) —
+    /// dabane par scope cycle hota hai, bilkul SCOPE button jaisa.
+    /// </summary>
+    private void WireAimButton(Transform hud)
+    {
+        Transform aim = hud.Find("AimLabel");
+        if (aim == null || aim.GetComponent<Button>() != null) return;
+        var img = aim.gameObject.AddComponent<Image>();
+        img.color = new Color(0f, 0f, 0f, 0f); // dikhega nahi, sirf touch
+        img.raycastTarget = true;
+        var btn = aim.gameObject.AddComponent<Button>();
+        btn.targetGraphic = img;
+        btn.onClick.AddListener(CycleScope);
     }
 
     private void BuildOverlay(Transform hud)
@@ -161,5 +178,39 @@ public class ScopeController : MonoBehaviour
         // Smooth zoom — ekdum jhatka nahi
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, target,
             Time.deltaTime * 10f);
+        ApplyBackgroundZoom(zoom);
+    }
+
+    private ARCameraBackground arBackground;
+    private float appliedBgZoom = -1f;
+
+    /// <summary>
+    /// Asal camera footage zoom (Tauheed: zoom footage par nahi ho
+    /// raha tha). AR background apni texture se banta hai, FOV se
+    /// nahi badalta — isliye background material ki texture ko
+    /// beech se crop karke bada dikhao: scale 1/zoom, offset beech.
+    /// Fail ho to chup-chaap chhodo, 3D zoom phir bhi chalega.
+    /// </summary>
+    private void ApplyBackgroundZoom(int zoom)
+    {
+        if (Mathf.Approximately(appliedBgZoom, zoom)) return;
+        try
+        {
+            if (arBackground == null && cam != null)
+                arBackground = cam.GetComponent<ARCameraBackground>();
+            if (arBackground == null) return;
+            Material mat = arBackground.material;
+            if (mat == null) return;
+            float scale = 1f / Mathf.Max(1, zoom);
+            float offset = (1f - scale) * 0.5f;
+            mat.mainTextureScale = new Vector2(scale, scale);
+            mat.mainTextureOffset = new Vector2(offset, offset);
+            appliedBgZoom = zoom;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[Scope] AR background zoom fail: " + e.Message);
+            appliedBgZoom = zoom; // baar-baar try mat karo
+        }
     }
 }
