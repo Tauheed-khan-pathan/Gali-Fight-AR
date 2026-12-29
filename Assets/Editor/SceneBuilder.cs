@@ -666,7 +666,7 @@ public static class SceneBuilder
         tmp.fontSize = fontSize;
         tmp.fontStyle = style;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.characterSpacing = style == FontStyles.Bold ? 4f : 0f;
+        tmp.characterSpacing = style == FontStyles.Bold ? 2f : 0f;
         tmp.lineSpacing = 8f;
         tmp.color = Color.white;
         tmp.raycastTarget = false;

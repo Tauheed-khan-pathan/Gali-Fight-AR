@@ -59,7 +59,7 @@ public class AaaUi : MonoBehaviour
         Transform root = splash.transform;
 
         // Background image (sirf background — loading UI upar alag hai)
-        Sprite bgSprite = LoadStartupSprite();
+        Sprite bgSprite = FeatureUi.LoadBackgroundSprite("startup-bg");
         if (bgSprite != null)
         {
             var bgGo = new GameObject("SplashBackground",
@@ -145,27 +145,6 @@ public class AaaUi : MonoBehaviour
             FontStyles.Normal, new Color(0.85f, 0.90f, 0.98f),
             TextAlignmentOptions.Left);
         splash.transform.SetAsLastSibling();
-    }
-
-    private static Sprite LoadStartupSprite()
-    {
-        try
-        {
-            var asset = Resources.Load<TextAsset>("startup-bg");
-            if (asset == null) return null;
-            byte[] bytes = System.Convert.FromBase64String(asset.text);
-            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!tex.LoadImage(bytes)) return null;
-            tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
-            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
-                new Vector2(0.5f, 0.5f), 100f);
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogWarning("[AaaUi] Startup image load fail: " + e.Message);
-            return null;
-        }
     }
 
     // ---------------- Menu music (original, code-synthesized) ----------------
@@ -262,6 +241,25 @@ public class AaaUi : MonoBehaviour
     private void Restyle()
     {
         if (canvasRoot == null) return;
+        // Ek hi font poore game me (Tauheed 29 Dec 2026): har TMP text
+        // wahi font + wahi spacing, button label ek line me
+        if (FeatureUi.Font != null)
+        {
+            foreach (TMP_Text t in canvasRoot.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (t.font != FeatureUi.Font) t.font = FeatureUi.Font;
+                float spacing = t.fontStyle == FontStyles.Bold ? 2f : 0f;
+                if (Mathf.Abs(t.characterSpacing - spacing) > 0.01f)
+                    t.characterSpacing = spacing;
+                if (t.transform.parent != null &&
+                    t.transform.parent.GetComponent<Button>() != null &&
+                    t.textWrappingMode != TextWrappingModes.NoWrap)
+                {
+                    t.textWrappingMode = TextWrappingModes.NoWrap;
+                    t.overflowMode = TextOverflowModes.Ellipsis;
+                }
+            }
+        }
         foreach (Button b in canvasRoot.GetComponentsInChildren<Button>(true))
         {
             var img = b.GetComponent<Image>();
@@ -282,8 +280,8 @@ public class AaaUi : MonoBehaviour
         ChipBehind("KdText", new Vector2(330f, 88f));
         ChipBehind("HealthText", new Vector2(250f, 96f));
         ChipBehind("ModeChip", new Vector2(980f, 76f));
-        ChipBehind("CoinsText", new Vector2(430f, 84f));
-        ChipBehind("ProfileChip", new Vector2(560f, 84f));
+        // Coins/Profile ke peeche chip nahi — header bar pehle se hai,
+        // bade chips nav buttons par chadh rahe the (overlap)
         // AIM gol ghaira
         Transform aim = FindDeep(canvasRoot, "AimLabel");
         if (aim != null && aim.parent.Find("AimRing") == null)

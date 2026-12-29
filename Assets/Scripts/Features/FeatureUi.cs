@@ -168,7 +168,7 @@ public static class FeatureUi
         tmp.color = color ?? Color.white;
         // Typography system: bold heading/label me halki letter-spacing
         // (bade games jaisa), body text normal — padhna aasan rahe.
-        tmp.characterSpacing = style == FontStyles.Bold ? 4f : 0f;
+        tmp.characterSpacing = style == FontStyles.Bold ? 2f : 0f;
         tmp.lineSpacing = 8f;
         tmp.textWrappingMode = TextWrappingModes.Normal;
         tmp.overflowMode = TextOverflowModes.Ellipsis;
@@ -195,9 +195,13 @@ public static class FeatureUi
         srt.offsetMin=Vector2.zero; srt.offsetMax=Vector2.zero;
         var simg=shine.GetComponent<Image>(); simg.color=new Color(1f,1f,1f,0.14f);
         simg.raycastTarget=false; StyleImage(simg);
-        Text(go.transform, "Label", label, fontSize,
+        var labelText = Text(go.transform, "Label", label, fontSize,
             new Vector2(0.5f, 0.5f), new Vector2(btnSize.x - 20f, btnSize.y - 10f),
             FontStyles.Bold);
+        // Button label kabhi do line me na toote (WEAPONS/PRACTICE kat
+        // rahe the) — ek line, zyada lamba ho to ellipsis
+        labelText.textWrappingMode = TextWrappingModes.NoWrap;
+        labelText.overflowMode = TextOverflowModes.Ellipsis;
         var button = go.GetComponent<Button>();
         // Dabane par saaf feedback: rang halka + kinara chamke.
         // Bina feedback ke player ko lagta hai touch kaam nahi kar raha.
@@ -214,6 +218,33 @@ public static class FeatureUi
         outline.effectDistance = new Vector2(2f, -2f);
         button.onClick.AddListener(GameSounds.PlayUi); // har button ki click awaaz
         return button;
+    }
+
+    /// <summary>
+    /// Resources me rakhi base64 JPEG background image ko sprite banao
+    /// (binary push nahi ho sakta, isliye image .txt me hai).
+    /// Startup aur homepage dono yahi tareeka use karte hain.
+    /// </summary>
+    public static Sprite LoadBackgroundSprite(string resourceName)
+    {
+        try
+        {
+            var asset = Resources.Load<TextAsset>(resourceName);
+            if (asset == null) return null;
+            byte[] bytes = System.Convert.FromBase64String(asset.text);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!tex.LoadImage(bytes)) return null;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f), 100f);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[FeatureUi] Background load fail (" +
+                resourceName + "): " + e.Message);
+            return null;
+        }
     }
 
     public static void SetButtonLabel(Button button, string label)

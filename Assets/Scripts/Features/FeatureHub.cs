@@ -154,10 +154,12 @@ public partial class FeatureHub : MonoBehaviour
         // Version label — screen ke upar-baayein kone me hamesha dikhe,
         // taaki Tauheed ko pakka pata chale phone par naya build chala
         // hai ya purana (29 Dec 2026: purana APK install hone ka shak).
+        // Footer ke andar daayein kone me, right-aligned — pehle ye
+        // SETTINGS card par chadh kar kat raha tha
         var versionLabel = FeatureUi.Text(canvasRoot, "VersionLabel",
-            "v" + Application.version, 24f, new Vector2(0.945f, 0.082f),
-            new Vector2(160f, 38f), FontStyles.Bold, FeatureUi.MutedText,
-            TextAlignmentOptions.Left);
+            "v" + Application.version, 22f, new Vector2(0.955f, 0.033f),
+            new Vector2(150f, 38f), FontStyles.Bold, FeatureUi.MutedText,
+            TextAlignmentOptions.Right);
         versionLabel.transform.SetAsLastSibling();
         BuildHudExtras();
         BuildEliminatedOverlay();
@@ -191,11 +193,11 @@ public partial class FeatureHub : MonoBehaviour
         RefreshDailyBadge();
         if (homeXpFill != null)
         {
-            float w = Mathf.Max(10f, 260f * ProgressionStore.RankProgress);
+            float w = Mathf.Max(10f, 240f * ProgressionStore.RankProgress);
             var rt = (RectTransform)homeXpFill.transform;
-            rt.sizeDelta = new Vector2(w, 16f);
+            rt.sizeDelta = new Vector2(w, 10f);
             rt.anchorMin = rt.anchorMax = new Vector2(
-                0.815f - (260f - w) / 2f / 1920f, 0.898f);
+                0.723f - (240f - w) / 2f / 1920f, 0.900f);
         }
     }
 
@@ -268,51 +270,78 @@ public partial class FeatureHub : MonoBehaviour
         menuRoot.transform.SetParent(canvasRoot, false);
         FeatureUi.Stretch(menuRoot);
 
-        // Upar-baayein: avatar chip + naam/rank, uske neeche coins
-        avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
-            new Vector2(0.745f, 0.945f), new Vector2(72f, 72f), PlayerProfileStore.AvatarColor);
-        profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
-            30f, new Vector2(0.815f, 0.952f), new Vector2(220f, 76f),
-            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
-        coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
-            34f, new Vector2(0.908f, 0.945f), new Vector2(120f, 60f),
-            FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
+        // Header bar sabse peeche (baad me bane to avatar/coins ko
+        // dhak deta tha)
+        var topBar = FeatureUi.Box(menuRoot.transform, "TopNavBar",
+            new Vector2(0.5f, 0.945f), new Vector2(1920f, 120f),
+            new Color(0.02f, 0.03f, 0.07f, 0.94f));
+        topBar.sprite = null;
 
-        // XP bar — home dashboard feel (asal ProgressionStore data)
-        FeatureUi.Box(menuRoot.transform, "HomeXpBg", new Vector2(0.815f, 0.898f),
-            new Vector2(260f, 12f), new Color(0f, 0f, 0f, 0.55f));
+        // Daayein: avatar + naam/level, coins, settings gear.
+        // Har cheez ke beech saaf gap — pehle sab ek dusre par tha.
+        avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
+            new Vector2(0.669f, 0.948f), new Vector2(64f, 64f), PlayerProfileStore.AvatarColor);
+        profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
+            27f, new Vector2(0.743f, 0.957f), new Vector2(200f, 64f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        profileChipText.textWrappingMode = TextWrappingModes.NoWrap;
+        coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
+            32f, new Vector2(0.881f, 0.948f), new Vector2(140f, 56f),
+            FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
+        coinsText.textWrappingMode = TextWrappingModes.NoWrap;
+
+        // XP bar profile ke neeche, header ke andar
+        FeatureUi.Box(menuRoot.transform, "HomeXpBg", new Vector2(0.723f, 0.900f),
+            new Vector2(240f, 10f), new Color(0f, 0f, 0f, 0.55f));
         homeXpFill = FeatureUi.Box(menuRoot.transform, "HomeXpFill",
-            new Vector2(0.815f, 0.898f), new Vector2(10f, 12f),
+            new Vector2(0.723f, 0.900f), new Vector2(10f, 10f),
             FeatureUi.ElectricBlue);
 
-        // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
-        // player ko pata chale ye kya hai)
+        // Upar-daayein: settings gear (icon Homepage decor se banta hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
-            "", new Vector2(0.962f, 0.945f), FeatureUi.ButtonDark,
-            new Vector2(88f, 88f), 32f);
+            "", new Vector2(0.956f, 0.945f), FeatureUi.ButtonDark,
+            new Vector2(84f, 84f), 32f);
         settingsBtn.onClick.AddListener(OpenSettings);
 
-        // Upar top navigation (LANDSCAPE lobby — 28 Dec 2026 screenshots)
-        FeatureUi.Box(menuRoot.transform, "TopNavBar",
-            new Vector2(0.5f, 0.945f), new Vector2(1920f, 120f),
-            new Color(0.04f, 0.05f, 0.09f, 1f));
+        // Top navigation: icon upar, chhota label neeche — text ki
+        // jagah icon (Tauheed 29 Dec 2026). Button 128 chauda, beech
+        // me 12px gap, WEAPONS/PRACTICE ab nahi kat-te.
         string[] labels = { "HOME", "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
         for (int i = 0; i < labels.Length; i++)
         {
-            float x = 0.205f + i * 0.079f;
+            float x = 0.173f + i * 0.0729f;
             var btn = FeatureUi.Button(menuRoot.transform, labels[i] + "Button",
                 labels[i], new Vector2(x, 0.945f),
                 i == 0 ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(148f, 92f), 25f);
+                new Vector2(128f, 92f), 19f);
+            var navLabel = btn.GetComponentInChildren<TMP_Text>();
+            if (navLabel != null)
+                FeatureUi.Place(navLabel.gameObject, new Vector2(0.5f, 0.24f),
+                    new Vector2(124f, 32f));
+            BuildNavIcon(btn.transform, i,
+                i == 0 ? Color.white : FeatureUi.NeonCyan);
             int index = i;
             btn.onClick.AddListener(() => OnMenuSideButton(index));
         }
 
         // Daily reward badge — auto popup nahi, home par chhota gold
         // button; dabane par hi reward panel khulta hai
+        // Baayein column me naam input ke neeche — pehle ye bottom
+        // cards (RANKS/STORE) par chadha hua tha
         var dailyBtn = FeatureUi.Button(menuRoot.transform, "DailyRewardBadge",
-            "DAILY REWARD", new Vector2(0.465f, 0.205f), FeatureUi.TacticalOrange,
-            new Vector2(340f, 72f), 30f);
+            "DAILY REWARD", new Vector2(0.20f, 0.385f), FeatureUi.TacticalOrange,
+            new Vector2(340f, 68f), 28f);
+        var dailyLabel = dailyBtn.GetComponentInChildren<TMP_Text>();
+        if (dailyLabel != null)
+            FeatureUi.Place(dailyLabel.gameObject, new Vector2(0.58f, 0.5f),
+                new Vector2(260f, 56f));
+        // Gift icon: dabba + dhakkan + ribbon
+        FeatureUi.Box(dailyBtn.transform, "GiftBox", new Vector2(0.14f, 0.42f),
+            new Vector2(40f, 34f), Color.black);
+        FeatureUi.Box(dailyBtn.transform, "GiftLid", new Vector2(0.14f, 0.68f),
+            new Vector2(48f, 12f), Color.black);
+        FeatureUi.Box(dailyBtn.transform, "GiftRibbon", new Vector2(0.14f, 0.5f),
+            new Vector2(8f, 44f), FeatureUi.TacticalOrange);
         dailyBadge = dailyBtn.gameObject;
         dailyBadgeLabel = dailyBtn.GetComponentInChildren<TMP_Text>();
         if (dailyBadgeLabel != null) dailyBadgeLabel.color = Color.black;
@@ -322,17 +351,88 @@ public partial class FeatureHub : MonoBehaviour
         shareRow = new GameObject("ShareRow", typeof(RectTransform));
         shareRow.transform.SetParent(menuRoot.transform, false);
         FeatureUi.Stretch(shareRow);
+        // Daily badge wali hi jagah (room khulne par daily chhup
+        // jata hai) — dono kabhi saath nahi dikhte
         var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
-            "COPY CODE", new Vector2(0.345f, 0.255f), FeatureUi.ButtonDark,
-            new Vector2(360f, 80f), 34f);
+            "COPY CODE", new Vector2(0.117f, 0.385f), FeatureUi.ButtonDark,
+            new Vector2(300f, 68f), 30f);
         copyBtn.onClick.AddListener(CopyRoomCode);
         var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
-            "SHARE", new Vector2(0.585f, 0.255f), FeatureUi.FightRed,
-            new Vector2(360f, 80f), 34f);
+            "SHARE", new Vector2(0.283f, 0.385f), FeatureUi.FightRed,
+            new Vector2(300f, 68f), 30f);
         shareBtn.onClick.AddListener(ShareRoomCode);
         shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
-            28f, new Vector2(0.465f, 0.20f), new Vector2(700f, 44f));
+            28f, new Vector2(0.20f, 0.21f), new Vector2(620f, 40f));
         shareRow.SetActive(false);
+    }
+
+    /// <summary>Nav button ke upar chhota drawn icon (font glyph nahi).</summary>
+    private static void BuildNavIcon(Transform btn, int index, Color color)
+    {
+        switch (index)
+        {
+            case 0: // HOME: ghar
+                FeatureUi.Box(btn, "IconHouse", new Vector2(0.5f, 0.62f),
+                    new Vector2(34f, 28f), color);
+                var roof = FeatureUi.Box(btn, "IconRoof", new Vector2(0.5f, 0.80f),
+                    new Vector2(34f, 34f), color);
+                roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                break;
+            case 1: // PROFILE: sir + kandhe
+                var head = FeatureUi.Box(btn, "IconHead", new Vector2(0.5f, 0.78f),
+                    new Vector2(26f, 26f), color);
+                FeatureUi.StyleImage(head, true);
+                var body = FeatureUi.Box(btn, "IconBody", new Vector2(0.5f, 0.56f),
+                    new Vector2(44f, 26f), color);
+                FeatureUi.StyleImage(body, true);
+                break;
+            case 2: // WEAPONS: blaster
+                FeatureUi.Box(btn, "IconGunBody", new Vector2(0.46f, 0.72f),
+                    new Vector2(56f, 16f), color);
+                FeatureUi.Box(btn, "IconGunBarrel", new Vector2(0.80f, 0.72f),
+                    new Vector2(20f, 8f), color);
+                var grip = FeatureUi.Box(btn, "IconGunGrip", new Vector2(0.40f, 0.55f),
+                    new Vector2(14f, 24f), color);
+                grip.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+                break;
+            case 3: // SHOP: cart
+                FeatureUi.Box(btn, "IconCart", new Vector2(0.52f, 0.70f),
+                    new Vector2(46f, 28f), color);
+                var wheelL = FeatureUi.Box(btn, "IconWheelL", new Vector2(0.40f, 0.50f),
+                    new Vector2(12f, 12f), color);
+                FeatureUi.StyleImage(wheelL, true);
+                var wheelR = FeatureUi.Box(btn, "IconWheelR", new Vector2(0.66f, 0.50f),
+                    new Vector2(12f, 12f), color);
+                FeatureUi.StyleImage(wheelR, true);
+                break;
+            case 4: // STATS: bars
+                FeatureUi.Box(btn, "IconBar1", new Vector2(0.34f, 0.60f),
+                    new Vector2(12f, 24f), color);
+                FeatureUi.Box(btn, "IconBar2", new Vector2(0.5f, 0.68f),
+                    new Vector2(12f, 40f), color);
+                FeatureUi.Box(btn, "IconBar3", new Vector2(0.66f, 0.64f),
+                    new Vector2(12f, 32f), color);
+                break;
+            case 5: // GUIDE: khuli kitaab
+                var pageL = FeatureUi.Box(btn, "IconPageL", new Vector2(0.40f, 0.68f),
+                    new Vector2(26f, 36f), color);
+                pageL.transform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+                var pageR = FeatureUi.Box(btn, "IconPageR", new Vector2(0.60f, 0.68f),
+                    new Vector2(26f, 36f), color);
+                pageR.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+                break;
+            default: // PRACTICE: nishana (target)
+                var outer = FeatureUi.Box(btn, "IconTarget", new Vector2(0.5f, 0.68f),
+                    new Vector2(42f, 42f), color);
+                FeatureUi.StyleImage(outer, true);
+                var inner = FeatureUi.Box(btn, "IconTargetIn", new Vector2(0.5f, 0.68f),
+                    new Vector2(24f, 24f), FeatureUi.ButtonDark);
+                FeatureUi.StyleImage(inner, true);
+                var dot = FeatureUi.Box(btn, "IconTargetDot", new Vector2(0.5f, 0.68f),
+                    new Vector2(10f, 10f), FeatureUi.FightRed);
+                FeatureUi.StyleImage(dot, true);
+                break;
+        }
     }
 
     private void OnMenuSideButton(int index)

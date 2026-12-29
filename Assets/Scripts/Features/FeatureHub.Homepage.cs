@@ -27,6 +27,7 @@ public partial class FeatureHub
     private static readonly Color NeonAmber = new Color(1f, 0.68f, 0.10f, 1f);
 
     private RectTransform neonCharacter;
+    private RectTransform neonPhotoBg;
     private RectTransform neonCreatePanel;
     private RectTransform neonJoinPanel;
     private TMP_Text neonStatusText;
@@ -42,13 +43,81 @@ public partial class FeatureHub
         Transform menu = menuPanelGo.transform;
         menuPanelGo.GetComponent<Image>().color = NeonBg;
 
-        BuildNeonArena(menu);
-        BuildNeonCharacter(menu);
+        // Tauheed ki select ki hui photo (armored player, laal visor)
+        // homepage background hai; photo na mile to purana code-art
+        // arena fallback hai taaki screen khaali na dikhe
+        if (!BuildPhotoBackground(menu))
+        {
+            BuildNeonArena(menu);
+            BuildNeonCharacter(menu);
+        }
         RestyleNeonMenuControls(menu);
         BuildNeonHeaderDecor();
         BuildNeonBottomCards();
         BuildNeonFooter();
         neonAnimT = 0f;
+    }
+
+    // ------------------------------------------------------------------
+    // Photo background — Tauheed select Photo 2 (29 Dec 2026):
+    // armored player laal visor. 1280x720 JPEG base64 text
+    // Resources/home-bg.txt me hai (binary push nahi ho sakta).
+    // Cover positioning, stretch nahi; halka dark overlay taaki
+    // logo/buttons saaf padhen, character beech me dikhta rahe.
+    // ------------------------------------------------------------------
+    private bool BuildPhotoBackground(Transform menu)
+    {
+        Sprite sprite = FeatureUi.LoadBackgroundSprite("home-bg");
+        if (sprite == null) return false;
+
+        var bg = new GameObject("HomePhotoBg", typeof(RectTransform));
+        bg.transform.SetParent(menu, false);
+        FeatureUi.Stretch(bg);
+        bg.transform.SetAsFirstSibling();
+        Transform b = bg.transform;
+
+        var imgGo = new GameObject("HomePhoto", typeof(RectTransform),
+            typeof(Image));
+        imgGo.transform.SetParent(b, false);
+        neonPhotoBg = (RectTransform)imgGo.transform;
+        neonPhotoBg.anchorMin = neonPhotoBg.anchorMax = new Vector2(0.5f, 0.5f);
+        neonPhotoBg.pivot = new Vector2(0.5f, 0.5f);
+        // Cover: 1920x1080 bhare, aspect na bigde (halka crop chalega)
+        float imgAspect = sprite.rect.width / sprite.rect.height;
+        float w = 1920f;
+        float h = w / imgAspect;
+        if (h < 1080f) { h = 1080f; w = h * imgAspect; }
+        neonPhotoBg.sizeDelta = new Vector2(w, h);
+        var img = imgGo.GetComponent<Image>();
+        img.sprite = sprite;
+        img.preserveAspect = false; // size hi cover hisaab se hai
+        img.raycastTarget = false;
+
+        // Halka dark overlay poori screen par
+        var overlay = Decor(b, "HomePhotoOverlay", new Vector2(0.5f, 0.5f),
+            new Vector2(1920f, 1080f), new Color(0.01f, 0.02f, 0.05f, 0.18f));
+        overlay.sprite = null;
+        // Baayein zyada andhera — logo/naam wahan padhna aasan ho
+        for (int i = 0; i < 4; i++)
+        {
+            var shade = Decor(b, "HomeShadeL" + i,
+                new Vector2(0.10f + i * 0.09f, 0.5f), new Vector2(200f, 1080f),
+                new Color(0f, 0f, 0.02f, 0.42f - i * 0.10f));
+            shade.sprite = null;
+        }
+        // Neeche gradient — bottom cards/footer saaf dikhen
+        for (int i = 0; i < 3; i++)
+        {
+            var shade = Decor(b, "HomeShadeB" + i,
+                new Vector2(0.5f, 0.05f + i * 0.07f), new Vector2(1920f, 90f),
+                new Color(0f, 0f, 0.02f, 0.40f - i * 0.12f));
+            shade.sprite = null;
+        }
+        // Daayein halka shade — CREATE/JOIN panels ke peeche
+        var shadeR = Decor(b, "HomeShadeR", new Vector2(0.85f, 0.55f),
+            new Vector2(700f, 760f), new Color(0f, 0f, 0.02f, 0.22f));
+        shadeR.sprite = null;
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -265,12 +334,14 @@ public partial class FeatureHub
         {
             var title = titleT.GetComponent<TMP_Text>();
             title.text = "GALI\nFIGHT <color=#FF1A26>AR</color>";
-            title.fontSize = 118f;
+            title.fontSize = 100f;
             title.color = NeonSilver;
             title.alignment = TextAlignmentOptions.Center;
             title.lineSpacing = -12f;
-            FeatureUi.Place(titleT.gameObject, new Vector2(0.465f, 0.605f),
-                new Vector2(640f, 270f));
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            // Baayein dark hisse me logo, character beech me saaf dikhe
+            FeatureUi.Place(titleT.gameObject, new Vector2(0.20f, 0.70f),
+                new Vector2(620f, 230f));
             var shadow = titleT.gameObject.GetComponent<Shadow>();
             if (shadow == null) shadow = titleT.gameObject.AddComponent<Shadow>();
             shadow.effectColor = new Color(0f, 0.6f, 0.9f, 0.45f);
@@ -281,32 +352,33 @@ public partial class FeatureHub
         {
             var tag = tagT.GetComponent<TMP_Text>();
             tag.text = "REAL ROOM. REAL FRIENDS. <color=#FF1A26>LASER TAG.</color>";
-            tag.fontSize = 33f;
+            tag.fontSize = 27f;
             tag.color = Color.white;
-            FeatureUi.Place(tagT.gameObject, new Vector2(0.465f, 0.445f),
-                new Vector2(700f, 52f));
+            tag.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Place(tagT.gameObject, new Vector2(0.20f, 0.555f),
+                new Vector2(640f, 48f));
         }
         // Logo ke upar/neeche neon lakeerein
-        Decor(menu, "LogoLineTop", new Vector2(0.465f, 0.745f),
-            new Vector2(560f, 5f), NeonRedGlow);
-        Decor(menu, "LogoLineBottom", new Vector2(0.465f, 0.415f),
-            new Vector2(560f, 4f), NeonRedGlow);
+        Decor(menu, "LogoLineTop", new Vector2(0.20f, 0.815f),
+            new Vector2(520f, 5f), NeonRedGlow);
+        Decor(menu, "LogoLineBottom", new Vector2(0.20f, 0.525f),
+            new Vector2(480f, 4f), NeonRedGlow);
 
         // Naam input logo ke neeche beech me
         Transform nameT = menu.Find("NameInput");
         if (nameT != null)
         {
-            FeatureUi.Place(nameT.gameObject, new Vector2(0.465f, 0.345f),
-                new Vector2(520f, 84f));
-            StyleInput(nameT, NeonCyanGlow);
+            FeatureUi.Place(nameT.gameObject, new Vector2(0.20f, 0.475f),
+                new Vector2(520f, 80f));
+            StyleInput(nameT, NeonCyanGlow, 520f);
         }
 
         // CREATE ROOM — bada cyan panel daayein
         Transform createT = menu.Find("CreateRoomButton");
         if (createT != null)
         {
-            FeatureUi.Place(createT.gameObject, new Vector2(0.815f, 0.645f),
-                new Vector2(620f, 155f));
+            FeatureUi.Place(createT.gameObject, new Vector2(0.815f, 0.685f),
+                new Vector2(620f, 150f));
             StyleNeonPanel(createT, new Color(0.01f, 0.10f, 0.16f, 0.96f),
                 NeonCyanGlow, "CREATE ROOM", "Start a new room");
             neonCreatePanel = (RectTransform)createT;
@@ -317,8 +389,8 @@ public partial class FeatureHub
         Transform joinT = menu.Find("JoinRoomButton");
         if (joinT != null)
         {
-            FeatureUi.Place(joinT.gameObject, new Vector2(0.815f, 0.455f),
-                new Vector2(620f, 155f));
+            FeatureUi.Place(joinT.gameObject, new Vector2(0.815f, 0.515f),
+                new Vector2(620f, 150f));
             StyleNeonPanel(joinT, new Color(0.14f, 0.015f, 0.03f, 0.96f),
                 NeonRedGlow, "JOIN ROOM", "Enter room code");
             neonJoinPanel = (RectTransform)joinT;
@@ -326,9 +398,9 @@ public partial class FeatureHub
         Transform codeT = menu.Find("CodeInput");
         if (codeT != null)
         {
-            FeatureUi.Place(codeT.gameObject, new Vector2(0.815f, 0.345f),
-                new Vector2(520f, 84f));
-            StyleInput(codeT, NeonRedGlow);
+            FeatureUi.Place(codeT.gameObject, new Vector2(0.815f, 0.405f),
+                new Vector2(520f, 76f));
+            StyleInput(codeT, NeonRedGlow, 520f);
             var codeInput = codeT.GetComponent<TMP_InputField>();
             if (codeInput != null)
             {
@@ -347,8 +419,8 @@ public partial class FeatureHub
         Transform startT = menu.Find("StartMatchButton");
         if (startT != null)
         {
-            FeatureUi.Place(startT.gameObject, new Vector2(0.815f, 0.245f),
-                new Vector2(620f, 110f));
+            FeatureUi.Place(startT.gameObject, new Vector2(0.815f, 0.305f),
+                new Vector2(620f, 92f));
             var img = startT.GetComponent<Image>();
             if (img != null) img.color = new Color(0.02f, 0.35f, 0.28f, 1f);
             AddOutline(startT.gameObject, NeonCyanGlow);
@@ -357,12 +429,12 @@ public partial class FeatureHub
         // Room code + player count beech me naam ke neeche
         Transform roomCodeT = menu.Find("RoomCodeText");
         if (roomCodeT != null)
-            FeatureUi.Place(roomCodeT.gameObject, new Vector2(0.465f, 0.262f),
-                new Vector2(640f, 70f));
+            FeatureUi.Place(roomCodeT.gameObject, new Vector2(0.20f, 0.315f),
+                new Vector2(620f, 60f));
         Transform countT = menu.Find("PlayerCountText");
         if (countT != null)
-            FeatureUi.Place(countT.gameObject, new Vector2(0.465f, 0.205f),
-                new Vector2(640f, 56f));
+            FeatureUi.Place(countT.gameObject, new Vector2(0.20f, 0.262f),
+                new Vector2(620f, 48f));
 
         // Status footer me chala gaya (BuildNeonFooter use uthata hai)
         Transform statusT = menu.Find("MenuStatusText");
@@ -372,12 +444,13 @@ public partial class FeatureHub
             status.fontSize = 30f;
             status.alignment = TextAlignmentOptions.Left;
             status.color = NeonSilver;
-            FeatureUi.Place(statusT.gameObject, new Vector2(0.52f, 0.033f),
-                new Vector2(760f, 48f));
+            status.textWrappingMode = TextWrappingModes.NoWrap;
+            FeatureUi.Place(statusT.gameObject, new Vector2(0.47f, 0.033f),
+                new Vector2(620f, 48f));
         }
     }
 
-    private void StyleInput(Transform inputT, Color accent)
+    private void StyleInput(Transform inputT, Color accent, float width)
     {
         var img = inputT.GetComponent<Image>();
         if (img != null)
@@ -386,6 +459,17 @@ public partial class FeatureHub
             FeatureUi.StyleImage(img);
         }
         AddOutline(inputT.gameObject, accent);
+        // Andar ka text purani 760 chaudi size par atka tha, isliye
+        // "Your name" ka "ame" aur "Room code" ka aadha hissa kat
+        // raha tha — input ki asal chaudai ke hisaab se karo
+        foreach (TMP_Text inner in inputT.GetComponentsInChildren<TMP_Text>(true))
+        {
+            var rt = (RectTransform)inner.transform;
+            rt.sizeDelta = new Vector2(width - 56f, 64f);
+            inner.fontSize = 36f;
+            inner.textWrappingMode = TextWrappingModes.NoWrap;
+            inner.overflowMode = TextOverflowModes.Ellipsis;
+        }
     }
 
     private void StyleNeonPanel(Transform btnT, Color fill, Color accent,
@@ -407,17 +491,20 @@ public partial class FeatureHub
         var label = btnT.GetComponentInChildren<TMP_Text>();
         if (label != null)
         {
-            label.text = heading + "\n<size=30><color=#C7D2E4>" + sub +
+            label.text = heading + "\n<size=26><color=#C7D2E4>" + sub +
                          "</color></size>";
-            label.fontSize = 58f;
+            label.fontSize = 48f;
             label.alignment = TextAlignmentOptions.Left;
             label.lineSpacing = 6f;
-            FeatureUi.Place(label.gameObject, new Vector2(0.56f, 0.5f),
-                new Vector2(460f, 140f));
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            // Icon (baayein ~135px) aur chevron (daayein) ke beech
+            // saaf gap ke saath
+            FeatureUi.Place(label.gameObject, new Vector2(0.575f, 0.5f),
+                new Vector2(370f, 130f));
         }
         // Daayein chevron
-        FeatureUi.Text(btnT, "Chevron", ">", 64f, new Vector2(0.93f, 0.5f),
-            new Vector2(60f, 90f), FontStyles.Bold, accent);
+        FeatureUi.Text(btnT, "Chevron", ">", 56f, new Vector2(0.945f, 0.5f),
+            new Vector2(44f, 80f), FontStyles.Bold, accent);
         // Baayein icon: create = teen gole (players), join = teer
         if (heading.StartsWith("CREATE"))
         {
@@ -457,13 +544,16 @@ public partial class FeatureHub
     private void BuildNeonHeaderDecor()
     {
         Transform root = menuRoot.transform;
-        FeatureUi.Text(root, "HeaderLogo",
-            "GALI FIGHT <color=#FF1A26>AR</color>", 40f,
-            new Vector2(0.082f, 0.945f), new Vector2(300f, 80f),
-            FontStyles.Bold, NeonSilver);
-        Decor(root, "CoinIcon", new Vector2(0.868f, 0.945f),
+        // Do line ka logo — ek line me "GALI FIGH..." kat raha tha
+        var headerLogo = FeatureUi.Text(root, "HeaderLogo",
+            "GALI FIGHT\n<color=#FF1A26>AR</color>", 30f,
+            new Vector2(0.068f, 0.945f), new Vector2(220f, 88f),
+            FontStyles.Bold, NeonSilver, TextAlignmentOptions.Left);
+        headerLogo.textWrappingMode = TextWrappingModes.NoWrap;
+        headerLogo.lineSpacing = -6f;
+        Decor(root, "CoinIcon", new Vector2(0.833f, 0.948f),
             new Vector2(34f, 34f), NeonAmber, true);
-        Decor(root, "CoinIconInner", new Vector2(0.868f, 0.945f),
+        Decor(root, "CoinIconInner", new Vector2(0.833f, 0.948f),
             new Vector2(20f, 20f), new Color(0.85f, 0.52f, 0.05f, 1f), true);
         Decor(root, "HeaderEdgeRed", new Vector2(0.5f, 0.888f),
             new Vector2(1920f, 4f), new Color(1f, 0.1f, 0.16f, 0.7f));
@@ -517,15 +607,66 @@ public partial class FeatureHub
         AddOutline(btnT.gameObject, accent);
         Decor(btnT, "CardBar", new Vector2(0.035f, 0.5f),
             new Vector2(10f, 90f), accent);
+        DrawCardIcon(btnT, heading, accent);
         var label = btnT.GetComponentInChildren<TMP_Text>();
         if (label != null)
         {
-            label.text = heading + "\n<size=25><color=#A9B7CC>" + sub +
+            label.text = heading + "\n<size=22><color=#A9B7CC>" + sub +
                          "</color></size>";
-            label.fontSize = 42f;
+            label.fontSize = 38f;
             label.alignment = TextAlignmentOptions.Left;
-            FeatureUi.Place(label.gameObject, new Vector2(0.56f, 0.5f),
-                new Vector2(320f, 100f));
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            // Icon ke daayein, card ke andar gap ke saath
+            FeatureUi.Place(label.gameObject, new Vector2(0.60f, 0.5f),
+                new Vector2(280f, 96f));
+        }
+    }
+
+    /// <summary>Bottom card ka drawn icon (text ki jagah icon).</summary>
+    private static void DrawCardIcon(Transform btnT, string heading, Color accent)
+    {
+        Vector2 c = new Vector2(0.14f, 0.5f); // card ke baayein
+        switch (heading)
+        {
+            case "MODES": // crosshair
+                var ring = Decor(btnT, "CardIconRing", c,
+                    new Vector2(52f, 52f), accent, true);
+                var hole = Decor(btnT, "CardIconHole", c,
+                    new Vector2(36f, 36f), new Color(0.05f, 0.02f, 0.03f, 1f), true);
+                Decor(btnT, "CardIconDot", c, new Vector2(10f, 10f), accent, true);
+                Decor(btnT, "CardIconTickT", new Vector2(0.14f, 0.82f),
+                    new Vector2(6f, 18f), accent);
+                Decor(btnT, "CardIconTickB", new Vector2(0.14f, 0.18f),
+                    new Vector2(6f, 18f), accent);
+                break;
+            case "RANKS": // trophy
+                Decor(btnT, "CardIconCup", new Vector2(0.14f, 0.62f),
+                    new Vector2(48f, 40f), accent);
+                Decor(btnT, "CardIconStem", new Vector2(0.14f, 0.36f),
+                    new Vector2(12f, 22f), accent);
+                Decor(btnT, "CardIconBase", new Vector2(0.14f, 0.22f),
+                    new Vector2(40f, 10f), accent);
+                break;
+            case "STORE": // cart
+                Decor(btnT, "CardIconCart", new Vector2(0.15f, 0.60f),
+                    new Vector2(54f, 34f), accent);
+                Decor(btnT, "CardIconWheelL", new Vector2(0.10f, 0.32f),
+                    new Vector2(14f, 14f), accent, true);
+                Decor(btnT, "CardIconWheelR", new Vector2(0.20f, 0.32f),
+                    new Vector2(14f, 14f), accent, true);
+                break;
+            default: // SETTINGS gear
+                for (int i = 0; i < 4; i++)
+                {
+                    var spoke = Decor(btnT, "CardGearSpoke" + i, c,
+                        new Vector2(56f, 14f), accent);
+                    spoke.transform.localRotation =
+                        Quaternion.Euler(0f, 0f, i * 45f);
+                }
+                Decor(btnT, "CardGearHub", c, new Vector2(36f, 36f), accent, true);
+                Decor(btnT, "CardGearHole", c, new Vector2(16f, 16f),
+                    new Color(0.05f, 0.06f, 0.11f, 1f), true);
+                break;
         }
     }
 
@@ -542,11 +683,14 @@ public partial class FeatureHub
         neonStatusDot = Decor(root, "StatusDot", new Vector2(0.035f, 0.033f),
             new Vector2(22f, 22f), NeonAmber, true);
         neonStatusText = FeatureUi.Text(root, "ConnectionStatus", "CONNECTING...",
-            30f, new Vector2(0.145f, 0.033f), new Vector2(380f, 48f),
+            28f, new Vector2(0.145f, 0.033f), new Vector2(360f, 48f),
             FontStyles.Bold, NeonAmber, TextAlignmentOptions.Left);
-        FeatureUi.Text(root, "FooterMotto", "FIGHT  •  CONNECT  •  WIN", 28f,
-            new Vector2(0.86f, 0.033f), new Vector2(480f, 48f),
+        neonStatusText.textWrappingMode = TextWrappingModes.NoWrap;
+        var motto = FeatureUi.Text(root, "FooterMotto",
+            "FIGHT  •  CONNECT  •  WIN", 26f,
+            new Vector2(0.795f, 0.033f), new Vector2(400f, 48f),
             FontStyles.Bold, NeonSilver);
+        motto.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
     // ------------------------------------------------------------------
@@ -563,6 +707,11 @@ public partial class FeatureHub
             if (neonCharacter != null)
                 neonCharacter.anchoredPosition =
                     new Vector2((1f - ease) * -90f, 0f);
+            if (neonPhotoBg != null)
+            {
+                float zoom = 1.04f - 0.04f * ease;
+                neonPhotoBg.localScale = new Vector3(zoom, zoom, 1f);
+            }
             float s = 0.96f + 0.04f * ease;
             if (neonCreatePanel != null)
                 neonCreatePanel.localScale = new Vector3(s, s, 1f);

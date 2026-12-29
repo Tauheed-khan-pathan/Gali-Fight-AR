@@ -29,3 +29,5 @@
 - [ ] v1.13 build green + phone verify (homepage screenshot Design 04 se compare)
 - [x] v1.14 startup/loading background: Tauheed ki arena image (1280x720 optimized JPEG base64 text Resources/startup-bg.txt, binary push nahi), cover aspect, slow zoom/pan, fog, particles, light variation, loading UI alag upar
 - [ ] v1.14 build green + phone verify (splash + homepage)
+- [x] v1.15 homepage photo background + overlap fix (29 Dec 2026, Tauheed select Photo 2 armored player laal visor): 1280x720 JPEG base64 Resources/home-bg.txt, cover, dark overlay/gradient, logo baayein; nav icon+chhota label (128 chauda, 12px gap), bottom card icons, CREATE/JOIN label icon se alag, daily badge baayein column (cards se hata), version label footer me right-aligned, input andar ka text sahi chaudai (placeholder katna band), header logo do line, ek hi font poore game me enforce (AaaUi scan), button label ek line NoWrap
+- [ ] v1.15 build green + phone verify (homepage screenshot, overlap check)
