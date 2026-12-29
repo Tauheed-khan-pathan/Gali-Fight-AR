@@ -20,7 +20,7 @@ PlayerSettings:
   # Cloud build (CloudBuild.cs) har build par version code khud badha
   # deta hai taaki naya APK phone par purane ko hamesha replace kare.
   # Ye sirf local Editor build ke liye base number hai.
-  bundleVersion: 1.15
+  bundleVersion: 1.17
   AndroidBundleVersionCode: 6
   applicationIdentifier:
     Android: com.shaheenenterprises.galifightar

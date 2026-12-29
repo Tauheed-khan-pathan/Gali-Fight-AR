@@ -31,3 +31,7 @@
 - [ ] v1.14 build green + phone verify (splash + homepage)
 - [x] v1.15 homepage photo background + overlap fix (29 Dec 2026, Tauheed select Photo 2 armored player laal visor): 1280x720 JPEG base64 Resources/home-bg.txt, cover, dark overlay/gradient, logo baayein; nav icon+chhota label (128 chauda, 12px gap), bottom card icons, CREATE/JOIN label icon se alag, daily badge baayein column (cards se hata), version label footer me right-aligned, input andar ka text sahi chaudai (placeholder katna band), header logo do line, ek hi font poore game me enforce (AaaUi scan), button label ek line NoWrap
 - [ ] v1.15 build green + phone verify (homepage screenshot, overlap check)
+- [x] v1.15 homepage photo background (Tauheed select Photo 2 armored player), overlap fix, icons, ek font
+- [x] v1.16 master redesign homepage code (JOIN upar laal, CREATE cyan, saaf header, bottom nav 5 + EXIT confirm) — push card decline hua tha
+- [x] v1.17 real professional icons har jagah (32 icon images base64 Resources/icons.txt, code-drawn icons hate), neeche ki footer line poori hati (Ready to Play / FIGHT CONNECT WIN), status sirf header dot, buttons gap/overlap check
+- [ ] v1.17 build green + phone verify (homepage + HUD screenshot)

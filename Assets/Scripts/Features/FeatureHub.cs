@@ -281,6 +281,8 @@ public partial class FeatureHub : MonoBehaviour
         // Har cheez ke beech saaf gap — pehle sab ek dusre par tha.
         avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
             new Vector2(0.669f, 0.948f), new Vector2(64f, 64f), PlayerProfileStore.AvatarColor);
+        FeatureUi.Icon(menuRoot.transform, "profile",
+            new Vector2(0.669f, 0.948f), 52f, Color.white);
         profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
             27f, new Vector2(0.743f, 0.957f), new Vector2(200f, 64f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
@@ -335,13 +337,9 @@ public partial class FeatureHub : MonoBehaviour
         if (dailyLabel != null)
             FeatureUi.Place(dailyLabel.gameObject, new Vector2(0.58f, 0.5f),
                 new Vector2(260f, 56f));
-        // Gift icon: dabba + dhakkan + ribbon
-        FeatureUi.Box(dailyBtn.transform, "GiftBox", new Vector2(0.14f, 0.42f),
-            new Vector2(40f, 34f), Color.black);
-        FeatureUi.Box(dailyBtn.transform, "GiftLid", new Vector2(0.14f, 0.68f),
-            new Vector2(48f, 12f), Color.black);
-        FeatureUi.Box(dailyBtn.transform, "GiftRibbon", new Vector2(0.14f, 0.5f),
-            new Vector2(8f, 44f), FeatureUi.TacticalOrange);
+        // Real gift icon image
+        FeatureUi.Icon(dailyBtn.transform, "gift", new Vector2(0.14f, 0.5f),
+            48f, Color.black);
         dailyBadge = dailyBtn.gameObject;
         dailyBadgeLabel = dailyBtn.GetComponentInChildren<TMP_Text>();
         if (dailyBadgeLabel != null) dailyBadgeLabel.color = Color.black;
@@ -356,83 +354,34 @@ public partial class FeatureHub : MonoBehaviour
         var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
             "COPY CODE", new Vector2(0.117f, 0.385f), FeatureUi.ButtonDark,
             new Vector2(300f, 68f), 30f);
+        FeatureUi.Icon(copyBtn.transform, "copy", new Vector2(0.16f, 0.5f),
+            42f, FeatureUi.NeonCyan);
+        var copyLabel = copyBtn.GetComponentInChildren<TMP_Text>();
+        if (copyLabel != null)
+            FeatureUi.Place(copyLabel.gameObject, new Vector2(0.60f, 0.5f),
+                new Vector2(220f, 56f));
         copyBtn.onClick.AddListener(CopyRoomCode);
         var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
             "SHARE", new Vector2(0.283f, 0.385f), FeatureUi.FightRed,
             new Vector2(300f, 68f), 30f);
+        FeatureUi.Icon(shareBtn.transform, "share", new Vector2(0.16f, 0.5f),
+            42f, Color.white);
+        var shareLabel = shareBtn.GetComponentInChildren<TMP_Text>();
+        if (shareLabel != null)
+            FeatureUi.Place(shareLabel.gameObject, new Vector2(0.60f, 0.5f),
+                new Vector2(220f, 56f));
         shareBtn.onClick.AddListener(ShareRoomCode);
         shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
             28f, new Vector2(0.20f, 0.21f), new Vector2(620f, 40f));
         shareRow.SetActive(false);
     }
 
-    /// <summary>Nav button ke upar chhota drawn icon (font glyph nahi).</summary>
+    /// <summary>Nav button ke upar real professional icon image.</summary>
     private static void BuildNavIcon(Transform btn, int index, Color color)
     {
-        switch (index)
-        {
-            case 0: // HOME: ghar
-                FeatureUi.Box(btn, "IconHouse", new Vector2(0.5f, 0.62f),
-                    new Vector2(34f, 28f), color);
-                var roof = FeatureUi.Box(btn, "IconRoof", new Vector2(0.5f, 0.80f),
-                    new Vector2(34f, 34f), color);
-                roof.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                break;
-            case 1: // PROFILE: sir + kandhe
-                var head = FeatureUi.Box(btn, "IconHead", new Vector2(0.5f, 0.78f),
-                    new Vector2(26f, 26f), color);
-                FeatureUi.StyleImage(head, true);
-                var body = FeatureUi.Box(btn, "IconBody", new Vector2(0.5f, 0.56f),
-                    new Vector2(44f, 26f), color);
-                FeatureUi.StyleImage(body, true);
-                break;
-            case 2: // WEAPONS: blaster
-                FeatureUi.Box(btn, "IconGunBody", new Vector2(0.46f, 0.72f),
-                    new Vector2(56f, 16f), color);
-                FeatureUi.Box(btn, "IconGunBarrel", new Vector2(0.80f, 0.72f),
-                    new Vector2(20f, 8f), color);
-                var grip = FeatureUi.Box(btn, "IconGunGrip", new Vector2(0.40f, 0.55f),
-                    new Vector2(14f, 24f), color);
-                grip.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
-                break;
-            case 3: // SHOP: cart
-                FeatureUi.Box(btn, "IconCart", new Vector2(0.52f, 0.70f),
-                    new Vector2(46f, 28f), color);
-                var wheelL = FeatureUi.Box(btn, "IconWheelL", new Vector2(0.40f, 0.50f),
-                    new Vector2(12f, 12f), color);
-                FeatureUi.StyleImage(wheelL, true);
-                var wheelR = FeatureUi.Box(btn, "IconWheelR", new Vector2(0.66f, 0.50f),
-                    new Vector2(12f, 12f), color);
-                FeatureUi.StyleImage(wheelR, true);
-                break;
-            case 4: // STATS: bars
-                FeatureUi.Box(btn, "IconBar1", new Vector2(0.34f, 0.60f),
-                    new Vector2(12f, 24f), color);
-                FeatureUi.Box(btn, "IconBar2", new Vector2(0.5f, 0.68f),
-                    new Vector2(12f, 40f), color);
-                FeatureUi.Box(btn, "IconBar3", new Vector2(0.66f, 0.64f),
-                    new Vector2(12f, 32f), color);
-                break;
-            case 5: // GUIDE: khuli kitaab
-                var pageL = FeatureUi.Box(btn, "IconPageL", new Vector2(0.40f, 0.68f),
-                    new Vector2(26f, 36f), color);
-                pageL.transform.localRotation = Quaternion.Euler(0f, 0f, 8f);
-                var pageR = FeatureUi.Box(btn, "IconPageR", new Vector2(0.60f, 0.68f),
-                    new Vector2(26f, 36f), color);
-                pageR.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
-                break;
-            default: // PRACTICE: nishana (target)
-                var outer = FeatureUi.Box(btn, "IconTarget", new Vector2(0.5f, 0.68f),
-                    new Vector2(42f, 42f), color);
-                FeatureUi.StyleImage(outer, true);
-                var inner = FeatureUi.Box(btn, "IconTargetIn", new Vector2(0.5f, 0.68f),
-                    new Vector2(24f, 24f), FeatureUi.ButtonDark);
-                FeatureUi.StyleImage(inner, true);
-                var dot = FeatureUi.Box(btn, "IconTargetDot", new Vector2(0.5f, 0.68f),
-                    new Vector2(10f, 10f), FeatureUi.FightRed);
-                FeatureUi.StyleImage(dot, true);
-                break;
-        }
+        string[] icons = { "home", "profile", "weapons", "shop",
+                           "stats", "guide", "practice" };
+        FeatureUi.Icon(btn, icons[index], new Vector2(0.5f, 0.68f), 46f, color);
     }
 
     private void OnMenuSideButton(int index)

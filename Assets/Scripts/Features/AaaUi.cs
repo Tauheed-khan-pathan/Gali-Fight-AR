@@ -280,6 +280,33 @@ public class AaaUi : MonoBehaviour
         ChipBehind("KdText", new Vector2(330f, 88f));
         ChipBehind("HealthText", new Vector2(250f, 96f));
         ChipBehind("ModeChip", new Vector2(980f, 76f));
+        // HUD chips me real professional icons (Tauheed 29 Dec 2026)
+        HudIcon("TimerText", "clock", -138f, FeatureUi.NeonCyan);
+        HudIcon("ScoreText", "star", -118f, FeatureUi.Gold);
+        HudIcon("AmmoText", "ammo", -138f, FeatureUi.Gold);
+        HudIcon("KdText", "skull", -128f, FeatureUi.FightRed);
+        HudIcon("HealthText", "heart", -92f, FeatureUi.FightRed);
+        // TAG button par crosshair, RELOAD par reload icon
+        Transform fire = FindDeep(canvasRoot, "FireButton");
+        if (fire != null && fire.Find("Icon_crosshair") == null)
+        {
+            FeatureUi.Icon(fire, "crosshair", new Vector2(0.5f, 0.70f),
+                92f, Color.white);
+            var fireLabel = fire.GetComponentInChildren<TMP_Text>();
+            if (fireLabel != null)
+                FeatureUi.Place(fireLabel.gameObject, new Vector2(0.5f, 0.30f),
+                    new Vector2(240f, 80f));
+        }
+        Transform reload = FindDeep(canvasRoot, "ReloadButton");
+        if (reload != null && reload.Find("Icon_reload") == null)
+        {
+            FeatureUi.Icon(reload, "reload", new Vector2(0.17f, 0.5f),
+                54f, FeatureUi.NeonCyan);
+            var reloadLabel = reload.GetComponentInChildren<TMP_Text>();
+            if (reloadLabel != null)
+                FeatureUi.Place(reloadLabel.gameObject, new Vector2(0.60f, 0.5f),
+                    new Vector2(200f, 80f));
+        }
         // Coins/Profile ke peeche chip nahi — header bar pehle se hai,
         // bade chips nav buttons par chadh rahe the (overlap)
         // AIM gol ghaira
@@ -300,7 +327,24 @@ public class AaaUi : MonoBehaviour
             var outline = ring.AddComponent<Outline>();
             outline.effectColor = new Color(0.13f, 0.83f, 0.93f, 0.8f);
             outline.effectDistance = new Vector2(3f, -3f);
+            // AIM ghaira ke andar real target icon, label neeche
+            Vector2 aimAnchor = art.anchorMin;
+            aimAnchor.y += 42f / 1080f;
+            FeatureUi.Icon(aim.parent, "practice", aimAnchor, 92f,
+                FeatureUi.NeonCyan);
+            art.anchoredPosition = new Vector2(0f, -72f);
         }
+    }
+
+    /// <summary>HUD text ke baayein real icon (ek hi baar lagta hai).</summary>
+    private void HudIcon(string textName, string icon, float dxPx, Color color)
+    {
+        Transform t = FindDeep(canvasRoot, textName);
+        if (t == null || t.parent.Find("Icon_" + icon) != null) return;
+        var rt = (RectTransform)t;
+        Vector2 anchor = rt.anchorMin;
+        anchor.x += dxPx / 1920f;
+        FeatureUi.Icon(t.parent, icon, anchor, 48f, color);
     }
 
     private void ChipBehind(string name, Vector2 size)

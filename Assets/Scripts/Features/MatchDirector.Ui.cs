@@ -150,8 +150,10 @@ public partial class MatchDirector
         announcementSubText.gameObject.SetActive(false);
 
         var pauseBtn = FeatureUi.Button(hudRoot.transform, "PauseButton",
-            "II", new Vector2(0.945f, 0.925f), FeatureUi.ButtonDark,
+            "", new Vector2(0.945f, 0.925f), FeatureUi.ButtonDark,
             new Vector2(125f, 90f), 40f);
+        FeatureUi.Icon(pauseBtn.transform, "pause", new Vector2(0.5f, 0.5f),
+            52f, Color.white);
         pauseBtn.onClick.AddListener(OpenPause);
 
         hudRoot.SetActive(false);
@@ -385,6 +387,13 @@ public partial class MatchDirector
         panelCloseButton = FeatureUi.Button(panelRoot.transform, "DirectorPanelClose",
             "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
             new Vector2(250f, 100f), 40f);
+        FeatureUi.Icon(panelCloseButton.transform, "close",
+            new Vector2(0.16f, 0.5f), 42f, Color.white);
+        var directorCloseLabel =
+            panelCloseButton.GetComponentInChildren<TMP_Text>();
+        if (directorCloseLabel != null)
+            FeatureUi.Place(directorCloseLabel.gameObject,
+                new Vector2(0.60f, 0.5f), new Vector2(180f, 64f));
         panelCloseButton.onClick.AddListener(() =>
         {
             System.Action action = panelCloseAction;

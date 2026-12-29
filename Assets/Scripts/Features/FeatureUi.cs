@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -245,6 +246,66 @@ public static class FeatureUi
                 resourceName + "): " + e.Message);
             return null;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Real professional icons (Tauheed 29 Dec 2026: code se bane icon
+    // nahi, actual icon image har jagah). Ek hi consistent style ke 32
+    // white icon PNG base64 text me Resources/icons.txt me hain
+    // (binary push nahi ho sakta); runtime par sprite bante hain aur
+    // Image.color se rang badalta hai — safed icon, alpha shape hai.
+    // ------------------------------------------------------------------
+    private static Dictionary<string, Sprite> iconCache;
+
+    public static Sprite LoadIcon(string name)
+    {
+        if (iconCache == null)
+        {
+            iconCache = new Dictionary<string, Sprite>();
+            try
+            {
+                var asset = Resources.Load<TextAsset>("icons");
+                if (asset != null)
+                {
+                    foreach (string line in asset.text.Split('\n'))
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq <= 0) continue;
+                        byte[] bytes = System.Convert.FromBase64String(
+                            line.Substring(eq + 1).Trim());
+                        var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                        if (!tex.LoadImage(bytes)) continue;
+                        tex.wrapMode = TextureWrapMode.Clamp;
+                        tex.filterMode = FilterMode.Bilinear;
+                        iconCache[line.Substring(0, eq).Trim()] = Sprite.Create(
+                            tex, new Rect(0f, 0f, tex.width, tex.height),
+                            new Vector2(0.5f, 0.5f), 100f);
+                    }
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FeatureUi] Icons load fail: " + e.Message);
+            }
+        }
+        Sprite sprite;
+        return iconCache.TryGetValue(name, out sprite) ? sprite : null;
+    }
+
+    /// <summary>Anchor par real icon image (raycast band — touch safe).</summary>
+    public static Image Icon(Transform parent, string iconName, Vector2 anchor,
+        float size, Color color)
+    {
+        var go = new GameObject("Icon_" + iconName,
+            typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        Place(go, anchor, new Vector2(size, size));
+        var img = go.GetComponent<Image>();
+        img.sprite = LoadIcon(iconName);
+        img.preserveAspect = true;
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
     }
 
     public static void SetButtonLabel(Button button, string label)

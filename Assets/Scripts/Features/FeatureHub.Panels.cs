@@ -40,6 +40,12 @@ public partial class FeatureHub
         var closeBtn = FeatureUi.Button(panelRoot.transform, "PanelCloseButton",
             "CLOSE", new Vector2(0.925f, 0.93f), FeatureUi.FightRed,
             new Vector2(250f, 100f), 40f);
+        FeatureUi.Icon(closeBtn.transform, "close", new Vector2(0.16f, 0.5f),
+            42f, Color.white);
+        var closeLabel = closeBtn.GetComponentInChildren<TMP_Text>();
+        if (closeLabel != null)
+            FeatureUi.Place(closeLabel.gameObject, new Vector2(0.60f, 0.5f),
+                new Vector2(180f, 64f));
         closeBtn.onClick.AddListener(ClosePanel);
 
         panelRoot.SetActive(false);
