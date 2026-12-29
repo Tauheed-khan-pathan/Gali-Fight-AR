@@ -127,7 +127,7 @@ public class UIManager : MonoBehaviour
         RoomManager.Instance.OnRoomCreated += OnRoomCreated;
         RoomManager.Instance.OnJoinedRoomEvent += OnJoinedRoom;
         RoomManager.Instance.OnLeftRoomEvent += OnLeftRoom;
-        RoomManager.Instance.OnRoomError += SetMenuStatus;
+        RoomManager.Instance.OnRoomError += OnRoomError;
         RoomManager.Instance.OnPlayerCountChanged += RefreshPlayerCount;
 
         // GameManager ke events suno (timer / score / result / HUD dikhana)
@@ -175,7 +175,7 @@ public class UIManager : MonoBehaviour
             RoomManager.Instance.OnRoomCreated -= OnRoomCreated;
             RoomManager.Instance.OnJoinedRoomEvent -= OnJoinedRoom;
             RoomManager.Instance.OnLeftRoomEvent -= OnLeftRoom;
-            RoomManager.Instance.OnRoomError -= SetMenuStatus;
+            RoomManager.Instance.OnRoomError -= OnRoomError;
             RoomManager.Instance.OnPlayerCountChanged -= RefreshPlayerCount;
         }
 
@@ -219,14 +219,32 @@ public class UIManager : MonoBehaviour
 
     private void OnCreateRoomClicked()
     {
+        // Double-tap se do room na banein — jawab aane tak dono band
+        createRoomButton.interactable = false;
+        joinRoomButton.interactable = false;
+        SetMenuStatus("Creating room...");
         RoomManager.Instance.ConnectToServer(nameInput.text);
         RoomManager.Instance.CreateRoom();
     }
 
     private void OnJoinRoomClicked()
     {
+        createRoomButton.interactable = false;
+        joinRoomButton.interactable = false;
+        SetMenuStatus("Joining room...");
         RoomManager.Instance.ConnectToServer(nameInput.text);
         RoomManager.Instance.JoinRoom(codeInput.text);
+    }
+
+    private void OnRoomError(string message)
+    {
+        SetMenuStatus(message);
+        // Room ke andar nahi hain to dobara try karne do
+        if (!PhotonNetwork.InRoom)
+        {
+            createRoomButton.interactable = true;
+            joinRoomButton.interactable = true;
+        }
     }
 
     private void OnStartMatchClicked()

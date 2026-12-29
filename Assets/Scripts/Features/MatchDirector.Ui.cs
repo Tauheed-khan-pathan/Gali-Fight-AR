@@ -77,14 +77,6 @@ public partial class MatchDirector
             if (featurePanel != null && featurePanel.gameObject.activeSelf)
                 menuVisible = false;
         }
-        // Room ban jaye to usi jagah COPY/SHARE aata hai — MODES/RANKS
-        // tab chhup jayein, warna do button ek dusre ke upar honge
-        if (menuVisible && canvasRoot != null)
-        {
-            Transform share = canvasRoot.Find("FeatureMenuRoot/ShareRow");
-            if (share != null && share.gameObject.activeSelf)
-                menuVisible = false;
-        }
         if (menuRoot != null && menuRoot.activeSelf != menuVisible)
             menuRoot.SetActive(menuVisible);
         if (hudRoot != null && hudRoot.activeSelf != hudVisible)

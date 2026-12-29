@@ -150,12 +150,13 @@ public partial class FeatureHub : MonoBehaviour
         }
 
         BuildMenuExtras();
+        BuildCombatNeonHomepage();
         // Version label — screen ke upar-baayein kone me hamesha dikhe,
         // taaki Tauheed ko pakka pata chale phone par naya build chala
         // hai ya purana (29 Dec 2026: purana APK install hone ka shak).
         var versionLabel = FeatureUi.Text(canvasRoot, "VersionLabel",
-            "v" + Application.version, 26f, new Vector2(0.075f, 0.035f),
-            new Vector2(240f, 40f), FontStyles.Bold, FeatureUi.MutedText,
+            "v" + Application.version, 24f, new Vector2(0.945f, 0.082f),
+            new Vector2(160f, 38f), FontStyles.Bold, FeatureUi.MutedText,
             TextAlignmentOptions.Left);
         versionLabel.transform.SetAsLastSibling();
         BuildHudExtras();
@@ -190,11 +191,11 @@ public partial class FeatureHub : MonoBehaviour
         RefreshDailyBadge();
         if (homeXpFill != null)
         {
-            float w = Mathf.Max(10f, 380f * ProgressionStore.RankProgress);
+            float w = Mathf.Max(10f, 260f * ProgressionStore.RankProgress);
             var rt = (RectTransform)homeXpFill.transform;
             rt.sizeDelta = new Vector2(w, 16f);
             rt.anchorMin = rt.anchorMax = new Vector2(
-                0.165f - (380f - w) / 2f / 1920f, 0.812f);
+                0.815f - (260f - w) / 2f / 1920f, 0.898f);
         }
     }
 
@@ -219,6 +220,7 @@ public partial class FeatureHub : MonoBehaviour
     private void Update()
     {
         SyncVisibility();
+        UpdateCombatNeonHomepage();
         TryBindLocalPlayer();
         UpdateRespawnCountdown();
         UpdateShieldTimer();
@@ -268,40 +270,40 @@ public partial class FeatureHub : MonoBehaviour
 
         // Upar-baayein: avatar chip + naam/rank, uske neeche coins
         avatarChip = FeatureUi.Box(menuRoot.transform, "AvatarChip",
-            new Vector2(0.035f, 0.945f), new Vector2(70f, 70f), PlayerProfileStore.AvatarColor);
+            new Vector2(0.745f, 0.945f), new Vector2(72f, 72f), PlayerProfileStore.AvatarColor);
         profileChipText = FeatureUi.Text(menuRoot.transform, "ProfileChip", "",
-            36f, new Vector2(0.155f, 0.945f), new Vector2(380f, 70f),
+            30f, new Vector2(0.815f, 0.952f), new Vector2(220f, 76f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
         coinsText = FeatureUi.Text(menuRoot.transform, "CoinsText", "",
-            40f, new Vector2(0.165f, 0.865f), new Vector2(380f, 60f),
+            34f, new Vector2(0.908f, 0.945f), new Vector2(120f, 60f),
             FontStyles.Bold, FeatureUi.Gold, TextAlignmentOptions.Left);
 
         // XP bar — home dashboard feel (asal ProgressionStore data)
-        FeatureUi.Box(menuRoot.transform, "HomeXpBg", new Vector2(0.165f, 0.812f),
-            new Vector2(380f, 16f), new Color(0f, 0f, 0f, 0.55f));
+        FeatureUi.Box(menuRoot.transform, "HomeXpBg", new Vector2(0.815f, 0.898f),
+            new Vector2(260f, 12f), new Color(0f, 0f, 0f, 0.55f));
         homeXpFill = FeatureUi.Box(menuRoot.transform, "HomeXpFill",
-            new Vector2(0.165f, 0.812f), new Vector2(10f, 16f),
+            new Vector2(0.815f, 0.898f), new Vector2(10f, 12f),
             FeatureUi.ElectricBlue);
 
         // Upar-daayein: settings (gear ki jagah saaf shabd — pehle din
         // player ko pata chale ye kya hai)
         var settingsBtn = FeatureUi.Button(menuRoot.transform, "SettingsButton",
-            "SETTINGS", new Vector2(0.935f, 0.945f), FeatureUi.ButtonDark,
-            new Vector2(200f, 92f), 32f);
+            "", new Vector2(0.962f, 0.945f), FeatureUi.ButtonDark,
+            new Vector2(88f, 88f), 32f);
         settingsBtn.onClick.AddListener(OpenSettings);
 
         // Upar top navigation (LANDSCAPE lobby — 28 Dec 2026 screenshots)
         FeatureUi.Box(menuRoot.transform, "TopNavBar",
             new Vector2(0.5f, 0.945f), new Vector2(1920f, 120f),
             new Color(0.04f, 0.05f, 0.09f, 1f));
-        string[] labels = { "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
+        string[] labels = { "HOME", "PROFILE", "WEAPONS", "SHOP", "STATS", "GUIDE", "PRACTICE" };
         for (int i = 0; i < labels.Length; i++)
         {
-            float x = 0.315f + i * 0.105f;
+            float x = 0.205f + i * 0.079f;
             var btn = FeatureUi.Button(menuRoot.transform, labels[i] + "Button",
                 labels[i], new Vector2(x, 0.945f),
-                i == 5 ? FeatureUi.FightRed : FeatureUi.ButtonDark,
-                new Vector2(195f, 95f), 28f);
+                i == 0 ? FeatureUi.FightRed : FeatureUi.ButtonDark,
+                new Vector2(148f, 92f), 25f);
             int index = i;
             btn.onClick.AddListener(() => OnMenuSideButton(index));
         }
@@ -309,8 +311,8 @@ public partial class FeatureHub : MonoBehaviour
         // Daily reward badge — auto popup nahi, home par chhota gold
         // button; dabane par hi reward panel khulta hai
         var dailyBtn = FeatureUi.Button(menuRoot.transform, "DailyRewardBadge",
-            "DAILY REWARD", new Vector2(0.5f, 0.125f), FeatureUi.TacticalOrange,
-            new Vector2(380f, 105f), 34f);
+            "DAILY REWARD", new Vector2(0.465f, 0.205f), FeatureUi.TacticalOrange,
+            new Vector2(340f, 72f), 30f);
         dailyBadge = dailyBtn.gameObject;
         dailyBadgeLabel = dailyBtn.GetComponentInChildren<TMP_Text>();
         if (dailyBadgeLabel != null) dailyBadgeLabel.color = Color.black;
@@ -321,15 +323,15 @@ public partial class FeatureHub : MonoBehaviour
         shareRow.transform.SetParent(menuRoot.transform, false);
         FeatureUi.Stretch(shareRow);
         var copyBtn = FeatureUi.Button(shareRow.transform, "CopyCodeButton",
-            "COPY CODE", new Vector2(0.38f, 0.08f), FeatureUi.ButtonDark,
-            new Vector2(400f, 95f), 38f);
+            "COPY CODE", new Vector2(0.345f, 0.255f), FeatureUi.ButtonDark,
+            new Vector2(360f, 80f), 34f);
         copyBtn.onClick.AddListener(CopyRoomCode);
         var shareBtn = FeatureUi.Button(shareRow.transform, "ShareCodeButton",
-            "SHARE", new Vector2(0.62f, 0.08f), FeatureUi.FightRed,
-            new Vector2(400f, 95f), 38f);
+            "SHARE", new Vector2(0.585f, 0.255f), FeatureUi.FightRed,
+            new Vector2(360f, 80f), 34f);
         shareBtn.onClick.AddListener(ShareRoomCode);
         shareStatusText = FeatureUi.Text(shareRow.transform, "ShareStatus", "",
-            30f, new Vector2(0.5f, 0.145f), new Vector2(700f, 55f));
+            28f, new Vector2(0.465f, 0.20f), new Vector2(700f, 44f));
         shareRow.SetActive(false);
     }
 
@@ -337,24 +339,27 @@ public partial class FeatureHub : MonoBehaviour
     {
         switch (index)
         {
-            case 0: OpenProfile(); break;
-            case 1: OpenWeapons(); break;
-            case 2: OpenShop(); break;
-            case 3: OpenStats(); break;
-            case 4: OpenTutorial(); break;
-            case 5: StartPractice(); break;
+            case 0: RefreshMenuChips(); break; // HOME — yahi homepage hai
+            case 1: OpenProfile(); break;
+            case 2: OpenWeapons(); break;
+            case 3: OpenShop(); break;
+            case 4: OpenStats(); break;
+            case 5: OpenTutorial(); break;
+            case 6: StartPractice(); break;
         }
     }
 
     private void RefreshMenuChips()
     {
         if (coinsText != null)
-            coinsText.text = "Coins: " + EconomyStore.Coins;
+            coinsText.text = EconomyStore.Coins.ToString("N0");
         if (profileChipText != null)
         {
             string name = PlayerProfileStore.Callsign;
             if (string.IsNullOrEmpty(name)) name = "Player";
-            profileChipText.text = name + "  •  " + ProgressionStore.RankName;
+            profileChipText.text = name + "\n<size=24><color=#A9B7CC>Lv. " +
+                (ProgressionStore.RankIndex + 1) + "  •  " +
+                ProgressionStore.RankName + "</color></size>";
         }
         if (avatarChip != null)
             avatarChip.color = PlayerProfileStore.AvatarColor;

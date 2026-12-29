@@ -25,3 +25,5 @@
 - [ ] v1.11 build green + phone verify; preview artifact parent update kare (home first, daily badge, tactical theme)
 - [x] v1.12 graphics/function pass (29 Dec 2026): gun skin sirf energy/accent par (gunmetal bacha), ambient+rim light, quality AA/FPS, slider handle, panel depth layers; khud check + AI reviewer review
 - [ ] v1.12 build green + phone verify (screenshot)
+- [x] v1.13 Design 04 COMBAT NEON homepage (29 Dec 2026, Tauheed final order): arena bg + armored character original code art, header nav (HOME..PRACTICE, avatar/name/Lv, asal coins, gear), metallic GALI FIGHT AR logo + tagline, cyan CREATE / red JOIN panels asal functions se, bottom cards MODES/RANKS/STORE/SETTINGS, footer asal connection status, double-tap guard + loading status, code input uppercase
+- [ ] v1.13 build green + phone verify (homepage screenshot Design 04 se compare)
