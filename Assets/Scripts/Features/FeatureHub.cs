@@ -829,6 +829,7 @@ public partial class FeatureHub : MonoBehaviour
     /// <summary>Skin chuna hai to skin colour, warna weapon colour.</summary>
     public void ApplyGunColour()
     {
+        GunView.Refresh();
         var gunGo = GameObject.Find("Gun");
         if (gunGo == null) return;
         Color colour = SkinCatalog.SelectedColour(WeaponCatalog.Selected.Colour);

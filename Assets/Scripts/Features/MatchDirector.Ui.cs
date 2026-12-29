@@ -535,9 +535,11 @@ public partial class MatchDirector
         FeatureUi.Icon(c, "trophy", new Vector2(0.175f, 0.805f), 58f,
             FeatureUi.NeonAmber);
         FeatureUi.Text(c, "LbSummaryText",
-            "Best on this phone   •   Kills " + LeaderboardStore.BestKills +
-            "   •   Wave " + LeaderboardStore.BestWave,
-            40f, new Vector2(0.54f, 0.805f), new Vector2(1180f, 62f),
+            ProgressionStore.RankName + "  •  " + ProgressionStore.Xp + " XP" +
+            (ProgressionStore.XpToNextRank > 0
+                ? "  •  " + ProgressionStore.XpToNextRank + " XP to next rank" : "  •  Top rank") +
+            "  •  Best kills " + LeaderboardStore.BestKills,
+            36f, new Vector2(0.54f, 0.805f), new Vector2(1180f, 62f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
 
         if (LeaderboardStore.Count == 0)

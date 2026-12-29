@@ -25,6 +25,32 @@ public class GunView : MonoBehaviour
         baseRot = transform.localRotation;
     }
 
+    private void Start() { Refresh(); }
+
+    /// <summary>
+    /// Chuni hui gun ke hisaab se model ka size/shape badlo — har
+    /// gun gameplay me alag dikhe (Tauheed: 5 alag gun, jo choose
+    /// karo wahi dikhe). Rang ApplyGunColour sambhalta hai.
+    /// </summary>
+    public static void Refresh()
+    {
+        if (Instance == null) return;
+        Transform t = Instance.transform;
+        switch (WeaponCatalog.Selected.Id)
+        {
+            case "rapid":   // halki, patli, tez
+                t.localScale = new Vector3(0.88f, 0.9f, 0.94f); break;
+            case "heavy":   // badi, bhari
+                t.localScale = new Vector3(1.18f, 1.15f, 1.05f); break;
+            case "longshot": // lambi barrel wali
+                t.localScale = new Vector3(0.95f, 1f, 1.22f); break;
+            case "scatter": // chaudi, chhoti blast gun
+                t.localScale = new Vector3(1.22f, 1.1f, 0.85f); break;
+            default:        // Striker balanced
+                t.localScale = Vector3.one; break;
+        }
+    }
+
     private void OnDestroy()
     {
         if (Instance == this) Instance = null;

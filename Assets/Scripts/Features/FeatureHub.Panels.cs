@@ -112,22 +112,35 @@ public partial class FeatureHub
         FeatureUi.Text(c, "VolumeLabel", "Volume", 38f,
             new Vector2(0.285f, 0.725f), new Vector2(680f, 54f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+        var volumeValue = FeatureUi.Text(c, "VolumeValue",
+            Mathf.RoundToInt(GameSettings.Volume * 100f) + "%", 38f,
+            new Vector2(0.285f, 0.725f), new Vector2(680f, 54f),
+            FontStyles.Bold, FeatureUi.NeonCyanExact, TextAlignmentOptions.Right);
         var volume = FeatureUi.Slider(c, "VolumeSlider",
             new Vector2(0.285f, 0.665f), new Vector2(680f, 56f),
             0f, 1f, GameSettings.Volume);
-        volume.onValueChanged.AddListener(v => GameSettings.SetVolume(v));
+        volume.onValueChanged.AddListener(v =>
+        {
+            GameSettings.SetVolume(v);
+            volumeValue.text = Mathf.RoundToInt(v * 100f) + "%";
+        });
 
         FeatureUi.SectionHeader(c, "CONTROLS", "practice",
             new Vector2(0.285f, 0.575f), FeatureUi.NeonCyanExact, 680f);
         FeatureUi.Text(c, "SensitivityLabel", "Aim sensitivity", 38f,
             new Vector2(0.285f, 0.515f), new Vector2(680f, 54f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+        var sensValue = FeatureUi.Text(c, "SensitivityValue",
+            GameSettings.Sensitivity.ToString("0.0") + "x", 38f,
+            new Vector2(0.285f, 0.515f), new Vector2(680f, 54f),
+            FontStyles.Bold, FeatureUi.NeonCyanExact, TextAlignmentOptions.Right);
         var sensitivity = FeatureUi.Slider(c, "SensitivitySlider",
             new Vector2(0.285f, 0.455f), new Vector2(680f, 56f),
             0.5f, 2f, GameSettings.Sensitivity);
         sensitivity.onValueChanged.AddListener(v =>
         {
             GameSettings.SetSensitivity(v);
+            sensValue.text = v.ToString("0.0") + "x";
             ApplyCrosshairScale();
         });
         FeatureUi.Text(c, "SettingsNote",
@@ -312,37 +325,37 @@ public partial class FeatureHub
         Transform c = OpenPanel("WEAPONS", "weapons");
         CoinsHeader(c);
         FeatureUi.Text(c, "WeaponsHint", "Pick your blaster", 36f,
-            new Vector2(0.21f, 0.855f), new Vector2(520f, 56f),
+            new Vector2(0.27f, 0.855f), new Vector2(760f, 56f),
             FontStyles.Bold, FeatureUi.NeonSilver, TextAlignmentOptions.Left);
 
         for (int i = 0; i < WeaponCatalog.Weapons.Length; i++)
         {
             int index = i;
             WeaponCatalog.WeaponDef w = WeaponCatalog.Weapons[i];
-            float y = 0.755f - i * 0.16f; // card 150 uncha, gap ~23
+            float y = 0.775f - i * 0.132f; // 5 card, gap saaf
 
             FeatureUi.Card(c, "WeaponCard" + i, new Vector2(0.5f, y),
-                new Vector2(1560f, 150f), w.Colour);
+                new Vector2(1560f, 118f), w.Colour);
             var badge = FeatureUi.Box(c, "WeaponBadge" + i,
-                new Vector2(0.135f, y), new Vector2(104f, 104f), w.Colour);
+                new Vector2(0.135f, y), new Vector2(88f, 88f), w.Colour);
             FeatureUi.StyleImage(badge, true);
-            FeatureUi.Icon(c, "weapons", new Vector2(0.135f, y), 68f, Color.black);
+            FeatureUi.Icon(c, "weapons", new Vector2(0.135f, y), 56f, Color.black);
 
-            var nameT = FeatureUi.Text(c, "WeaponName" + i, w.Name, 46f,
-                new Vector2(0.315f, y + 0.032f), new Vector2(460f, 62f),
+            var nameT = FeatureUi.Text(c, "WeaponName" + i, w.Name, 42f,
+                new Vector2(0.315f, y + 0.026f), new Vector2(460f, 56f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
             nameT.textWrappingMode = TextWrappingModes.NoWrap;
-            FeatureUi.Text(c, "WeaponBlurb" + i, w.Blurb, 30f,
-                new Vector2(0.315f, y - 0.028f), new Vector2(460f, 48f),
+            FeatureUi.Text(c, "WeaponBlurb" + i, w.Blurb, 27f,
+                new Vector2(0.315f, y - 0.024f), new Vector2(460f, 42f),
                 FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
 
             // Stat bars beech me (asal catalog values)
-            StatBar(c, i, "DMG", w.Damage / 60f, y + 0.038f);
-            StatBar(c, i, "RATE", w.FireRate / 12f, y + 0.004f);
-            StatBar(c, i, "MAG", w.Magazine / 24f, y - 0.030f);
+            StatBar(c, i, "DMG", w.Damage / 60f, y + 0.034f);
+            StatBar(c, i, "RATE", w.FireRate / 12f, y + 0.006f);
+            StatBar(c, i, "MAG", w.Magazine / 24f, y - 0.022f);
             FeatureUi.Text(c, "WeaponNums" + i,
                 w.Damage + " dmg  •  " + w.FireRate + "/s  •  " + w.Magazine + " mag",
-                28f, new Vector2(0.585f, y - 0.055f), new Vector2(520f, 40f),
+                26f, new Vector2(0.585f, y - 0.047f), new Vector2(520f, 36f),
                 FontStyles.Normal, FeatureUi.NeonSilver);
 
             bool unlocked = WeaponCatalog.IsUnlocked(i);
@@ -354,7 +367,7 @@ public partial class FeatureHub
                 new Vector2(0.835f, y),
                 selected ? FeatureUi.Success
                     : unlocked ? FeatureUi.ButtonDark : FeatureUi.NeonRed,
-                new Vector2(260f, 100f), 33f);
+                new Vector2(260f, 88f), 33f);
             FeatureUi.ButtonIcon(btn,
                 selected ? "check" : unlocked ? "play" : "coin",
                 selected || !unlocked ? Color.white : FeatureUi.NeonCyanExact, 44f);
@@ -383,7 +396,7 @@ public partial class FeatureHub
         }
 
         PanelText(c, "Earn coins from kills, wins, daily rewards and practice.",
-            0.105f, 32f, FeatureUi.MutedText);
+            0.135f, 30f, FeatureUi.MutedText);
     }
 
     private static void StatBar(Transform parent, int row, string label,
@@ -407,8 +420,8 @@ public partial class FeatureHub
     {
         Transform c = OpenPanel("SHOP", "shop");
         CoinsHeader(c);
-        FeatureUi.Text(c, "ShopHint", "Gun skins", 36f,
-            new Vector2(0.21f, 0.855f), new Vector2(520f, 56f),
+        FeatureUi.Text(c, "ShopHint", "Gun skins  •  5 guns in WEAPONS", 36f,
+            new Vector2(0.27f, 0.855f), new Vector2(760f, 56f),
             FontStyles.Bold, FeatureUi.NeonSilver, TextAlignmentOptions.Left);
 
         // Daily reward banner
@@ -497,8 +510,8 @@ public partial class FeatureHub
             });
         }
 
-        PanelText(c, "Skins change your blaster's energy colour. Coins only — no real money.",
-            0.13f, 32f, FeatureUi.MutedText);
+        PanelText(c, "Earn coins: kills +10  •  win +100  •  daily reward  •  practice targets.  No real money.",
+            0.13f, 30f, FeatureUi.MutedText);
     }
 
     // ------------------------------------------------------------------

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// WeaponCatalog — 4 weapon variants, har ek ke alag damage / fire-rate /
+/// WeaponCatalog — 5 weapon variants, har ek ke alag damage / fire-rate /
 /// magazine / reload / range aur apna colour. Pehla free, baaki coins se
 /// unlock (EconomyStore). Selected weapon PlayerPrefs me rehta hai aur
 /// spawn par ShootingController.ApplyWeaponStats se lagta hai — damage
@@ -49,6 +49,12 @@ public static class WeaponCatalog
             Id = "longshot", Name = "Longshot", Blurb = "Long range, big magazine",
             Damage = 30, FireRate = 2.5f, Magazine = 16, ReloadTime = 2.0f,
             Range = 45f, Cost = 1000, Colour = new Color(1.00f, 0.75f, 0.10f),
+        },
+        new WeaponDef
+        {
+            Id = "scatter", Name = "Scatter Shaheen", Blurb = "Close range blast, huge hit",
+            Damage = 55, FireRate = 1.1f, Magazine = 5, ReloadTime = 2.4f,
+            Range = 18f, Cost = 800, Colour = new Color(0.75f, 0.30f, 1.00f),
         },
     };
 
