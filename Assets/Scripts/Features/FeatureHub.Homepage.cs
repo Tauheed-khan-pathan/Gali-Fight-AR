@@ -21,8 +21,8 @@ using UnityEngine.UI;
 public partial class FeatureHub
 {
     private static readonly Color NeonBg = new Color(0.012f, 0.02f, 0.045f, 1f);
-    private static readonly Color NeonCyanGlow = new Color(0f, 0.851f, 1f, 1f) // #00D9FF;
-    private static readonly Color NeonRedGlow = new Color(1f, 0.09f, 0.22f, 1f) // #FF1738;
+    private static readonly Color NeonCyanGlow = new Color(0f, 0.851f, 1f, 1f); // #00D9FF
+    private static readonly Color NeonRedGlow = new Color(1f, 0.09f, 0.22f, 1f); // #FF1738
     private static readonly Color NeonSilver = new Color(0.82f, 0.87f, 0.94f, 1f);
     private static readonly Color NeonAmber = new Color(1f, 0.68f, 0.10f, 1f);
 
