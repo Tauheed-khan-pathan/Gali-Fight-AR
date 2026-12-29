@@ -470,21 +470,25 @@ public partial class MatchDirector
             outline.effectColor = isSelected ? FeatureUi.NeonRed
                                              : FeatureUi.NeonCyanExact;
             outline.effectDistance = new Vector2(2f, -2f);
-            var badge = FeatureUi.Box(c, "ModeBadge" + i,
-                new Vector2(0.175f, y), new Vector2(88f, 88f),
+            // Badge/icon/naam card ke CHILD hain — chaudi screen par
+            // screen-anchor se ye card ke kinare se bahar nikal
+            // jaate the (30 Dec 2026 screenshot)
+            Transform cardT = card.transform;
+            var badge = FeatureUi.Box(cardT, "ModeBadge" + i,
+                new Vector2(0.061f, 0.5f), new Vector2(88f, 88f),
                 isSelected ? FeatureUi.NeonRed : FeatureUi.ButtonDark);
             FeatureUi.StyleImage(badge, true);
-            FeatureUi.Icon(c, modeIcons[i], new Vector2(0.175f, y), 58f,
+            FeatureUi.Icon(cardT, modeIcons[i], new Vector2(0.061f, 0.5f), 58f,
                 isSelected ? Color.white : FeatureUi.NeonCyanExact);
-            var modeName = FeatureUi.Text(c, "ModeName" + i, def.Name, 44f,
-                new Vector2(0.47f, y + 0.024f), new Vector2(900f, 58f),
+            var modeName = FeatureUi.Text(cardT, "ModeName" + i, def.Name, 44f,
+                new Vector2(0.46f, 0.72f), new Vector2(900f, 58f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
             modeName.textWrappingMode = TextWrappingModes.NoWrap;
-            FeatureUi.Text(c, "ModeBlurb" + i, def.Blurb, 30f,
-                new Vector2(0.47f, y - 0.028f), new Vector2(900f, 46f),
+            FeatureUi.Text(cardT, "ModeBlurb" + i, def.Blurb, 30f,
+                new Vector2(0.46f, 0.26f), new Vector2(900f, 46f),
                 FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
             if (isSelected)
-                FeatureUi.Icon(c, "check", new Vector2(0.83f, y), 56f,
+                FeatureUi.Icon(cardT, "check", new Vector2(0.946f, 0.5f), 56f,
                     FeatureUi.NeonRed);
             card.onClick.AddListener(() =>
             {
@@ -530,16 +534,16 @@ public partial class MatchDirector
         Transform c = OpenPanel("LEADERBOARD", "CLOSE", null, "trophy");
 
         // Upar summary strip
-        FeatureUi.Card(c, "LbSummary", new Vector2(0.5f, 0.805f),
+        var lbSummary = FeatureUi.Card(c, "LbSummary", new Vector2(0.5f, 0.805f),
             new Vector2(1420f, 88f), FeatureUi.NeonAmber);
-        FeatureUi.Icon(c, "trophy", new Vector2(0.175f, 0.805f), 58f,
+        FeatureUi.Icon(lbSummary.transform, "trophy", new Vector2(0.061f, 0.5f), 58f,
             FeatureUi.NeonAmber);
-        FeatureUi.Text(c, "LbSummaryText",
+        FeatureUi.Text(lbSummary.transform, "LbSummaryText",
             ProgressionStore.RankName + "  •  " + ProgressionStore.Xp + " XP" +
             (ProgressionStore.XpToNextRank > 0
                 ? "  •  " + ProgressionStore.XpToNextRank + " XP to next rank" : "  •  Top rank") +
             "  •  Best kills " + LeaderboardStore.BestKills,
-            36f, new Vector2(0.54f, 0.805f), new Vector2(1180f, 62f),
+            36f, new Vector2(0.554f, 0.5f), new Vector2(1180f, 62f),
             FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
 
         if (LeaderboardStore.Count == 0)
@@ -558,25 +562,26 @@ public partial class MatchDirector
                 LeaderboardStore.Entry entry = LeaderboardStore.Get(i);
                 float y = 0.71f - i * 0.076f;
                 bool top = i == 0;
-                FeatureUi.Card(c, "LbRow" + i, new Vector2(0.5f, y),
+                var lbRow = FeatureUi.Card(c, "LbRow" + i, new Vector2(0.5f, y),
                     new Vector2(1420f, 70f),
                     top ? FeatureUi.NeonAmber : FeatureUi.Gunmetal);
-                FeatureUi.Icon(c, top ? "trophy" : "star",
-                    new Vector2(0.175f, y), 46f,
+                Transform rowT = lbRow.transform;
+                FeatureUi.Icon(rowT, top ? "trophy" : "star",
+                    new Vector2(0.061f, 0.5f), 46f,
                     top ? FeatureUi.NeonAmber : FeatureUi.MutedText);
-                var rank = FeatureUi.Text(c, "LbRank" + i, "#" + (i + 1), 40f,
-                    new Vector2(0.245f, y), new Vector2(110f, 56f),
+                var rank = FeatureUi.Text(rowT, "LbRank" + i, "#" + (i + 1), 40f,
+                    new Vector2(0.155f, 0.5f), new Vector2(110f, 56f),
                     FontStyles.Bold, top ? FeatureUi.NeonAmber : Color.white,
                     TextAlignmentOptions.Left);
                 rank.textWrappingMode = TextWrappingModes.NoWrap;
                 string detail = entry.Score + " pts   •   " + entry.Kills + " kills";
                 if (entry.Wave > 0) detail += "   •   Wave " + entry.Wave;
-                var detailT = FeatureUi.Text(c, "LbDetail" + i, detail, 38f,
-                    new Vector2(0.52f, y), new Vector2(760f, 56f),
+                var detailT = FeatureUi.Text(rowT, "LbDetail" + i, detail, 38f,
+                    new Vector2(0.527f, 0.5f), new Vector2(760f, 56f),
                     FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
                 detailT.textWrappingMode = TextWrappingModes.NoWrap;
-                var modeT = FeatureUi.Text(c, "LbMode" + i, entry.Mode, 32f,
-                    new Vector2(0.80f, y), new Vector2(420f, 52f),
+                var modeT = FeatureUi.Text(rowT, "LbMode" + i, entry.Mode, 32f,
+                    new Vector2(0.906f, 0.5f), new Vector2(420f, 52f),
                     FontStyles.Normal, FeatureUi.MutedText,
                     TextAlignmentOptions.Right);
                 modeT.textWrappingMode = TextWrappingModes.NoWrap;

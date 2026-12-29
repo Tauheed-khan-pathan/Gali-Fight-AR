@@ -56,6 +56,9 @@ public partial class FeatureHub
     /// <summary>Panel kholo, purana content saaf karke naya banane do.</summary>
     private Transform OpenPanel(string title, string icon = "settings")
     {
+        // Panel root na bana ho to yahi bana lo — icon click par
+        // kuch na khulna sabse bura hai (30 Dec 2026)
+        if (panelRoot == null) BuildPanelsRoot();
         panelTitle.text = title;
         if (panelTitleIcon != null)
             panelTitleIcon.sprite = FeatureUi.LoadIcon(icon);
@@ -334,28 +337,31 @@ public partial class FeatureHub
             WeaponCatalog.WeaponDef w = WeaponCatalog.Weapons[i];
             float y = 0.775f - i * 0.132f; // 5 card, gap saaf
 
-            FeatureUi.Card(c, "WeaponCard" + i, new Vector2(0.5f, y),
-                new Vector2(1560f, 118f), w.Colour);
-            var badge = FeatureUi.Box(c, "WeaponBadge" + i,
-                new Vector2(0.135f, y), new Vector2(88f, 88f), w.Colour);
+            // Card ke andar ki cheezein card ki CHILD hain — chaudi
+            // screen par screen-anchor se kinare se bahar nikalti thi
+            var weaponCard = FeatureUi.Card(c, "WeaponCard" + i,
+                new Vector2(0.5f, y), new Vector2(1560f, 118f), w.Colour);
+            Transform cardT = weaponCard.transform;
+            var badge = FeatureUi.Box(cardT, "WeaponBadge" + i,
+                new Vector2(0.051f, 0.5f), new Vector2(88f, 88f), w.Colour);
             FeatureUi.StyleImage(badge, true);
-            FeatureUi.Icon(c, "weapons", new Vector2(0.135f, y), 56f, Color.black);
+            FeatureUi.Icon(cardT, "weapons", new Vector2(0.051f, 0.5f), 56f, Color.black);
 
-            var nameT = FeatureUi.Text(c, "WeaponName" + i, w.Name, 42f,
-                new Vector2(0.315f, y + 0.026f), new Vector2(460f, 56f),
+            var nameT = FeatureUi.Text(cardT, "WeaponName" + i, w.Name, 42f,
+                new Vector2(0.272f, 0.74f), new Vector2(460f, 56f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
             nameT.textWrappingMode = TextWrappingModes.NoWrap;
-            FeatureUi.Text(c, "WeaponBlurb" + i, w.Blurb, 27f,
-                new Vector2(0.315f, y - 0.024f), new Vector2(460f, 42f),
+            FeatureUi.Text(cardT, "WeaponBlurb" + i, w.Blurb, 27f,
+                new Vector2(0.272f, 0.28f), new Vector2(460f, 42f),
                 FontStyles.Normal, FeatureUi.MutedText, TextAlignmentOptions.Left);
 
             // Stat bars beech me (asal catalog values)
-            StatBar(c, i, "DMG", w.Damage / 60f, y + 0.034f);
-            StatBar(c, i, "RATE", w.FireRate / 12f, y + 0.006f);
-            StatBar(c, i, "MAG", w.Magazine / 24f, y - 0.022f);
-            FeatureUi.Text(c, "WeaponNums" + i,
+            StatBar(cardT, i, "DMG", w.Damage / 60f, 0.81f);
+            StatBar(cardT, i, "RATE", w.FireRate / 12f, 0.56f);
+            StatBar(cardT, i, "MAG", w.Magazine / 24f, 0.31f);
+            FeatureUi.Text(cardT, "WeaponNums" + i,
                 w.Damage + " dmg  •  " + w.FireRate + "/s  •  " + w.Magazine + " mag",
-                26f, new Vector2(0.585f, y - 0.047f), new Vector2(520f, 36f),
+                26f, new Vector2(0.605f, 0.10f), new Vector2(520f, 36f),
                 FontStyles.Normal, FeatureUi.NeonSilver);
 
             bool unlocked = WeaponCatalog.IsUnlocked(i);
@@ -363,8 +369,8 @@ public partial class FeatureHub
             string label = selected ? "SELECTED"
                 : unlocked ? "SELECT"
                 : w.Cost.ToString();
-            var btn = FeatureUi.Button(c, "WeaponButton" + i, label,
-                new Vector2(0.835f, y),
+            var btn = FeatureUi.Button(cardT, "WeaponButton" + i, label,
+                new Vector2(0.912f, 0.5f),
                 selected ? FeatureUi.Success
                     : unlocked ? FeatureUi.ButtonDark : FeatureUi.NeonRed,
                 new Vector2(260f, 88f), 33f);
@@ -403,13 +409,13 @@ public partial class FeatureHub
         float fraction, float y)
     {
         FeatureUi.Text(parent, "StatLabel" + row + label, label, 26f,
-            new Vector2(0.465f, y), new Vector2(100f, 38f),
+            new Vector2(0.457f, y), new Vector2(100f, 38f),
             FontStyles.Bold, FeatureUi.MutedText, TextAlignmentOptions.Left);
-        FeatureUi.Box(parent, "StatBg" + row + label, new Vector2(0.585f, y),
+        FeatureUi.Box(parent, "StatBg" + row + label, new Vector2(0.605f, y),
             new Vector2(340f, 14f), new Color(0f, 0f, 0f, 0.55f));
         float w = Mathf.Max(8f, 340f * Mathf.Clamp01(fraction));
         FeatureUi.Box(parent, "StatFill" + row + label,
-            new Vector2(0.585f - (340f - w) / 2f / 1920f, y),
+            new Vector2(0.605f - (340f - w) / 2f / 1560f, y),
             new Vector2(w, 14f), FeatureUi.NeonAmber);
     }
 
@@ -425,19 +431,21 @@ public partial class FeatureHub
             FontStyles.Bold, FeatureUi.NeonSilver, TextAlignmentOptions.Left);
 
         // Daily reward banner
-        FeatureUi.Card(c, "DailyBanner", new Vector2(0.5f, 0.775f),
-            new Vector2(1560f, 118f), FeatureUi.NeonAmber);
-        FeatureUi.Icon(c, "gift", new Vector2(0.135f, 0.775f), 72f,
+        var dailyBanner = FeatureUi.Card(c, "DailyBanner",
+            new Vector2(0.5f, 0.775f), new Vector2(1560f, 118f),
+            FeatureUi.NeonAmber);
+        Transform bannerT = dailyBanner.transform;
+        FeatureUi.Icon(bannerT, "gift", new Vector2(0.051f, 0.5f), 72f,
             FeatureUi.NeonAmber);
         if (EconomyStore.DailyRewardAvailable)
         {
-            FeatureUi.Text(c, "DailyBannerText",
+            FeatureUi.Text(bannerT, "DailyBannerText",
                 "Daily reward ready  •  Day " + (EconomyStore.Streak + 1) + " streak",
-                38f, new Vector2(0.44f, 0.775f), new Vector2(880f, 60f),
+                38f, new Vector2(0.426f, 0.5f), new Vector2(880f, 60f),
                 FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
-            var dailyBtn = FeatureUi.Button(c, "DailyClaimButton",
+            var dailyBtn = FeatureUi.Button(bannerT, "DailyClaimButton",
                 "CLAIM +" + EconomyStore.NextDailyReward,
-                new Vector2(0.835f, 0.775f), FeatureUi.Success,
+                new Vector2(0.912f, 0.5f), FeatureUi.Success,
                 new Vector2(300f, 92f), 38f);
             FeatureUi.ButtonIcon(dailyBtn, "coin", Color.white, 44f);
             dailyBtn.onClick.AddListener(() =>
@@ -451,10 +459,10 @@ public partial class FeatureHub
         }
         else
         {
-            FeatureUi.Text(c, "DailyBannerText",
+            FeatureUi.Text(bannerT, "DailyBannerText",
                 "Daily reward claimed  •  Streak: " + EconomyStore.Streak +
                 " day(s)  •  Come back tomorrow!",
-                34f, new Vector2(0.53f, 0.775f), new Vector2(1220f, 60f),
+                34f, new Vector2(0.537f, 0.5f), new Vector2(1220f, 60f),
                 FontStyles.Bold, new Color(0.75f, 0.9f, 0.75f),
                 TextAlignmentOptions.Left);
         }

@@ -356,6 +356,11 @@ public static class SceneBuilder
         var scaler = canvasGo.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f); // LANDSCAPE
+        // Expand: chaudi phone screen (20:9) par height 1080 units
+        // pakki rahegi — match 0.5 par height sikud jaati thi aur
+        // buttons ek dusre par chadh jaate the (30 Dec 2026 modes
+        // page screenshot). Extra chaudai side margin banegi.
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         scaler.matchWidthOrHeight = 0.5f;
         canvasGo.AddComponent<GraphicRaycaster>();
 

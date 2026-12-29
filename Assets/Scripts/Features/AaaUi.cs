@@ -247,7 +247,10 @@ public class AaaUi : MonoBehaviour
         {
             foreach (TMP_Text t in canvasRoot.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (t.font != FeatureUi.Font) t.font = FeatureUi.Font;
+                // Gaming font wala title/logo mat chhedo — ye scan
+                // har 0.6s me use purane font par wapas kar deta tha
+                if (t.font != FeatureUi.Font &&
+                    t.font != FeatureUi.GamingFont) t.font = FeatureUi.Font;
                 float spacing = t.fontStyle == FontStyles.Bold ? 2f : 0f;
                 if (Mathf.Abs(t.characterSpacing - spacing) > 0.01f)
                     t.characterSpacing = spacing;
