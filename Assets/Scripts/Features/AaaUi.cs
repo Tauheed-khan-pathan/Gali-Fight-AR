@@ -18,6 +18,12 @@ public class AaaUi : MonoBehaviour
     private CanvasGroup splashGroup;
     private RectTransform splashBar;
     private float splashTime;
+    private RectTransform splashBg;
+    private Image splashOverlay;
+    private readonly System.Collections.Generic.List<RectTransform> splashFog =
+        new System.Collections.Generic.List<RectTransform>();
+    private readonly System.Collections.Generic.List<RectTransform> splashParticles =
+        new System.Collections.Generic.List<RectTransform>();
     private AudioSource music;
     private readonly HashSet<EntityId> chipped = new HashSet<EntityId>();
 
@@ -41,43 +47,125 @@ public class AaaUi : MonoBehaviour
     }
 
     // ---------------- Splash / loading ----------------
+    // Tauheed 29 Dec 2026: bheji hui arena image startup background hai.
+    // Binary push nahi ho sakta, isliye image optimized JPEG ke base64
+    // text ke roop me Resources/startup-bg.txt me hai; runtime par
+    // texture banti hai. Cover positioning: aspect ratio barkarar,
+    // stretch nahi — screen bharne ke liye halka crop ho sakta hai.
     private void BuildSplash()
     {
         splash = FeatureUi.Panel(canvasRoot, "SplashPanel", FeatureUi.Charcoal);
         splashGroup = splash.AddComponent<CanvasGroup>();
-        // Laal upar patti + beech title block
-        FeatureUi.Box(splash.transform, "SplashTopBar", new Vector2(0.5f, 0.985f),
-            new Vector2(1920f, 10f), FeatureUi.FightRed);
-        // Cinematic layers: skyline silhouette + orange frame ring
-        for (int i = 0; i < 9; i++)
-            FeatureUi.Box(splash.transform, "SplashSkyline" + i,
-                new Vector2(0.06f + i * 0.11f, 0.10f),
-                new Vector2(180f, 120f + (i % 4) * 70f),
-                new Color(0.05f, 0.07f, 0.13f, 1f));
-        FeatureUi.Box(splash.transform, "SplashFrame", new Vector2(0.5f, 0.66f),
-            new Vector2(340f, 240f), new Color(1f, 0.55f, 0.10f, 0.16f));
-        FeatureUi.Box(splash.transform, "SplashFrameEdge", new Vector2(0.5f, 0.775f),
-            new Vector2(340f, 5f), FeatureUi.TacticalOrange);
-        FeatureUi.Text(splash.transform, "SplashLogo", "GF", 150f,
-            new Vector2(0.5f, 0.66f), new Vector2(500f, 220f),
-            FontStyles.Bold, FeatureUi.FightRed);
-        FeatureUi.Text(splash.transform, "SplashTitle", "GALI FIGHT AR", 96f,
-            new Vector2(0.5f, 0.50f), new Vector2(1400f, 150f), FontStyles.Bold);
-        FeatureUi.Text(splash.transform, "SplashTag", "REAL ROOM. REAL FRIENDS. LASER TAG.", 38f,
-            new Vector2(0.5f, 0.415f), new Vector2(1300f, 70f),
-            FontStyles.Bold, FeatureUi.NeonCyan);
-        FeatureUi.Box(splash.transform, "SplashBarBg", new Vector2(0.5f, 0.30f),
-            new Vector2(760f, 22f), new Color(1f, 1f, 1f, 0.14f));
-        var bar = FeatureUi.Box(splash.transform, "SplashBar", new Vector2(0.5f, 0.30f),
-            new Vector2(760f, 22f), FeatureUi.TacticalOrange);
+        Transform root = splash.transform;
+
+        // Background image (sirf background — loading UI upar alag hai)
+        Sprite bgSprite = LoadStartupSprite();
+        if (bgSprite != null)
+        {
+            var bgGo = new GameObject("SplashBackground",
+                typeof(RectTransform), typeof(Image));
+            bgGo.transform.SetParent(root, false);
+            splashBg = (RectTransform)bgGo.transform;
+            splashBg.anchorMin = splashBg.anchorMax = new Vector2(0.5f, 0.5f);
+            splashBg.pivot = new Vector2(0.5f, 0.5f);
+            // Cover: 1920x1080 reference ko bhare, aspect na bigde.
+            // Zoom animation ke liye 8% extra bada rakha hai.
+            float imgAspect = bgSprite.rect.width / bgSprite.rect.height;
+            float w = 1920f * 1.08f;
+            float h = w / imgAspect;
+            if (h < 1080f * 1.08f) { h = 1080f * 1.08f; w = h * imgAspect; }
+            splashBg.sizeDelta = new Vector2(w, h);
+            var bgImg = bgGo.GetComponent<Image>();
+            bgImg.sprite = bgSprite;
+            bgImg.preserveAspect = false; // size hi cover hisaab se hai
+            bgImg.raycastTarget = false;
+        }
+
+        // Halka dark overlay + neeche gradient (text padhne ke liye)
+        var overlay = FeatureUi.Box(root, "SplashOverlay", new Vector2(0.5f, 0.5f),
+            new Vector2(1920f, 1080f), new Color(0.01f, 0.02f, 0.05f, 0.12f));
+        overlay.sprite = null;
+        splashOverlay = overlay;
+        for (int i = 0; i < 4; i++)
+        {
+            var shade = FeatureUi.Box(root, "SplashShade" + i,
+                new Vector2(0.5f, 0.04f + i * 0.07f), new Vector2(1920f, 90f),
+                new Color(0f, 0f, 0.02f, 0.34f - i * 0.08f));
+            shade.sprite = null;
+        }
+
+        // Halki fog paratein (dheere behengi)
+        for (int i = 0; i < 3; i++)
+        {
+            var fog = FeatureUi.Box(root, "SplashFog" + i,
+                new Vector2(0.30f + i * 0.22f, 0.30f + i * 0.16f),
+                new Vector2(900f, 150f),
+                new Color(0.65f, 0.78f, 0.95f, 0.05f + i * 0.015f));
+            FeatureUi.StyleImage(fog, true);
+            splashFog.Add((RectTransform)fog.transform);
+        }
+        // Minimal particles
+        for (int i = 0; i < 18; i++)
+        {
+            float x = (i * 0.173f) % 1f;
+            float y = (i * 0.291f) % 1f;
+            Color c = i % 3 == 0 ? FeatureUi.FightRed : FeatureUi.NeonCyan;
+            c.a = 0.4f;
+            var p = FeatureUi.Box(root, "SplashParticle" + i, new Vector2(x, y),
+                new Vector2(5f, 5f), c);
+            FeatureUi.StyleImage(p, true);
+            splashParticles.Add((RectTransform)p.transform);
+        }
+
+        // Loading UI — neeche-baayein, character (daayein) saaf dikhe
+        FeatureUi.Box(root, "SplashTopBar", new Vector2(0.5f, 0.985f),
+            new Vector2(1920f, 8f), FeatureUi.FightRed);
+        var title = FeatureUi.Text(root, "SplashTitle",
+            "GALI FIGHT <color=#FF1A26>AR</color>", 92f,
+            new Vector2(0.29f, 0.265f), new Vector2(980f, 130f),
+            FontStyles.Bold, Color.white, TextAlignmentOptions.Left);
+        var shadow = title.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.7f);
+        shadow.effectDistance = new Vector2(0f, -4f);
+        FeatureUi.Text(root, "SplashTag",
+            "REAL ROOM. REAL FRIENDS. LASER TAG.", 34f,
+            new Vector2(0.29f, 0.185f), new Vector2(980f, 56f),
+            FontStyles.Bold, FeatureUi.NeonCyan, TextAlignmentOptions.Left);
+        FeatureUi.Box(root, "SplashBarBg", new Vector2(0.29f, 0.115f),
+            new Vector2(760f, 20f), new Color(1f, 1f, 1f, 0.16f));
+        var bar = FeatureUi.Box(root, "SplashBar", new Vector2(0.29f, 0.115f),
+            new Vector2(760f, 20f), FeatureUi.TacticalOrange);
         splashBar = (RectTransform)bar.transform;
         splashBar.pivot = new Vector2(0f, 0.5f);
-        splashBar.anchorMin = splashBar.anchorMax = new Vector2(0.302f, 0.30f);
-        splashBar.sizeDelta = new Vector2(10f, 22f);
-        FeatureUi.Text(splash.transform, "SplashHint", "Loading arena...", 34f,
-            new Vector2(0.5f, 0.24f), new Vector2(900f, 60f),
-            FontStyles.Normal, FeatureUi.MutedText);
+        splashBar.anchorMin = splashBar.anchorMax =
+            new Vector2(0.29f - 380f / 1920f, 0.115f);
+        splashBar.sizeDelta = new Vector2(10f, 20f);
+        FeatureUi.Text(root, "SplashHint", "Loading arena...", 32f,
+            new Vector2(0.29f, 0.062f), new Vector2(980f, 50f),
+            FontStyles.Normal, new Color(0.85f, 0.90f, 0.98f),
+            TextAlignmentOptions.Left);
         splash.transform.SetAsLastSibling();
+    }
+
+    private static Sprite LoadStartupSprite()
+    {
+        try
+        {
+            var asset = Resources.Load<TextAsset>("startup-bg");
+            if (asset == null) return null;
+            byte[] bytes = System.Convert.FromBase64String(asset.text);
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!tex.LoadImage(bytes)) return null;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            return Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f), 100f);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("[AaaUi] Startup image load fail: " + e.Message);
+            return null;
+        }
     }
 
     // ---------------- Menu music (original, code-synthesized) ----------------
@@ -122,10 +210,43 @@ public class AaaUi : MonoBehaviour
         if (splash != null)
         {
             splashTime += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(splashTime / 1.5f);
+            float t = Mathf.Clamp01(splashTime / 2.4f);
             if (splashBar != null)
-                splashBar.sizeDelta = new Vector2(10f + 750f * (1f - Mathf.Pow(1f - t, 3f)), 22f);
-            if (splashTime > 1.5f)
+                splashBar.sizeDelta = new Vector2(10f + 750f * (1f - Mathf.Pow(1f - t, 3f)), 20f);
+            // Bahut slow zoom + halka camera pan (character frame me rahe)
+            if (splashBg != null)
+            {
+                float zoom = 1f + 0.045f * t;
+                splashBg.localScale = new Vector3(zoom, zoom, 1f);
+                splashBg.anchoredPosition = new Vector2(-26f * t, 10f * t);
+            }
+            // Soft lighting variation
+            if (splashOverlay != null)
+            {
+                Color oc = splashOverlay.color;
+                oc.a = 0.12f + 0.035f * Mathf.Sin(splashTime * 1.6f);
+                splashOverlay.color = oc;
+            }
+            // Fog dheere behti hai
+            for (int i = 0; i < splashFog.Count; i++)
+            {
+                if (splashFog[i] == null) continue;
+                Vector2 a = splashFog[i].anchorMin;
+                a.x += Time.unscaledDeltaTime * (0.006f + i * 0.003f);
+                if (a.x > 1.25f) a.x = -0.25f;
+                splashFog[i].anchorMin = splashFog[i].anchorMax = a;
+            }
+            // Particles halke upar
+            for (int i = 0; i < splashParticles.Count; i++)
+            {
+                if (splashParticles[i] == null) continue;
+                Vector2 a = splashParticles[i].anchorMin;
+                a.y += Time.unscaledDeltaTime * 0.018f;
+                a.x += Mathf.Sin(splashTime * 1.3f + i) * 0.0004f;
+                if (a.y > 1.02f) a.y = -0.02f;
+                splashParticles[i].anchorMin = splashParticles[i].anchorMax = a;
+            }
+            if (splashTime > 2.4f)
             {
                 splashGroup.alpha = Mathf.Max(0f, splashGroup.alpha - Time.unscaledDeltaTime * 3f);
                 splashGroup.blocksRaycasts = false;
