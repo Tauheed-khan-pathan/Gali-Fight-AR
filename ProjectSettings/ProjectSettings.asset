@@ -20,7 +20,7 @@ PlayerSettings:
   # Cloud build (CloudBuild.cs) har build par version code khud badha
   # deta hai taaki naya APK phone par purane ko hamesha replace kare.
   # Ye sirf local Editor build ke liye base number hai.
-  bundleVersion: 1.18
+  bundleVersion: 1.19
   AndroidBundleVersionCode: 6
   applicationIdentifier:
     Android: com.shaheenenterprises.galifightar
@@ -30,7 +30,7 @@ PlayerSettings:
   # 35 = Android 15 par pin (29 Dec 2026 v1.17 parse-error ke baad;
   # Automatic par sabse naya SDK lag raha tha, phone Android 10 hai).
   # Play Store release par wahan ki maang ke hisaab se badha denge.
-  AndroidTargetSdkVersion: 35
+  AndroidTargetSdkVersion: 34
   AndroidIsGame: 1
   ForceInternetPermission: 1
   # 2 = ARM64 (Play Store ke liye zaroori)

@@ -72,7 +72,14 @@ public static class CloudBuild
             options = BuildOptions.None,
         };
 
-        // Test APK hai — debug signing chalegi, Play Store keystore baad me
+        // Pakki test keystore se sign karo (29 Dec 2026 parse-error fix):
+        // debug key har cloud build me NAYI banti thi, isliye har APK ka
+        // signature alag hota tha aur phone purane installed game ke
+        // upar naya APK lagane se inkaar kar deta tha (MIUI par
+        // "problem while parsing the package"). Ab har build ek hi
+        // test key se sign hoga. Ye sirf test key hai — Play Store
+        // release par proper upload key alag se banegi.
+        EnsureSigning();
         EditorUserBuildSettings.buildAppBundle = false;
 
         BuildReport report = BuildPipeline.BuildPlayer(options);
@@ -96,6 +103,37 @@ public static class CloudBuild
 
         Debug.Log("[CloudBuild] APK tayyar: " + apkPath +
                   " (" + (report.summary.totalSize / (1024 * 1024)) + " MB)");
+    }
+
+    // Test keystore repo me base64 text hai (binary push nahi hota).
+    // Build ke waqt use asal .keystore file bana kar Unity ko do, taaki
+    // har APK ek hi signature se bane aur phone par update install ho.
+    private static void EnsureSigning()
+    {
+        try
+        {
+            const string b64Path = "Assets/Editor/galifight-test-keystore.txt";
+            if (!File.Exists(b64Path))
+            {
+                Debug.LogWarning("[CloudBuild] Test keystore file nahi mili, " +
+                                 "debug signing chalegi (signature har build alag hoga).");
+                return;
+            }
+            string b64 = File.ReadAllText(b64Path).Replace("\n", "").Replace("\r", "").Trim();
+            string keystorePath = Path.GetFullPath("galifight-test.keystore");
+            File.WriteAllBytes(keystorePath, Convert.FromBase64String(b64));
+
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = keystorePath;
+            PlayerSettings.Android.keystorePass = "galifight123";
+            PlayerSettings.Android.keyaliasName = "galifight";
+            PlayerSettings.Android.keyaliasPass = "galifight123";
+            Debug.Log("[CloudBuild] Pakki test keystore set ho gayi: " + keystorePath);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("[CloudBuild] Keystore set fail: " + e.Message);
+        }
     }
 
     // APK = zip file. Use khol kar zaroori hisse dekho; koi hissa
@@ -168,7 +206,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.18." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.19." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
@@ -200,13 +238,13 @@ public static class CloudBuild
             // image me maujood hai. Play Store release par wahan ki
             // maang ke hisaab se badha denge.
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
 
             // Photon server se judne ke liye internet permission lazmi hai
             PlayerSettings.Android.forceInternetPermission = true;
 
             Debug.Log("[CloudBuild] Android settings set: OpenGLES3, IL2CPP, " +
-                      "ARM64, min API 24, target API 35.");
+                      "ARM64, min API 24, target API 34.");
         }
         catch (Exception e)
         {
