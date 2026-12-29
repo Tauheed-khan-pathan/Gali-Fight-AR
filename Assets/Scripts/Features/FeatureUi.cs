@@ -112,6 +112,34 @@ public static class FeatureUi
         return img;
     }
 
+    /// <summary>
+    /// Panel background depth (29 Dec 2026: khaali kaali screen local
+    /// lagti thi) — tactical layers: upar accent patti, title ke neeche
+    /// hairline, beech me halka surface card, kinaron par glow strips.
+    /// Sab decoration hai, raycast band (Box) — touch safe.
+    /// </summary>
+    public static void PanelDecor(Transform root)
+    {
+        // Beech ka surface card — content iske upar baithta hai
+        Box(root, "PanelSurface", new Vector2(0.5f, 0.47f),
+            new Vector2(1560f, 860f), Surface);
+        Box(root, "PanelSurfaceEdge", new Vector2(0.5f, 0.868f),
+            new Vector2(1560f, 4f), new Color(0.13f, 0.83f, 0.93f, 0.55f));
+        // Upar tactical accent patti + title hairline
+        Box(root, "PanelTopAccent", new Vector2(0.5f, 0.997f),
+            new Vector2(1920f, 8f), FightRed);
+        Box(root, "PanelTitleLine", new Vector2(0.5f, 0.878f),
+            new Vector2(520f, 3f), new Color(1f, 1f, 1f, 0.18f));
+        // Kinare glow strips (depth, bina shor ke)
+        Box(root, "PanelGlowLeft", new Vector2(0.012f, 0.5f),
+            new Vector2(5f, 900f), new Color(0.13f, 0.83f, 0.93f, 0.35f));
+        Box(root, "PanelGlowRight", new Vector2(0.988f, 0.5f),
+            new Vector2(5f, 900f), new Color(0.92f, 0.16f, 0.20f, 0.35f));
+        // Neeche ki patti
+        Box(root, "PanelBottomBar", new Vector2(0.5f, 0.012f),
+            new Vector2(1920f, 5f), new Color(1f, 1f, 1f, 0.10f));
+    }
+
     public static TMP_Text Text(Transform parent, string name, string text,
         float fontSize, Vector2 anchor, Vector2 size,
         FontStyles style = FontStyles.Normal, Color? color = null,

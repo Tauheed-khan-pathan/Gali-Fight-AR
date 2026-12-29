@@ -23,7 +23,8 @@ public partial class FeatureHub
 
     private void BuildPanelsRoot()
     {
-        panelRoot = FeatureUi.Panel(canvasRoot, "FeaturePanel", FeatureUi.PanelDark);
+        panelRoot = FeatureUi.Panel(canvasRoot, "FeaturePanel", FeatureUi.Charcoal);
+        FeatureUi.PanelDecor(panelRoot.transform);
         panelTitle = FeatureUi.Text(panelRoot.transform, "PanelTitle", "",
             68f, new Vector2(0.5f, 0.93f), new Vector2(950f, 110f),
             FontStyles.Bold, FeatureUi.NeonCyan);
@@ -438,6 +439,12 @@ public partial class FeatureHub
     {
         Transform c = OpenPanel(TutorialTitles[tutorialCardIndex]);
 
+        PanelText(c, "GUIDE  •  STEP " + (tutorialCardIndex + 1) + " OF " +
+            TutorialTitles.Length, 0.845f, 32f, FeatureUi.Gold);
+        FeatureUi.Box(c, "TutorialCard", new Vector2(0.5f, 0.585f),
+            new Vector2(1240f, 500f), FeatureUi.Gunmetal);
+        FeatureUi.Box(c, "TutorialCardAccent", new Vector2(0.5f, 0.815f),
+            new Vector2(1240f, 5f), FeatureUi.NeonCyan);
         var body = FeatureUi.Text(c, "TutorialBody", TutorialBodies[tutorialCardIndex],
             40f, new Vector2(0.5f, 0.60f), new Vector2(1100f, 560f),
             FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
@@ -462,8 +469,7 @@ public partial class FeatureHub
             {
                 PlayerPrefs.SetInt("gf_tutorial_seen", 1);
                 PlayerPrefs.Save();
-                ClosePanel();
-                MaybeShowDailyReward();
+                ClosePanel(); // seedha home — koi popup chain nahi
             }
             else
             {

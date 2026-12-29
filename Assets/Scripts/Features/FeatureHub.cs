@@ -63,7 +63,8 @@ public partial class FeatureHub : MonoBehaviour
     private float damagePulseUntil = -1f;
 
     private bool resultRecorded;
-    private bool dailyPopupShown;
+    private GameObject dailyBadge;
+    private TMP_Text dailyBadgeLabel;
 
     private void Awake()
     {
@@ -182,11 +183,10 @@ public partial class FeatureHub : MonoBehaviour
             RoomManager.Instance.OnLeftRoomEvent += OnLeftRoom;
         }
 
-        // First launch: tutorial + Play Safe briefing. Warna daily reward.
-        if (PlayerPrefs.GetInt("gf_tutorial_seen", 0) == 0)
-            OpenTutorial();
-        else
-            MaybeShowDailyReward();
+        // Tauheed 29 Dec 2026: game khulte hi HOW TO PLAY / daily popup
+        // user experience kharab karta hai. Home pehle dikhega; guide
+        // sirf GUIDE button se, daily reward home ke badge se khulega.
+        RefreshDailyBadge();
     }
 
     private void OnDestroy()
@@ -290,6 +290,16 @@ public partial class FeatureHub : MonoBehaviour
             btn.onClick.AddListener(() => OnMenuSideButton(index));
         }
 
+        // Daily reward badge — auto popup nahi, home par chhota gold
+        // button; dabane par hi reward panel khulta hai
+        var dailyBtn = FeatureUi.Button(menuRoot.transform, "DailyRewardBadge",
+            "DAILY REWARD", new Vector2(0.5f, 0.125f), FeatureUi.Gold,
+            new Vector2(380f, 105f), 34f);
+        dailyBadge = dailyBtn.gameObject;
+        dailyBadgeLabel = dailyBtn.GetComponentInChildren<TMP_Text>();
+        if (dailyBadgeLabel != null) dailyBadgeLabel.color = Color.black;
+        dailyBtn.onClick.AddListener(OpenDailyReward);
+
         // Room code copy/share — room banne/join hone par dikhta hai
         shareRow = new GameObject("ShareRow", typeof(RectTransform));
         shareRow.transform.SetParent(menuRoot.transform, false);
@@ -332,6 +342,7 @@ public partial class FeatureHub : MonoBehaviour
         }
         if (avatarChip != null)
             avatarChip.color = PlayerProfileStore.AvatarColor;
+        RefreshDailyBadge();
     }
 
     // ------------------------------------------------------------------
@@ -766,10 +777,13 @@ public partial class FeatureHub : MonoBehaviour
     // ------------------------------------------------------------------
     // Daily reward popup (menu par, ek baar per session)
     // ------------------------------------------------------------------
-    private void MaybeShowDailyReward()
+    /// <summary>Daily badge sirf tab dikhe jab reward claim baaki ho.</summary>
+    public void RefreshDailyBadge()
     {
-        if (dailyPopupShown || !EconomyStore.DailyRewardAvailable) return;
-        dailyPopupShown = true;
-        OpenDailyReward();
+        if (dailyBadge == null) return;
+        bool available = EconomyStore.DailyRewardAvailable;
+        dailyBadge.SetActive(available);
+        if (available && dailyBadgeLabel != null)
+            dailyBadgeLabel.text = "DAILY +" + EconomyStore.NextDailyReward;
     }
 }

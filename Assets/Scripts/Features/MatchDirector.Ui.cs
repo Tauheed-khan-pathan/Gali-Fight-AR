@@ -377,7 +377,8 @@ public partial class MatchDirector
 
     private void BuildPanelRoot()
     {
-        panelRoot = FeatureUi.Panel(canvasRoot, "DirectorPanel", FeatureUi.PanelDark);
+        panelRoot = FeatureUi.Panel(canvasRoot, "DirectorPanel", FeatureUi.Charcoal);
+        FeatureUi.PanelDecor(panelRoot.transform);
         panelTitle = FeatureUi.Text(panelRoot.transform, "DirectorPanelTitle", "",
             68f, new Vector2(0.5f, 0.93f), new Vector2(950f, 110f),
             FontStyles.Bold, FeatureUi.NeonCyan);
