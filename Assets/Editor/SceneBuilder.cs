@@ -174,6 +174,14 @@ public static class SceneBuilder
             new Color(0.62f, 0.68f, 0.76f), metallic: 0.95f, smoothness: 0.8f);
         Material red = CreateMaterial("Assets/Materials/GunRed.mat",
             FightRed, metallic: 0.4f, smoothness: 0.6f);
+        // Asal material variety: polymer (grip/stock, khurdura),
+        // steel (barrel/bolt, chamakta), rubber (butt pad)
+        Material polymer = CreateMaterial("Assets/Materials/GunPolymer.mat",
+            new Color(0.10f, 0.11f, 0.13f), metallic: 0.05f, smoothness: 0.28f);
+        Material steel = CreateMaterial("Assets/Materials/GunSteel.mat",
+            new Color(0.42f, 0.46f, 0.52f), metallic: 1f, smoothness: 0.42f);
+        Material rubber = CreateMaterial("Assets/Materials/GunRubber.mat",
+            new Color(0.03f, 0.03f, 0.035f), metallic: 0f, smoothness: 0.12f);
         // Asal rifle jaisa model (29 Dec 2026): receiver, handguard
         // rail, barrel + muzzle brake, sight lens, grip, magazine,
         // stock, energy cell — pehle sirf dabbe the.
@@ -282,6 +290,103 @@ public static class SceneBuilder
             PrimitiveType.Cylinder, new Vector3(0.04f, 0.115f, 0.0f),
             new Vector3(0.026f, 0.014f, 0.026f), silver);
         turretSide.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        // ---- Real rifle detail pass 2 (Tauheed 30 Dec 2026) ----
+        // Upper/lower receiver alag, gol handguard, poori rail,
+        // gas block, bolt, panel lines, laser module, flashlight
+        AddShape(gun, "UpperReceiver", PrimitiveType.Cube,
+            new Vector3(0f, 0.045f, -0.02f), new Vector3(0.058f, 0.035f, 0.36f), steel);
+        var hgRound = AddShape(gun, "HandguardRound", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.005f, 0.24f), new Vector3(0.062f, 0.10f, 0.062f), polymer);
+        hgRound.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        for (int i = 0; i < 9; i++)
+            AddShape(gun, "RailTooth" + i, PrimitiveType.Cube,
+                new Vector3(0f, 0.068f, -0.16f + i * 0.055f),
+                new Vector3(0.042f, 0.012f, 0.028f), dark);
+        AddShape(gun, "GasBlock", PrimitiveType.Cube,
+            new Vector3(0f, 0.045f, 0.36f), new Vector3(0.04f, 0.05f, 0.045f), steel);
+        var gasTube = AddShape(gun, "GasTube", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.062f, 0.28f), new Vector3(0.012f, 0.09f, 0.012f), steel);
+        gasTube.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        for (int i = 0; i < 3; i++)
+        {
+            var flute = AddShape(gun, "BarrelRing" + i, PrimitiveType.Cylinder,
+                new Vector3(0f, 0.025f, 0.40f + i * 0.045f),
+                new Vector3(0.036f, 0.008f, 0.036f), dark);
+            flute.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            AddShape(gun, "MuzzleSlot" + i, PrimitiveType.Cube,
+                new Vector3(0f, 0.052f, 0.505f + i * 0.022f),
+                new Vector3(0.02f, 0.01f, 0.012f), rubber);
+        }
+        AddShape(gun, "Bolt", PrimitiveType.Cube,
+            new Vector3(0.035f, 0.03f, -0.06f), new Vector3(0.006f, 0.024f, 0.07f), steel);
+        AddShape(gun, "MagRelease", PrimitiveType.Cube,
+            new Vector3(0.036f, -0.03f, 0.02f), new Vector3(0.008f, 0.02f, 0.03f), red);
+        AddShape(gun, "BoltRelease", PrimitiveType.Cube,
+            new Vector3(-0.036f, 0.0f, -0.02f), new Vector3(0.008f, 0.035f, 0.02f), steel);
+        for (int i = 0; i < 3; i++)
+            AddShape(gun, "GripGroove" + i, PrimitiveType.Cube,
+                new Vector3(0f, -0.085f - i * 0.04f, -0.082f - i * 0.014f),
+                new Vector3(0.054f, 0.012f, 0.02f), rubber)
+                .transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+        var trigger = AddShape(gun, "Trigger", PrimitiveType.Cube,
+            new Vector3(0f, -0.07f, -0.045f), new Vector3(0.012f, 0.045f, 0.014f), steel);
+        trigger.transform.localRotation = Quaternion.Euler(-18f, 0f, 0f);
+        // Laser module (side) + torch (neeche) — tactical asal look
+        AddShape(gun, "LaserModule", PrimitiveType.Cube,
+            new Vector3(0.045f, 0.01f, 0.30f), new Vector3(0.028f, 0.045f, 0.09f), polymer);
+        var laserLens = AddShape(gun, "LaserLens", PrimitiveType.Cylinder,
+            new Vector3(0.045f, 0.01f, 0.35f), new Vector3(0.016f, 0.006f, 0.016f), red);
+        laserLens.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var torch = AddShape(gun, "Torch", PrimitiveType.Cylinder,
+            new Vector3(-0.045f, -0.01f, 0.28f), new Vector3(0.032f, 0.05f, 0.032f), steel);
+        torch.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var torchLens = AddShape(gun, "TorchLens", PrimitiveType.Cylinder,
+            new Vector3(-0.045f, -0.01f, 0.335f), new Vector3(0.026f, 0.005f, 0.026f), gunMat);
+        torchLens.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        // Scope rings + bada objective lens
+        for (int i = 0; i < 2; i++)
+        {
+            var ring = AddShape(gun, "ScopeRing" + i, PrimitiveType.Cylinder,
+                new Vector3(0f, 0.115f, -0.035f + i * 0.07f),
+                new Vector3(0.052f, 0.012f, 0.052f), steel);
+            ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+        // Stock adjustment holes + sling mount
+        for (int i = 0; i < 3; i++)
+            AddShape(gun, "StockHole" + i, PrimitiveType.Cube,
+                new Vector3(0.026f, -0.03f, -0.22f - i * 0.045f),
+                new Vector3(0.004f, 0.014f, 0.014f), rubber);
+        AddShape(gun, "SlingMount", PrimitiveType.Cube,
+            new Vector3(0f, -0.075f, -0.30f), new Vector3(0.02f, 0.03f, 0.02f), steel);
+
+        // ---- Har gun ke alag hisse (GunView.Refresh on/off karega) ----
+        // Longshot: lambi barrel + bada scope
+        var optLong = AddShape(gun, "OptLongshotBarrel", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.025f, 0.62f), new Vector3(0.024f, 0.09f, 0.024f), steel);
+        optLong.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        var optScope = AddShape(gun, "OptLongshotScope", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.125f, 0.03f), new Vector3(0.055f, 0.085f, 0.055f), dark);
+        optScope.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        // Rapid Viper: suppressor
+        var optSup = AddShape(gun, "OptRapidSuppressor", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.025f, 0.60f), new Vector3(0.05f, 0.075f, 0.05f), polymer);
+        optSup.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        // Heavy Khanjar: bipod + box magazine
+        for (int i = 0; i < 2; i++)
+        {
+            var leg = AddShape(gun, "OptHeavyBipod" + i, PrimitiveType.Cylinder,
+                new Vector3(i == 0 ? -0.045f : 0.045f, -0.10f, 0.34f),
+                new Vector3(0.014f, 0.09f, 0.014f), steel);
+            leg.transform.localRotation = Quaternion.Euler(12f, 0f, i == 0 ? 18f : -18f);
+        }
+        AddShape(gun, "OptHeavyBoxMag", PrimitiveType.Cube,
+            new Vector3(0f, -0.13f, 0.07f), new Vector3(0.07f, 0.11f, 0.10f), polymer);
+        // Scatter Shaheen: chauda muzzle + pump grip
+        var optScatter = AddShape(gun, "OptScatterMuzzle", PrimitiveType.Cylinder,
+            new Vector3(0f, 0.025f, 0.56f), new Vector3(0.065f, 0.045f, 0.065f), steel);
+        optScatter.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        AddShape(gun, "OptScatterPump", PrimitiveType.Cube,
+            new Vector3(0f, -0.045f, 0.26f), new Vector3(0.065f, 0.055f, 0.16f), polymer);
         gun.AddComponent<GunView>();
 
         // Muzzle flash — goli chalne par UIManager ise ek pal dikhata hai

@@ -37,7 +37,20 @@ public class GunView : MonoBehaviour
         if (magBase != null) magBaseBasePos = magBase.localPosition;
     }
 
-    private void Start() { Refresh(); }
+    private void Start()
+    {
+        // Gun par halki fill light — andhere me bhi detail dikhe,
+        // asal rifle jaisi chamak aaye (camera ke saath chalti hai)
+        var fillGo = new GameObject("GunFillLight");
+        fillGo.transform.SetParent(transform, false);
+        fillGo.transform.localPosition = new Vector3(0.12f, 0.18f, -0.05f);
+        var fill = fillGo.AddComponent<Light>();
+        fill.type = LightType.Point;
+        fill.intensity = 0.55f;
+        fill.range = 1.1f;
+        fill.color = new Color(1f, 0.94f, 0.86f);
+        Refresh();
+    }
 
     /// <summary>
     /// Chuni hui gun ke hisaab se model ka size/shape badlo — har
@@ -61,6 +74,23 @@ public class GunView : MonoBehaviour
             default:        // Striker balanced
                 t.localScale = Vector3.one; break;
         }
+        // Har gun ke khaas hisse sirf usi gun par dikhen
+        string id = WeaponCatalog.Selected.Id;
+        SetPart(t, "OptLongshotBarrel", id == "longshot");
+        SetPart(t, "OptLongshotScope", id == "longshot");
+        SetPart(t, "OptRapidSuppressor", id == "rapid");
+        SetPart(t, "OptHeavyBipod0", id == "heavy");
+        SetPart(t, "OptHeavyBipod1", id == "heavy");
+        SetPart(t, "OptHeavyBoxMag", id == "heavy");
+        SetPart(t, "OptScatterMuzzle", id == "scatter");
+        SetPart(t, "OptScatterPump", id == "scatter");
+    }
+
+    private static void SetPart(Transform gun, string name, bool on)
+    {
+        Transform part = gun.Find(name);
+        if (part != null && part.gameObject.activeSelf != on)
+            part.gameObject.SetActive(on);
     }
 
     private void OnDestroy()

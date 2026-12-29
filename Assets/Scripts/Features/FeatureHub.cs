@@ -868,13 +868,11 @@ public partial class FeatureHub : MonoBehaviour
                     mat.SetColor("_EmissionColor", colour * 1.6f);
                 }
             }
+            // Baaki hisse apna asal material rakhen (polymer/steel/
+            // rubber variety) — sab ko ek rang karne se gun local
+            // plastic lagti thi (Tauheed 30 Dec 2026)
             else if (part == "TopRail" || part == "Barrel" || part == "Magazine")
                 mat.color = silver;
-            else
-                mat.color = dark;
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.85f);
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.55f);
-            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.55f);
         }
     }
 
