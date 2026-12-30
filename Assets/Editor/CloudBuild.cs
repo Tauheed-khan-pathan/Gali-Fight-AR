@@ -234,7 +234,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.31." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.32." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
@@ -527,8 +527,18 @@ public static class CloudBuild
                 "Assets/XR/XRGeneralSettings.asset");
 
             generalType.GetProperty("Manager")?.SetValue(general, manager);
-            // App khulte hi XR loader khud chale (default bhi yahi hai)
-            generalType.GetProperty("InitManagerOnStart")?.SetValue(general, true);
+            // XR/ARCore native init app khulte hi NA chale (30 Dec 2026
+            // v1.28+ startup crash: "Made with Unity" ke baad app band,
+            // home kabhi nahi aaya). Loader ab StartupGuard match shuru
+            // hone par haath se chalu karta hai — menu/home tak koi
+            // native AR code nahi chalega, crash wahan ruk hi nahi sakta.
+            generalType.GetProperty("InitManagerOnStart")?.SetValue(general, false);
+            // Reflection chup-chaap fail na ho — asal value log karo,
+            // build log me "InitManagerOnStart=False" dikhna chahiye.
+            object initOnStart = generalType
+                .GetProperty("InitManagerOnStart")?.GetValue(general);
+            Debug.Log("[CloudBuild] InitManagerOnStart=" + initOnStart +
+                      " (False hona chahiye — AR match par chalu hoga)");
             managerType.GetProperty("automaticLoading")?.SetValue(manager, true);
             managerType.GetProperty("automaticRunning")?.SetValue(manager, true);
 

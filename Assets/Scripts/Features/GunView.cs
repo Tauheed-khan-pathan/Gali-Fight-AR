@@ -36,7 +36,10 @@ public class GunView : MonoBehaviour
         magBase = transform.Find("MagBase");
         if (magazine != null) magBasePos = magazine.localPosition;
         if (magBase != null) magBaseBasePos = magBase.localPosition;
-        BuildHands();
+        // Haath banana fail ho to gun/game na ruke (startup hifazat)
+        try { BuildHands(); }
+        catch (System.Exception e)
+        { Debug.LogWarning("[GunView] Haath fail: " + e.Message); }
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
+using UnityEngine.XR.Management;
 using UnityEngine.InputSystem.XR;
 
 /// <summary>
@@ -27,10 +28,34 @@ public class StartupGuard : MonoBehaviour
     private ARInputManager arInputManager;
     private float errorShownAt = -1f;
     private bool arStarted;
+    private bool homeMarked;
     private float startTime;
     private float pollTimer;
     private Text errorText;
     private string lastError;
+
+    // Boot stage marker: pichhli baar game home tak pahuncha tha ya
+    // beech me band ho gaya, ye agli baar screen par dikhega.
+    // (30 Dec 2026 v1.31: splash ke baad band, koi error nahi dikha —
+    // bina phone log ke wajah pakadne ka yahi rasta hai.)
+    private const string BootStageKey = "galifight_boot_stage";
+    private static string previousBootStage;
+
+    // SubsystemRegistration sabse pehla stage hai — XR auto-init se
+    // bhi pehle marker lag jayega, warna wahan crash ho to purana
+    // "home_ok" reh kar galat signal dega.
+    [RuntimeInitializeOnLoadMethod(
+        RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void MarkBooting()
+    {
+        try
+        {
+            previousBootStage = PlayerPrefs.GetString(BootStageKey, "");
+            PlayerPrefs.SetString(BootStageKey, "booting");
+            PlayerPrefs.Save();
+        }
+        catch { /* marker fail ho to game na ruke */ }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -45,6 +70,18 @@ public class StartupGuard : MonoBehaviour
     {
         startTime = Time.realtimeSinceStartup;
         Application.logMessageReceived += OnLog;
+        // Pichhli baar home tak nahi pahuncha tha = startup crash.
+        // Is baar home khul jaye to laal text me wahi batao.
+        if (!string.IsNullOrEmpty(previousBootStage) &&
+            previousBootStage != "home_ok" && lastError == null)
+            lastError = "Pichhli baar game '" + previousBootStage +
+                        "' par band ho gaya tha";
+        try
+        {
+            PlayerPrefs.SetString(BootStageKey, "scene_loaded");
+            PlayerPrefs.Save();
+        }
+        catch { }
         // AR ko menu par roko (SceneBuilder bhi band rakhta hai,
         // ye dusri parat hai agar scene purana ho)
         try
@@ -84,6 +121,18 @@ public class StartupGuard : MonoBehaviour
         pollTimer = 0.25f;
         float elapsed = Time.realtimeSinceStartup - startTime;
 
+        // 4 second chal gaya matlab home khul gaya — marker saaf
+        if (!homeMarked && elapsed > 4f)
+        {
+            homeMarked = true;
+            try
+            {
+                PlayerPrefs.SetString(BootStageKey, "home_ok");
+                PlayerPrefs.Save();
+            }
+            catch { }
+        }
+
         // Splash failsafe: 5s se zyada atke to hata do
         if (elapsed > 5f)
         {
@@ -106,6 +155,25 @@ public class StartupGuard : MonoBehaviour
             if (inGame)
             {
                 arStarted = true;
+                // XR loader ab haath se chalu karo (build me
+                // InitManagerOnStart band hai taaki ARCore native
+                // init app khulte hi na chale — v1.28+ startup
+                // crash ka sabse bada shak yahi tha).
+                try
+                {
+                    var settings = XRGeneralSettings.Instance;
+                    if (settings != null && settings.Manager != null &&
+                        settings.Manager.activeLoader == null)
+                    {
+                        settings.Manager.InitializeLoaderSync();
+                        settings.Manager.StartSubsystems();
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning("[StartupGuard] XR loader fail: " +
+                                     e.Message);
+                }
                 try { SetArEnabled(true); }
                 catch (System.Exception e)
                 {
