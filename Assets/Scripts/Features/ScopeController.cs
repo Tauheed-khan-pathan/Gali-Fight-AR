@@ -4,9 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// ScopeController — firing scope sirf 2x, 4x, 8x (Tauheed
-/// 30 Dec 2026). SCOPE ya AIM button: har tap par zoom
-/// 1x -> 2x -> 4x -> 8x -> 1x.
+/// ScopeController — Tauheed 30 Dec 2026 14:34 spec:
+/// AIM button = bas gun centre me aaye (ADS), zoom nahi.
+/// SCOPE button = camera zoom 1x -> 2x -> 4x -> 8x -> 1x aur
+/// screen par gol circle me asal scope (kaala ghaira +
+/// crosshair); 2x simple, 4x bada, 8x aur bhi bada circle,
+/// camera bhi utna hi zoom.
 ///
 /// Purani galti (Tauheed ka phone test 30 Dec 2026): camera zoom
 /// nahi ho raha tha, gun door ja rahi thi. Wajah: camera rect
@@ -32,6 +35,11 @@ public class ScopeController : MonoBehaviour
     private static readonly int[] Levels = { 1, 2, 4, 8 };
 
     private int levelIndex;
+    private bool aimOn; // AIM = gun centre, zoom alag hai
+    // Scope overlay ke hisse (circle zoom ke hisaab se bada hota hai)
+    private RectTransform ringRt;
+    private RectTransform darkL, darkR, darkT, darkB;
+    private RectTransform lineL, lineR, lineT, lineB;
     private Camera cam;
     private Button scopeButton;
     private TMP_Text scopeLabel;
@@ -100,6 +108,7 @@ public class ScopeController : MonoBehaviour
             !hudTransform.gameObject.activeInHierarchy)
         {
             levelIndex = 0;
+            aimOn = false;
             if (scopeLabel != null) scopeLabel.text = "SCOPE 1x";
             if (scopeOverlay != null) scopeOverlay.SetActive(false);
             GunView.SetScope(false);
@@ -168,8 +177,8 @@ public class ScopeController : MonoBehaviour
     }
 
     /// <summary>
-    /// AIM ghaira bhi button hai — dabane par scope cycle hota
-    /// hai, bilkul SCOPE button jaisa.
+    /// AIM button: bas gun centre me aaye/jaaye (Tauheed
+    /// 30 Dec 2026) — zoom SCOPE button se hota hai.
     /// </summary>
     private void WireAimButton(Transform hud)
     {
@@ -186,7 +195,8 @@ public class ScopeController : MonoBehaviour
         if (btn == null) btn = aim.gameObject.AddComponent<Button>();
         btn.targetGraphic = img;
         btn.onClick.RemoveListener(CycleScope);
-        btn.onClick.AddListener(CycleScope);
+        btn.onClick.RemoveListener(ToggleAim);
+        btn.onClick.AddListener(ToggleAim);
         aim.SetAsLastSibling();
     }
 
@@ -203,41 +213,54 @@ public class ScopeController : MonoBehaviour
             new Color(0f, 0f, 0f, 0.0f));
         ring.sprite = FeatureUi.CircleSprite;
         ring.raycastTarget = false;
+        ringRt = (RectTransform)ring.transform;
         var outline = ring.gameObject.AddComponent<Outline>();
         outline.effectColor = new Color(0f, 0.85f, 1f, 0.85f);
         outline.effectDistance = new Vector2(6f, -6f);
 
         // Kinare kaala (scope ke bahar andhera) — chaar paratein
         Color dark = new Color(0f, 0f, 0f, 0.55f);
-        FeatureUi.Box(scopeOverlay.transform, "ScopeDarkL",
-            new Vector2(0.09f, 0.5f), new Vector2(360f, 1080f), dark)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeDarkR",
-            new Vector2(0.91f, 0.5f), new Vector2(360f, 1080f), dark)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeDarkT",
-            new Vector2(0.5f, 0.94f), new Vector2(1920f, 140f), dark)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeDarkB",
-            new Vector2(0.5f, 0.06f), new Vector2(1920f, 140f), dark)
-            .raycastTarget = false;
+        darkL = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeDarkL", new Vector2(0.09f, 0.5f),
+            new Vector2(360f, 1080f), dark).transform;
+        darkR = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeDarkR", new Vector2(0.91f, 0.5f),
+            new Vector2(360f, 1080f), dark).transform;
+        darkT = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeDarkT", new Vector2(0.5f, 0.94f),
+            new Vector2(1920f, 140f), dark).transform;
+        darkB = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeDarkB", new Vector2(0.5f, 0.06f),
+            new Vector2(1920f, 140f), dark).transform;
 
         // Crosshair lakeerein (beech me khaali jagah)
         Color line = new Color(0f, 0.85f, 1f, 0.9f);
-        FeatureUi.Box(scopeOverlay.transform, "ScopeLineL",
-            new Vector2(0.41f, 0.5f), new Vector2(300f, 3f), line)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeLineR",
-            new Vector2(0.59f, 0.5f), new Vector2(300f, 3f), line)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeLineT",
-            new Vector2(0.5f, 0.64f), new Vector2(3f, 260f), line)
-            .raycastTarget = false;
-        FeatureUi.Box(scopeOverlay.transform, "ScopeLineB",
-            new Vector2(0.5f, 0.36f), new Vector2(3f, 260f), line)
-            .raycastTarget = false;
+        lineL = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeLineL", new Vector2(0.41f, 0.5f),
+            new Vector2(300f, 3f), line).transform;
+        lineR = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeLineR", new Vector2(0.59f, 0.5f),
+            new Vector2(300f, 3f), line).transform;
+        lineT = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeLineT", new Vector2(0.5f, 0.64f),
+            new Vector2(3f, 260f), line).transform;
+        lineB = (RectTransform)FeatureUi.Box(scopeOverlay.transform,
+            "ScopeLineB", new Vector2(0.5f, 0.36f),
+            new Vector2(3f, 260f), line).transform;
 
         scopeOverlay.SetActive(false);
+    }
+
+    private void ToggleAim()
+    {
+        aimOn = !aimOn;
+        ApplyAds();
+    }
+
+    private void ApplyAds()
+    {
+        // Gun centre me AIM se, ya scope zoom chalu ho tab bhi
+        GunView.SetScope(aimOn || Levels[levelIndex] > 1);
     }
 
     private void CycleScope()
@@ -246,10 +269,53 @@ public class ScopeController : MonoBehaviour
         int zoom = Levels[levelIndex];
         if (scopeLabel != null) scopeLabel.text = "SCOPE " + zoom + "x";
         if (scopeOverlay != null) scopeOverlay.SetActive(zoom > 1);
-        GunView.SetScope(zoom > 1);
+        if (zoom > 1) SizeScopeCircle(zoom);
+        ApplyAds();
         // Button scope overlay ke kaale hisso ke upar rahen
         if (scopeButton != null)
             scopeButton.transform.SetAsLastSibling();
+    }
+
+    /// <summary>
+    /// Gol scope circle zoom ke hisaab se: 2x simple (chhota),
+    /// 4x bada, 8x aur bhi bada (Tauheed 30 Dec 2026 photo
+    /// jaisa kaala gol ghaira + crosshair). Kaale kinare circle
+    /// ke hisaab se sarakte hain.
+    /// </summary>
+    private void SizeScopeCircle(int zoom)
+    {
+        float diameter = zoom >= 8 ? 1000f : zoom >= 4 ? 840f : 660f;
+        if (ringRt != null) ringRt.sizeDelta = new Vector2(diameter, diameter);
+        float sideW = Mathf.Max(0f, (1920f - diameter) * 0.5f);
+        float topH = Mathf.Max(0f, (1080f - diameter) * 0.5f);
+        PlacePart(darkL, new Vector2(sideW * 0.5f / 1920f, 0.5f),
+            new Vector2(sideW, 1080f));
+        PlacePart(darkR, new Vector2(1f - sideW * 0.5f / 1920f, 0.5f),
+            new Vector2(sideW, 1080f));
+        PlacePart(darkT, new Vector2(0.5f, 1f - topH * 0.5f / 1080f),
+            new Vector2(1920f, topH));
+        PlacePart(darkB, new Vector2(0.5f, topH * 0.5f / 1080f),
+            new Vector2(1920f, topH));
+        float lineLen = diameter * 0.36f;
+        float gap = diameter * 0.07f;
+        PlacePart(lineL, new Vector2(0.5f - (gap + lineLen * 0.5f) / 1920f, 0.5f),
+            new Vector2(lineLen, 3f));
+        PlacePart(lineR, new Vector2(0.5f + (gap + lineLen * 0.5f) / 1920f, 0.5f),
+            new Vector2(lineLen, 3f));
+        PlacePart(lineT, new Vector2(0.5f, 0.5f + (gap + lineLen * 0.5f) / 1080f),
+            new Vector2(3f, lineLen));
+        PlacePart(lineB, new Vector2(0.5f, 0.5f - (gap + lineLen * 0.5f) / 1080f),
+            new Vector2(3f, lineLen));
+    }
+
+    private static void PlacePart(RectTransform rt, Vector2 anchor, Vector2 size)
+    {
+        if (rt == null) return;
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = size;
     }
 
     /// <summary>
