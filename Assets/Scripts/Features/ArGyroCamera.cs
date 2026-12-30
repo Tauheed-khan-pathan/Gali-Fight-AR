@@ -35,6 +35,22 @@ public class ArGyroCamera : MonoBehaviour
     private bool windowOpen;
     private float gyroEnableAt;
     private bool gyroDueToNoTracking; // AR aate hi wapas AR par jao
+    private static ArGyroCamera instance;
+
+    // StartupGuard AR chalu kare tab 12s ki ghadi nayi shuru karo —
+    // menu par AR band rehta hai, wahan gyro on ho jana galat hai
+    // (30 Dec 2026 review P0).
+    public static void ResetArWait()
+    {
+        if (instance == null) return;
+        instance.gyroEnableAt = Time.time + 12f;
+        instance.windowOpen = false;
+        if (instance.gyroMode)
+        {
+            instance.gyroMode = false;
+            instance.gyroDueToNoTracking = false;
+        }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -46,6 +62,7 @@ public class ArGyroCamera : MonoBehaviour
 
     private void Start()
     {
+        instance = this;
         // Gyro pehle se on rakho taaki jaanch ho sake; camera ko
         // tabhi chhuenge jab AR pose kaam na kare.
         if (SystemInfo.supportsGyroscope)

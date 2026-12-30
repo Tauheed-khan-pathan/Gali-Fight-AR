@@ -41,9 +41,16 @@ public class AaaUi : MonoBehaviour
         var canvas = FindFirstObjectByType<Canvas>();
         if (canvas == null) return;
         canvasRoot = canvas.transform;
-        BuildSplash();
-        StartMusic();
-        Restyle();
+        // Ek hissa fail ho to baaki na ruke (30 Dec 2026 startup fix)
+        try { BuildSplash(); }
+        catch (System.Exception e)
+        { Debug.LogWarning("[AaaUi] Splash fail: " + e.Message); }
+        try { StartMusic(); }
+        catch (System.Exception e)
+        { Debug.LogWarning("[AaaUi] Music fail: " + e.Message); }
+        try { Restyle(); }
+        catch (System.Exception e)
+        { Debug.LogWarning("[AaaUi] Restyle fail: " + e.Message); }
     }
 
     // ---------------- Splash / loading ----------------

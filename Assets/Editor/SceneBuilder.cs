@@ -99,8 +99,11 @@ public static class SceneBuilder
     {
         // AR Session — AR tracking chalata hai
         var session = new GameObject("AR Session");
-        session.AddComponent<ARSession>();
-        session.AddComponent<ARInputManager>();
+        // AR menu par BAND (30 Dec 2026 v1.30 open-na-hone fix):
+        // ARCore init/permission ki gadbad home screen na roke.
+        // StartupGuard match HUD dikhte hi AR chalu karta hai.
+        session.AddComponent<ARSession>().enabled = false;
+        session.AddComponent<ARInputManager>().enabled = false;
 
         // XR Origin — camera ko real duniya ke hisaab se ghumata hai
         var originGo = new GameObject("XR Origin");
@@ -118,8 +121,8 @@ public static class SceneBuilder
         cam.nearClipPlane = 0.05f;   // gun paas hai, katna nahi chahiye
         cam.farClipPlane = 50f;
         camGo.AddComponent<AudioListener>();
-        camGo.AddComponent<ARCameraManager>();
-        camGo.AddComponent<ARCameraBackground>();
+        camGo.AddComponent<ARCameraManager>().enabled = false;
+        camGo.AddComponent<ARCameraBackground>().enabled = false;
 
         // Camera ki pose tracking: TrackedPoseDriver (Input System package)
         // phone ki asal position/rotation camera ko deta hai. Sirf component
@@ -146,6 +149,7 @@ public static class SceneBuilder
         // Handheld AR device tracking-state hamesha report nahi karta;
         // use ignore na karo to driver pose lagana hi band kar sakta hai.
         poseDriver.ignoreTrackingState = true;
+        poseDriver.enabled = false; // StartupGuard AR ke saath chalu karega
 
         origin.Camera = cam;
         origin.CameraFloorOffsetObject = offsetGo;

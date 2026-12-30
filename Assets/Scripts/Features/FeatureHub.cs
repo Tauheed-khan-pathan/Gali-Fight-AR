@@ -115,6 +115,14 @@ public partial class FeatureHub : MonoBehaviour
             canvas.gameObject.AddComponent<GraphicRaycaster>();
     }
 
+    // Ek hissa fail ho to poora startup na ruke (30 Dec 2026)
+    private static void Safe(string name, System.Action build)
+    {
+        try { build(); }
+        catch (System.Exception e)
+        { Debug.LogWarning("[FeatureHub] " + name + " fail: " + e.Message); }
+    }
+
     private void Start()
     {
         EnsureTouchInput();
@@ -149,7 +157,7 @@ public partial class FeatureHub : MonoBehaviour
             crosshairGo = crosshairT != null ? crosshairT.gameObject : null;
         }
 
-        BuildMenuExtras();
+        Safe("MenuExtras", BuildMenuExtras);
         // Homepage fail ho to bhi HUD/panels banein (30 Dec 2026:
         // font exception ne homepage ke baad ka sab rok diya tha)
         try { BuildCombatNeonHomepage(); }
@@ -167,11 +175,11 @@ public partial class FeatureHub : MonoBehaviour
             new Vector2(150f, 38f), FontStyles.Bold, FeatureUi.MutedText,
             TextAlignmentOptions.Right);
         versionLabel.transform.SetAsLastSibling();
-        BuildHudExtras();
-        BuildEliminatedOverlay();
-        BuildPanelsRoot();
-        BuildResultsExtras();
-        BuildPracticeUi();
+        Safe("BuildHudExtras", BuildHudExtras);
+        Safe("BuildEliminatedOverlay", BuildEliminatedOverlay);
+        Safe("BuildPanelsRoot", BuildPanelsRoot);
+        Safe("BuildResultsExtras", BuildResultsExtras);
+        Safe("BuildPracticeUi", BuildPracticeUi);
 
         // Saved profile naam menu me daal do
         if (UIManager.Instance != null)
