@@ -267,14 +267,53 @@ public partial class FeatureHub
 
     private GameObject CreatePracticeTarget(int index)
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        go.name = "PracticeTarget" + index;
-        go.transform.localScale = Vector3.one * 0.35f;
-        var renderer = go.GetComponent<Renderer>();
-        if (renderer != null)
-            renderer.material.color = index % 2 == 0
-                ? FeatureUi.NeonCyan : FeatureUi.Gold;
+        // Gola nahi — chhota professional drone (Tauheed
+        // 30 Dec 2026: circle/ball cheezein hatao). White/black
+        // body, laal light, ghumte rotor.
+        var go = new GameObject("PracticeTarget" + index);
+        var hit = go.AddComponent<SphereCollider>();
+        hit.radius = 0.42f;
+        Material body = FeatureUi.WorldMaterial(index % 2 == 0
+            ? new Color(0.92f, 0.93f, 0.95f)
+            : new Color(0.06f, 0.06f, 0.08f));
+        Material dark = FeatureUi.WorldMaterial(new Color(0.05f, 0.05f, 0.07f));
+        Material red = FeatureUi.WorldMaterial(new Color(1f, 0.08f, 0.08f));
+        PracticePart(go.transform, "Body", PrimitiveType.Sphere,
+            Vector3.zero, new Vector3(0.52f, 0.28f, 0.62f), body);
+        PracticePart(go.transform, "LightStrip", PrimitiveType.Cube,
+            new Vector3(0f, -0.05f, 0.30f), new Vector3(0.30f, 0.03f, 0.02f), red);
+        PracticePart(go.transform, "Eye", PrimitiveType.Sphere,
+            new Vector3(0f, 0.02f, 0.34f), Vector3.one * 0.13f, red);
+        float[][] corners = { new[]{-1f,1f}, new[]{1f,1f}, new[]{-1f,-1f}, new[]{1f,-1f} };
+        for (int i = 0; i < 4; i++)
+        {
+            float cx = corners[i][0], cz = corners[i][1];
+            var arm = PracticePart(go.transform, "Arm" + i, PrimitiveType.Cube,
+                new Vector3(cx * 0.28f, 0.07f, cz * 0.28f),
+                new Vector3(0.42f, 0.05f, 0.08f), dark);
+            arm.transform.localRotation = Quaternion.Euler(0f, -cx * cz * 45f, 0f);
+            var rotor = new GameObject("Rotor" + i);
+            rotor.transform.SetParent(go.transform, false);
+            rotor.transform.localPosition = new Vector3(cx * 0.42f, 0.16f, cz * 0.42f);
+            PracticePart(rotor.transform, "BladeA", PrimitiveType.Cube,
+                Vector3.zero, new Vector3(0.48f, 0.01f, 0.05f), dark);
+            PracticePart(rotor.transform, "BladeB", PrimitiveType.Cube,
+                Vector3.zero, new Vector3(0.05f, 0.01f, 0.48f), dark);
+        }
         go.AddComponent<PracticeTarget>();
+        return go;
+    }
+
+    private static GameObject PracticePart(Transform parent, string name,
+        PrimitiveType type, Vector3 pos, Vector3 scale, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        Destroy(go.GetComponent<Collider>());
+        go.GetComponent<MeshRenderer>().material = mat;
         return go;
     }
 
@@ -303,9 +342,20 @@ public partial class FeatureHub
         if (GameSettings.HapticsEnabled) Handheld.Vibrate();
 
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        // Har firing ki awaaz + tracer (Tauheed 30 Dec 2026)
+        GameSounds.PlayShoot();
+        GunView.Kick();
         // Sensitivity = aim-assist radius: zyada sensitivity, aasan hit
         float radius = 0.04f * GameSettings.Sensitivity;
-        if (Physics.SphereCast(ray, radius, out RaycastHit hit, 30f))
+        bool rayHit = Physics.SphereCast(ray, radius, out RaycastHit hit, 30f);
+        Transform gunT = cam.transform.Find("Gun");
+        Vector3 muzzle = gunT != null
+            ? gunT.TransformPoint(new Vector3(0f, 0.03f, 0.55f))
+            : cam.transform.position + cam.transform.forward * 0.4f;
+        LaserTracer.Show(muzzle,
+            rayHit ? hit.point : ray.GetPoint(30f),
+            new Color(0f, 0.85f, 1f));
+        if (rayHit)
         {
             var target = hit.collider.GetComponent<PracticeTarget>();
             if (target != null)

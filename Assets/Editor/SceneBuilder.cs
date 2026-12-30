@@ -559,8 +559,10 @@ public static class SceneBuilder
             new Color(0.05f, 0.35f, 0.45f, 0.85f), new Vector2(210f, 210f));
         var aimLabel = aimButton.GetComponentInChildren<TMP_Text>();
         if (aimLabel != null) aimLabel.gameObject.name = "AimLabel";
+        // RELOAD gol button, TAG jaisa (Tauheed 30 Dec 2026) —
+        // icon + chhota text HudPolish runtime par lagata hai
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
-            new Vector2(0.882f, 0.545f), ButtonDark, new Vector2(310f, 110f));
+            new Vector2(0.885f, 0.52f), ButtonDark, new Vector2(200f, 200f));
 
         ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
     }

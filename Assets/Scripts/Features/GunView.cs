@@ -25,6 +25,7 @@ public class GunView : MonoBehaviour
     private Transform magBase;
     private Vector3 magBasePos;
     private Vector3 magBaseBasePos;
+    private Transform reloadHand;   // dusra haath (reload ke waqt)
 
     private void Awake()
     {
@@ -35,6 +36,135 @@ public class GunView : MonoBehaviour
         magBase = transform.Find("MagBase");
         if (magazine != null) magBasePos = magazine.localPosition;
         if (magBase != null) magBaseBasePos = magBase.localPosition;
+        BuildHands();
+    }
+
+    /// <summary>
+    /// Haath banao (Tauheed 30 Dec 2026: reload animation basic
+    /// hai, dusra haath dikhna chahiye reload karte hue).
+    /// Ek haath hamesha grip par, dusra (baayein) haath reload ke
+    /// waqt neeche se aakar magazine nikaalta/lagaata hai.
+    /// Hatheli + ungliyaan + angootha + baanh (sleeve) — asal
+    /// haath jaisa lage, dabba nahi.
+    /// </summary>
+    private void BuildHands()
+    {
+        if (transform.Find("GripHand") != null)
+        {
+            reloadHand = transform.Find("ReloadHand");
+            return;
+        }
+        Material skin = FeatureUi.WorldMaterial(new Color(0.70f, 0.50f, 0.36f));
+        if (skin.HasProperty("_Metallic")) skin.SetFloat("_Metallic", 0f);
+        if (skin.HasProperty("_Smoothness")) skin.SetFloat("_Smoothness", 0.35f);
+        if (skin.HasProperty("_Glossiness")) skin.SetFloat("_Glossiness", 0.35f);
+        Material sleeve = FeatureUi.WorldMaterial(new Color(0.10f, 0.13f, 0.10f));
+        if (sleeve.HasProperty("_Metallic")) sleeve.SetFloat("_Metallic", 0f);
+
+        // Grip wala haath (hamesha dikhta hai)
+        Transform gripHand = BuildHand("GripHand", skin, sleeve, 1f);
+        gripHand.localPosition = new Vector3(0.012f, -0.125f, -0.115f);
+        gripHand.localRotation = Quaternion.Euler(18f, 0f, -24f);
+
+        // Reload wala dusra haath (sirf reload ke waqt)
+        reloadHand = BuildHand("ReloadHand", skin, sleeve, -1f);
+        reloadHand.gameObject.SetActive(false);
+    }
+
+    private Transform BuildHand(string name, Material skin,
+        Material sleeve, float side)
+    {
+        var hand = new GameObject(name);
+        hand.transform.SetParent(transform, false);
+
+        // Hatheli: chapta gola
+        HandPart(hand.transform, "Palm", PrimitiveType.Sphere,
+            Vector3.zero, new Vector3(0.075f, 0.095f, 0.045f), skin);
+        // Chaar ungliyaan: band mutthi jaisi, magazine/grip ke gird
+        for (int i = 0; i < 4; i++)
+        {
+            var finger = HandPart(hand.transform, "Finger" + i,
+                PrimitiveType.Capsule,
+                new Vector3(side * 0.038f, 0.028f - i * 0.021f, 0.012f),
+                new Vector3(0.019f, 0.034f, 0.019f), skin);
+            finger.transform.localRotation =
+                Quaternion.Euler(72f, 0f, side * 68f);
+            // Ungli ka sira (naakhun wala hissa)
+            HandPart(hand.transform, "Fingertip" + i, PrimitiveType.Sphere,
+                new Vector3(side * 0.052f, 0.030f - i * 0.021f, -0.016f),
+                Vector3.one * 0.019f, skin);
+        }
+        // Angootha doosri taraf
+        var thumb = HandPart(hand.transform, "Thumb", PrimitiveType.Capsule,
+            new Vector3(-side * 0.040f, -0.005f, 0.020f),
+            new Vector3(0.020f, 0.036f, 0.020f), skin);
+        thumb.transform.localRotation = Quaternion.Euler(58f, 0f, -side * 52f);
+        // Kalai + baanh (sleeve) neeche-bahar jaati hui
+        var wrist = HandPart(hand.transform, "Wrist", PrimitiveType.Cylinder,
+            new Vector3(-side * 0.018f, -0.075f, -0.012f),
+            new Vector3(0.052f, 0.05f, 0.052f), skin);
+        wrist.transform.localRotation = Quaternion.Euler(10f, 0f, side * 16f);
+        var arm = HandPart(hand.transform, "Sleeve", PrimitiveType.Cylinder,
+            new Vector3(-side * 0.055f, -0.20f, -0.045f),
+            new Vector3(0.082f, 0.16f, 0.082f), sleeve);
+        arm.transform.localRotation = Quaternion.Euler(14f, 0f, side * 22f);
+        return hand.transform;
+    }
+
+    private static GameObject HandPart(Transform parent, string name,
+        PrimitiveType type, Vector3 pos, Vector3 scale, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        Object.Destroy(go.GetComponent<Collider>());
+        go.GetComponent<MeshRenderer>().material = mat;
+        return go;
+    }
+
+    /// <summary>
+    /// Reload ke waqt dusre haath ki harkat: neeche se aakar
+    /// magazine pakadta hai, nikaal kar neeche le jaata hai,
+    /// naya magazine laakar lagaata hai, thapki dekar wapas
+    /// neeche chala jaata hai. t = reload ka 0..1 hissa.
+    /// </summary>
+    private void AnimateReloadHand(float t, Vector3 magOffset)
+    {
+        if (reloadHand == null) return;
+        reloadHand.gameObject.SetActive(true);
+        // Magazine ke neeche pakadne ki jagah
+        Vector3 gripMag = new Vector3(0f, -0.185f, 0.085f) + magOffset;
+        Vector3 below = new Vector3(-0.09f, -0.46f, 0.02f);
+        Vector3 pos;
+        if (t < 0.15f)
+            pos = Vector3.Lerp(below, gripMag, Smooth(t / 0.15f));
+        else if (t < 0.55f)
+            pos = gripMag; // purana magazine nikaal kar neeche
+        else if (t < 0.65f)
+            // Purana magazine neeche chhod kar haath gayab
+            pos = Vector3.Lerp(gripMag, below, Smooth((t - 0.55f) / 0.10f));
+        else if (t < 0.72f)
+            // Naya magazine lekar neeche se upar (teleport nahi)
+            pos = Vector3.Lerp(below, gripMag, Smooth((t - 0.65f) / 0.07f));
+        else if (t < 0.88f)
+            pos = gripMag; // naya magazine andar dhakelta hua
+        else if (t < 0.94f)
+            // Magazine ke neeche halki thapki (pakka baith gaya)
+            pos = gripMag + Vector3.down *
+                  (Mathf.Sin((t - 0.88f) / 0.06f * Mathf.PI) * 0.018f);
+        else
+            pos = Vector3.Lerp(gripMag, below, Smooth((t - 0.94f) / 0.06f));
+        reloadHand.localPosition = pos;
+        reloadHand.localRotation = Quaternion.Euler(
+            -12f, 0f, 18f + Mathf.Sin(t * Mathf.PI) * 10f);
+    }
+
+    private static float Smooth(float x)
+    {
+        x = Mathf.Clamp01(x);
+        return x * x * (3f - 2f * x);
     }
 
     private void Start()
@@ -126,6 +256,8 @@ public class GunView : MonoBehaviour
         if (Instance == null) return;
         Instance.reloadStart = -1f;
         Instance.ResetMagazine();
+        if (Instance.reloadHand != null)
+            Instance.reloadHand.gameObject.SetActive(false);
     }
 
     private void ResetMagazine()
@@ -149,14 +281,20 @@ public class GunView : MonoBehaviour
         if (reloadStart >= 0f)
         {
             float t = (Time.time - reloadStart) / reloadDuration;
-            if (t >= 1f) { reloadStart = -1f; ResetMagazine(); }
+            if (t >= 1f)
+            {
+                reloadStart = -1f;
+                ResetMagazine();
+                if (reloadHand != null)
+                    reloadHand.gameObject.SetActive(false);
+            }
             else
             {
                 reloadTilt = Mathf.Sin(t * Mathf.PI) * 14f;
                 reloadDrop = Mathf.Sin(t * Mathf.PI) * 0.035f;
                 if (t < 0.35f) magOut = t / 0.35f;
-                else if (t < 0.6f) magOut = 1f;
-                else if (t < 0.85f) magOut = 1f - (t - 0.6f) / 0.25f;
+                else if (t < 0.72f) magOut = 1f;
+                else if (t < 0.88f) magOut = 1f - (t - 0.72f) / 0.16f;
                 else magOut = 0f;
                 magOut = magOut * magOut * (3f - 2f * magOut); // smooth
                 Vector3 magOffset = new Vector3(0f, -0.16f * magOut,
@@ -165,6 +303,7 @@ public class GunView : MonoBehaviour
                     magazine.localPosition = magBasePos + magOffset;
                 if (magBase != null)
                     magBase.localPosition = magBaseBasePos + magOffset;
+                AnimateReloadHand(t, magOffset);
                 if (t > 0.85f)
                     recoil = Mathf.Max(recoil, (t - 0.85f) / 0.15f * 0.6f);
             }

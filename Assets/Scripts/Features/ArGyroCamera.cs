@@ -3,29 +3,38 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.InputSystem.XR;
 
 /// <summary>
-/// ArGyroCamera — AR tracking na mile to gyroscope se camera ghumao.
+/// ArGyroCamera — camera phone ke saath ghume, ye pakka karta hai.
 ///
-/// Problem (29 Dec 2026, Tauheed ka phone): drone screen ke saath
-/// chipke hue lag rahe the — phone ghumane par drone apni jagah
-/// nahi rehte the. Matlab camera ki rotation phone ke saath update
-/// hi nahi ho rahi thi (ARCore pose nahi de raha tha), isliye duniya
-/// screen ke saath ghumti lagi.
+/// Problem (Tauheed 29-30 Dec 2026): drone mobile ke saath move
+/// karte the, aisa nahi lagta tha ki drone asal jagah par hai.
+/// Matlab camera ki rotation phone ke saath update nahi ho rahi
+/// thi. Pehle wala check sirf ek baar (3 second par) hota tha:
+/// ARSession "tracking" bol de to ye band ho jaata tha, chahe
+/// camera asal me ghum hi na raha ho.
 ///
-/// Fix: app shuru hone ke kuch seconds baad dekho AR session sach me
-/// tracking kar raha hai ya nahi. Nahi kar raha aur phone me gyro
-/// hai to TrackedPoseDriver band karke gyro attitude se camera
-/// ghumao — drone duniya me ek jagah fixed rahenge, phone ghumega
-/// to drone screen par apni asal jagah se dikhenge, bilkul asal AR
-/// jaisa (sirf position tracking nahi hogi, rotation hogi).
-/// AR tracking chal raha ho to ye kuch nahi karta.
+/// Ab lagataar jaanch hoti hai: gyro bata raha hai phone kitna
+/// ghuma, camera kitna ghuma — dono ka farq dekho. Phone ghume
+/// aur camera na ghume to gyro sambhal lega (TrackedPoseDriver
+/// band karke). AR sach me kaam kare to ye kuch nahi karta.
+/// Gyro mode me bhi drone duniya ki fixed jagah par rahenge:
+/// phone ghumega to drone screen se hat sakta hai, wapas ghumao
+/// to wahi milega — bilkul asal AR jaisa (sirf position tracking
+/// nahi hogi, rotation hogi).
 /// </summary>
 public class ArGyroCamera : MonoBehaviour
 {
     private Transform camTransform;
     private bool gyroMode;
-    private float checkAt;
     private Quaternion yawOffset = Quaternion.identity;
     private bool yawCalibrated;
+
+    // Jaanch ki haalat: ek window me phone kitna ghuma, camera kitna
+    private float windowStart;
+    private Quaternion gyroAtWindowStart;
+    private Quaternion camAtWindowStart;
+    private bool windowOpen;
+    private float gyroEnableAt;
+    private bool gyroDueToNoTracking; // AR aate hi wapas AR par jao
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -37,7 +46,11 @@ public class ArGyroCamera : MonoBehaviour
 
     private void Start()
     {
-        checkAt = Time.time + 3f; // AR ko tracking shuru karne ka time do
+        // Gyro pehle se on rakho taaki jaanch ho sake; camera ko
+        // tabhi chhuenge jab AR pose kaam na kare.
+        if (SystemInfo.supportsGyroscope)
+            Input.gyro.enabled = true;
+        gyroEnableAt = Time.time + 12f; // AR/permission ko poora time
     }
 
     private void Update()
@@ -48,24 +61,78 @@ public class ArGyroCamera : MonoBehaviour
             camTransform = Camera.main.transform;
         }
 
-        if (!gyroMode)
+        if (gyroMode)
         {
-            if (Time.time < checkAt) return;
-            bool arTracking = ARSession.state == ARSessionState.SessionTracking;
-            if (arTracking) { enabled = false; return; } // AR theek hai
-            if (!SystemInfo.supportsGyroscope) { enabled = false; return; }
-
-            // AR pose nahi de raha — gyro sambhalega. Pose driver band
-            // karo warna dono ek hi transform par ladenge.
-            var driver = camTransform.GetComponent<TrackedPoseDriver>();
-            if (driver != null) driver.enabled = false;
-            Input.gyro.enabled = true;
-            gyroMode = true;
-            yawCalibrated = false;
-            Debug.Log("[ArGyroCamera] AR tracking nahi mili, gyro mode ON");
+            // AR tracking der se aaya ho to asal AR par wapas jao —
+            // gyro sirf tab tak tha jab tak AR nahi tha (review P0).
+            // (Camera-frozen wale case me wapas nahi jayenge, warna
+            // dono ke beech jhoolte rahenge.)
+            if (gyroDueToNoTracking &&
+                ARSession.state == ARSessionState.SessionTracking)
+            {
+                var driver = camTransform.GetComponent<TrackedPoseDriver>();
+                if (driver != null) driver.enabled = true;
+                gyroMode = false;
+                gyroDueToNoTracking = false;
+                windowOpen = false;
+                Debug.Log("[ArGyroCamera] AR tracking aa gaya, AR mode wapas");
+                return;
+            }
+            ApplyGyroRotation();
             return;
         }
 
+        if (Time.time < gyroEnableAt) return;
+        if (!SystemInfo.supportsGyroscope) { enabled = false; return; }
+
+        // AR session hi tracking nahi kar raha — gyro, par AR
+        // aate hi wapas (upar recovery hai)
+        if (ARSession.state != ARSessionState.SessionTracking)
+        {
+            gyroDueToNoTracking = true;
+            EnableGyroMode("AR tracking nahi mili");
+            return;
+        }
+
+        // AR "tracking" bol raha hai, par camera asal me ghum raha
+        // hai ya nahi, ye gyro se milakar dekho (2 second window).
+        if (!windowOpen)
+        {
+            windowOpen = true;
+            windowStart = Time.time;
+            gyroAtWindowStart = Input.gyro.attitude;
+            camAtWindowStart = camTransform.rotation;
+            return;
+        }
+        float phoneTurned = Quaternion.Angle(
+            gyroAtWindowStart, Input.gyro.attitude);
+        float cameraTurned = Quaternion.Angle(
+            camAtWindowStart, camTransform.rotation);
+        // Jaldi faisla jab phone zyada ghume; dheere ghumane par
+        // bhi 6 second me faisla ho (review P0)
+        if (phoneTurned < 18f && Time.time - windowStart < 6f) return;
+        windowOpen = false;
+
+        // Phone ghuma par camera lagbhag wahi raha — AR pose
+        // camera tak pahunch hi nahi raha, gyro sambhale.
+        if (phoneTurned > 8f && cameraTurned < phoneTurned * 0.35f)
+            EnableGyroMode("camera phone ke saath nahi ghum raha tha");
+        // Camera sahi ghum raha hai to jaanch chalti rahegi (match
+        // ke beech tracking ruk jaye to bhi pakad me aayega).
+    }
+
+    private void EnableGyroMode(string reason)
+    {
+        var driver = camTransform.GetComponent<TrackedPoseDriver>();
+        if (driver != null) driver.enabled = false;
+        Input.gyro.enabled = true;
+        gyroMode = true;
+        yawCalibrated = false;
+        Debug.Log("[ArGyroCamera] Gyro mode ON: " + reason);
+    }
+
+    private void ApplyGyroRotation()
+    {
         // Gyro attitude (device space) -> Unity camera rotation.
         // Landscape game hai: pehle portrait conversion, phir screen
         // ke hisaab se roll.

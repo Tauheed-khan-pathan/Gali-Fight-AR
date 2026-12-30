@@ -5,15 +5,26 @@ using UnityEngine.UI;
 
 /// <summary>
 /// ScopeController — firing scope sirf 2x, 4x, 8x (Tauheed
-/// 30 Dec 2026). HUD par SCOPE ya AIM button: har tap par zoom
-/// 1x -> 2x -> 4x -> 8x -> 1x. Scope jitna, camera zoom
-/// utna hi: FOV = 2*atan(tan(baseFov/2)/zoom), matlab 2x scope par
-/// cheez screen par dugni badi, 10x par das guna.
-/// Scope on hone par gun center (ADS) me aati hai aur screen par
-/// scope ghaira (ring) + crosshair lakeerein dikhti hain.
-/// AR camera ka FOV har frame device se set hota hai, isliye zoom
-/// LateUpdate me lagta hai (AR ke baad). Base FOV pehle frame ka
-/// asal FOV hai, 1x par wahi wapas lag jata hai.
+/// 30 Dec 2026). SCOPE ya AIM button: har tap par zoom
+/// 1x -> 2x -> 4x -> 8x -> 1x.
+///
+/// Purani galti (Tauheed ka phone test 30 Dec 2026): camera zoom
+/// nahi ho raha tha, gun door ja rahi thi. Wajah: camera rect
+/// zoom AR camera par kaam nahi karta (AR har frame apni
+/// projection/rect khud likhta hai aur background footage rect
+/// ko ignore karti hai), lekin gun ka counter-scale lag jaata
+/// tha — isliye sirf gun chhoti/door dikhti thi.
+///
+/// Naya tareeka, render se theek pehle (Camera.onPreCull — AR ke
+/// saare update ke baad, isliye AR ise mita nahi sakta):
+/// 1) 3D duniya (drone) ke liye FOV zoom: FOV itna ghatao ki
+///    cheez screen par zoom guna badi dikhe.
+/// 2) Asal camera footage ke liye AR background material ka
+///    _DisplayTransform beech se crop karo — footage bhi utni
+///    hi badi dikhegi jitne drone, dono ka zoom ek jaisa.
+/// 3) Gun ka size/position zoom ke ulta rakho taaki gun har
+///    zoom par utni hi badi dikhe jitni 1x par — gun door
+///    nahi jayegi, sirf nishana bada hoga.
 /// </summary>
 public class ScopeController : MonoBehaviour
 {
@@ -22,13 +33,26 @@ public class ScopeController : MonoBehaviour
 
     private int levelIndex;
     private Camera cam;
-    private float baseFov = -1f;
     private Button scopeButton;
     private TMP_Text scopeLabel;
     private GameObject scopeOverlay;
     private float scanTimer;
     private float currentZoom = 1f;
     private bool aimWired;
+    private Transform gunTransform;
+    private Vector3 gunBaseScale = Vector3.one;
+    private bool gunCounterScaled;
+    private ARCameraBackground arBackground;
+    private Transform hudTransform;
+    // Zoom accumulation rokne ke liye: pichhle frame me humne jo
+    // projection/background matrix likha tha, wahi phir dikhe to
+    // matlab AR ne naya nahi likha — base purana hi rakho.
+    private Matrix4x4 baseProjection;
+    private Matrix4x4 lastZoomedProjection;
+    private bool hasBaseProjection;
+    private Matrix4x4 baseDisplayTransform;
+    private Matrix4x4 lastDisplayTransform;
+    private bool hasBaseDisplay;
 
     public static int CurrentZoom =>
         instance != null ? Levels[instance.levelIndex] : 1;
@@ -42,8 +66,49 @@ public class ScopeController : MonoBehaviour
         DontDestroyOnLoad(go);
     }
 
+    private void OnEnable()
+    {
+        Camera.onPreCull += OnCameraPreCull;
+        Camera.onPreRender += OnCameraPreRender;
+    }
+
+    private void OnDisable()
+    {
+        Camera.onPreCull -= OnCameraPreCull;
+        Camera.onPreRender -= OnCameraPreRender;
+    }
+
+    /// <summary>
+    /// Footage crop render se bilkul pehle lagao — AR background
+    /// apna _DisplayTransform jis bhi waqt likhe, ye uske baad
+    /// chalega (handler baad me register hua hai), isliye crop
+    /// mita nahi sakta.
+    /// </summary>
+    private void OnCameraPreRender(Camera renderingCamera)
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null || renderingCamera != cam) return;
+        float z = Mathf.Max(1f, currentZoom);
+        if (z > 1.001f) ApplyBackgroundZoom(z);
+    }
+
     private void Update()
     {
+        // Match khatam (HUD band) to scope 1x par wapas — menu me
+        // zoom laga na rahe, agla match scoped shuru na ho
+        if (levelIndex != 0 && hudTransform != null &&
+            !hudTransform.gameObject.activeInHierarchy)
+        {
+            levelIndex = 0;
+            if (scopeLabel != null) scopeLabel.text = "SCOPE 1x";
+            if (scopeOverlay != null) scopeOverlay.SetActive(false);
+            GunView.SetScope(false);
+        }
+        // Zoom dheere-dheere badle, jhatke se nahi
+        float target = Levels[levelIndex];
+        currentZoom = Mathf.Lerp(currentZoom, target, Time.deltaTime * 10f);
+        if (Mathf.Abs(currentZoom - target) < 0.01f) currentZoom = target;
+
         // HUD panel scene me pehle se hai (band haalat me) — button
         // usi ke andar lagao taaki match ke saath dikhe/chhupe.
         if (scopeButton == null || !aimWired)
@@ -65,13 +130,11 @@ public class ScopeController : MonoBehaviour
             { hud = go; break; }
         }
         if (hud == null) return;
+        hudTransform = hud.transform;
         if (hud.transform.Find("ScopeButton") != null)
         {
             scopeButton = hud.transform.Find("ScopeButton")
                 .GetComponent<Button>();
-            // Pehle yahan return ho jaata tha — AIM button, label aur
-            // overlay kabhi judte hi nahi the (30 Dec 2026: AIM kaam
-            // nahi karta). Ab teeno har baar pakke karo.
             if (scopeLabel == null)
                 scopeLabel = scopeButton.GetComponentInChildren<TMP_Text>();
             if (scopeOverlay == null)
@@ -80,8 +143,6 @@ public class ScopeController : MonoBehaviour
                 if (ov != null) scopeOverlay = ov.gameObject;
                 else BuildOverlay(hud.transform);
             }
-            // Label/overlay asal zoom se milao (match ke baad
-            // mismatch na rahe)
             int zoom = Levels[levelIndex];
             if (scopeLabel != null) scopeLabel.text = "SCOPE " + zoom + "x";
             if (scopeOverlay != null) scopeOverlay.SetActive(zoom > 1);
@@ -89,10 +150,17 @@ public class ScopeController : MonoBehaviour
             return;
         }
 
-        // AIM ghaira (baayein neeche) ke upar, RELOAD se takraye nahi
+        // AIM ghaira (baayein) ke upar gol SCOPE button — icon +
+        // chhota text neeche, halka transparent (HudPolish sajata hai)
         scopeButton = FeatureUi.Button(hud.transform, "ScopeButton",
-            "SCOPE 1x", new Vector2(0.115f, 0.545f),
-            FeatureUi.ButtonDark, new Vector2(250f, 105f), 40f);
+            "SCOPE 1x", new Vector2(0.115f, 0.52f),
+            new Color(0.05f, 0.35f, 0.45f, 0.55f), new Vector2(190f, 190f), 34f);
+        var scopeImage = scopeButton.GetComponent<Image>();
+        if (scopeImage != null)
+        {
+            scopeImage.sprite = FeatureUi.CircleSprite;
+            scopeImage.type = Image.Type.Simple;
+        }
         scopeLabel = scopeButton.GetComponentInChildren<TMP_Text>();
         scopeButton.onClick.AddListener(CycleScope);
         BuildOverlay(hud.transform);
@@ -100,8 +168,8 @@ public class ScopeController : MonoBehaviour
     }
 
     /// <summary>
-    /// AIM ghaira bhi button hai (Tauheed: AIM kaam nahi karta) —
-    /// dabane par scope cycle hota hai, bilkul SCOPE button jaisa.
+    /// AIM ghaira bhi button hai — dabane par scope cycle hota
+    /// hai, bilkul SCOPE button jaisa.
     /// </summary>
     private void WireAimButton(Transform hud)
     {
@@ -111,8 +179,6 @@ public class ScopeController : MonoBehaviour
         aimWired = true;
         var img = aim.GetComponent<Image>();
         if (img == null) img = aim.gameObject.AddComponent<Image>();
-        // Asal AimButton ka rang rakho; purana text-label ho tabhi
-        // pardarshi karo (sirf touch ke liye)
         if (aim.name == "AimLabel")
             img.color = new Color(0f, 0f, 0f, 0f);
         img.raycastTarget = true;
@@ -121,7 +187,6 @@ public class ScopeController : MonoBehaviour
         btn.targetGraphic = img;
         btn.onClick.RemoveListener(CycleScope);
         btn.onClick.AddListener(CycleScope);
-        // AIM sabse upar rahe — koi parat touch na roke
         aim.SetAsLastSibling();
     }
 
@@ -182,90 +247,117 @@ public class ScopeController : MonoBehaviour
         if (scopeLabel != null) scopeLabel.text = "SCOPE " + zoom + "x";
         if (scopeOverlay != null) scopeOverlay.SetActive(zoom > 1);
         GunView.SetScope(zoom > 1);
+        // Button scope overlay ke kaale hisso ke upar rahen
+        if (scopeButton != null)
+            scopeButton.transform.SetAsLastSibling();
     }
-
-    private void LateUpdate()
-    {
-        if (cam == null)
-        {
-            cam = Camera.main;
-            if (cam == null) return;
-        }
-        if (baseFov < 0f)
-        {
-            // Pehla asal FOV hi 1x hai (AR device jo de)
-            if (cam.fieldOfView > 10f && cam.fieldOfView < 120f)
-                baseFov = cam.fieldOfView;
-            else
-                baseFov = 60f;
-        }
-        int zoom = Levels[levelIndex];
-        if (zoom <= 1 && cam.fieldOfView > 10f && cam.fieldOfView < 120f)
-            baseFov = cam.fieldOfView; // device FOV taaza rakho
-        // Asal zoom: camera rect bada karo — AR footage aur 3D dono
-        // beech se crop hokar bade dikhenge. FOV lerp AR ke har-frame
-        // reset se kabhi target tak pahunchta hi nahi tha, aur
-        // background texture scale shader ignore karta hai
-        // (30 Dec 2026 review).
-        currentZoom = Mathf.Lerp(currentZoom, zoom, Time.deltaTime * 10f);
-        if (Mathf.Abs(currentZoom - zoom) < 0.01f) currentZoom = zoom;
-        float z = Mathf.Max(1f, currentZoom);
-        cam.rect = new Rect((1f - z) * 0.5f, (1f - z) * 0.5f, z, z);
-        // Sirf rect zoom: ye footage + 3D dono ko beech se crop
-        // karta hai. Background texture bhi crop karne se footage
-        // zoom ka square ho jaata (2x par 4x) aur drone se match
-        // nahi karta — isliye texture zoom nahi lagta (30 Dec review).
-        CounterScaleGun(z, zoom);
-    }
-
-    private Transform gunTransform;
-    private Vector3 gunBaseScale = Vector3.one;
-    private bool gunBaseCaptured;
 
     /// <summary>
-    /// Rect zoom gun ko bhi 2x/4x/8x bada kar deta hai — 8x par
-    /// sight lens crosshair ka center hi dhak degi (30 Dec 2026
-    /// audit). Gun ko zoom ke ulta scale karo aur uski screen
-    /// position bhi wahi rakho, taaki gun har zoom par utni hi
-    /// badi dikhe jitni 1x par. GunView.Update har frame position
-    /// base se dobara likhta hai, isliye yahan ki adjustment
-    /// agle frame me jama nahi hoti.
+    /// Render se theek pehle zoom lagao. AR camera manager apni
+    /// projection isse pehle likh chuka hota hai, isliye yahan
+    /// likha projection zoom is frame me pakka chalega.
     /// </summary>
-    private void CounterScaleGun(float z, int targetZoom)
+    private void OnCameraPreCull(Camera renderingCamera)
+    {
+        if (cam == null) cam = Camera.main;
+        if (cam == null || renderingCamera != cam) return;
+
+        float z = Mathf.Max(1f, currentZoom);
+        if (z <= 1.001f)
+        {
+            // 1x: asal projection yaad rakho (AR har frame likhta hai)
+            baseProjection = cam.projectionMatrix;
+            hasBaseProjection = true;
+            RestoreGunScale();
+            return;
+        }
+        if (!hasBaseProjection)
+        {
+            baseProjection = cam.projectionMatrix;
+            hasBaseProjection = true;
+        }
+        else if (cam.projectionMatrix != lastZoomedProjection)
+        {
+            // AR ne taaza projection likha hai — wahi naya base hai.
+            // (Wahi purana zoomed matrix dikhe to base mat badlo,
+            // warna zoom har frame jama hota jayega.)
+            baseProjection = cam.projectionMatrix;
+        }
+        // 1) 3D zoom (drone): projection ke m00/m11 (aur off-center
+        // m02/m12) ko z se guna — cheez screen par z guna badi.
+        // fieldOfView AR tracking me ignore hota hai kyunki AR
+        // camera.projectionMatrix seedha set karta hai (review P0).
+        Matrix4x4 proj = baseProjection;
+        proj.m00 *= z;
+        proj.m11 *= z;
+        proj.m02 *= z;
+        proj.m12 *= z;
+        cam.projectionMatrix = proj;
+        lastZoomedProjection = proj;
+
+        // 2) Footage zoom OnCameraPreRender me lagta hai
+
+        // 3) Gun utni hi badi dikhe jitni 1x par (door na jaye)
+        CounterScaleGun(z);
+    }
+
+    private void RestoreGunScale()
     {
         if (gunTransform == null && cam != null)
             gunTransform = cam.transform.Find("Gun");
         if (gunTransform == null) return;
-        // 1x par asal scale yaad rakho (weapon badalne par GunView
-        // scale badalta hai — 1x par taaza scale pakad lo)
-        if (targetZoom <= 1 && z < 1.01f)
+        if (gunCounterScaled)
         {
-            gunBaseScale = gunTransform.localScale;
-            gunBaseCaptured = true;
-            return;
+            // Zoom-out par asal scale wapas lagao, warna har scope
+            // cycle me gun ~2% chhoti hoti jayegi (review P1)
+            gunTransform.localScale = gunBaseScale;
+            gunCounterScaled = false;
         }
-        if (!gunBaseCaptured)
+        else
         {
+            // 1x par jo scale hai wahi asal hai (weapon badalne par
+            // GunView.Refresh scale badalta hai, yahan taaza pakdo)
             gunBaseScale = gunTransform.localScale;
-            gunBaseCaptured = true;
         }
-        gunTransform.localScale = gunBaseScale / z;
-        Vector3 p = gunTransform.localPosition;
-        gunTransform.localPosition = new Vector3(p.x / z, p.y / z, p.z);
     }
 
-    private ARCameraBackground arBackground;
-    private Material appliedBgMaterial;
-    private float appliedBgZoom = -1f;
+    /// <summary>
+    /// FOV zoom gun ko bhi bada kar deta hai. Gun ko zoom ke ulta
+    /// scale karo aur camera se doori bhi usi hisaab se rakho, taaki
+    /// screen par gun ka size aur jagah 1x jaisi hi rahe. GunView
+    /// har frame position base se dobara likhta hai, isliye yahan
+    /// ki adjustment agle frame me jama nahi hoti. Scale yahan
+    /// har frame base se likha jaata hai (jama nahi hota).
+    /// </summary>
+    private void CounterScaleGun(float z)
+    {
+        if (gunTransform == null && cam != null)
+            gunTransform = cam.transform.Find("Gun");
+        if (gunTransform == null) return;
+        Vector3 p = gunTransform.localPosition;
+        // Doori itni kam na ho ki gun near-clip se kat jaye
+        float newZ = Mathf.Max(p.z / z, 0.14f);
+        float ratio = p.z > 0.001f ? newZ / p.z : 1f / z;
+        // Screen par jagah ~ (offset/doori)/tan(FOV/2) aur size ~
+        // scale/(doori*tan(FOV/2)). tan(FOV/2) z guna chhota hua
+        // hai, isliye offset aur scale dono ratio/z guna rakho —
+        // gun ki screen-jagah aur size 1x jaisi hi rahegi.
+        float k = ratio / z;
+        gunTransform.localPosition = new Vector3(p.x * k, p.y * k, newZ);
+        gunTransform.localScale = gunBaseScale * k;
+        gunCounterScaled = true;
+    }
 
     /// <summary>
-    /// Asal camera footage zoom (Tauheed: zoom footage par nahi ho
-    /// raha tha). AR background apni texture se banta hai, FOV se
-    /// nahi badalta — isliye background material ki texture ko
-    /// beech se crop karke bada dikhao: scale 1/zoom, offset beech.
-    /// Fail ho to chup-chaap chhodo, 3D zoom phir bhi chalega.
+    /// Asal camera footage zoom. AR background shader texture ko
+    /// _UnityDisplayTransform matrix se map karta hai; usi par
+    /// beech-crop compose kar do: uv' = center + (uv-center)/z.
+    /// AR har frame apna matrix dobara likhta hai aur ye onPreCull
+    /// me uske baad chalta hai, isliye crop har frame taaza lagta
+    /// hai, jama nahi hota. Matrix na mile to texture scale try
+    /// karo; kuch na chale to 3D zoom phir bhi chalega.
     /// </summary>
-    private void ApplyBackgroundZoom(int zoom)
+    private void ApplyBackgroundZoom(float z)
     {
         try
         {
@@ -274,26 +366,41 @@ public class ScopeController : MonoBehaviour
             if (arBackground == null) return;
             Material mat = arBackground.material;
             if (mat == null) return;
-            // AR session material badal de to purana zoom gayab ho
-            // jaata tha — material ya zoom badla ho tabhi dobara lagao
-            if (mat == appliedBgMaterial &&
-                Mathf.Approximately(appliedBgZoom, zoom)) return;
-            float scale = 1f / Mathf.Max(1, zoom);
-            float offset = (1f - scale) * 0.5f;
-            mat.mainTextureScale = new Vector2(scale, scale);
-            mat.mainTextureOffset = new Vector2(offset, offset);
-            if (mat.HasProperty("_MainTex"))
+
+            // AR Foundation shader ki property _UnityDisplayTransform
+            // hai aur wo row-vector hai: mul(float3(uv,1), matrix).
+            // Crop display ke BAAD lagega: result = display * crop,
+            // crop ki translation teesri row me (review P0).
+            if (mat.HasProperty("_UnityDisplayTransform"))
             {
+                Matrix4x4 display = mat.GetMatrix("_UnityDisplayTransform");
+                if (!hasBaseDisplay || display != lastDisplayTransform)
+                {
+                    baseDisplayTransform = display;
+                    hasBaseDisplay = true;
+                }
+                float inv = 1f / z;
+                float c = 0.5f * (1f - inv);
+                var crop = Matrix4x4.identity;
+                crop.SetRow(0, new Vector4(inv, 0f, 0f, 0f));
+                crop.SetRow(1, new Vector4(0f, inv, 0f, 0f));
+                crop.SetRow(2, new Vector4(c, c, 1f, 0f));
+                crop.SetRow(3, new Vector4(0f, 0f, 0f, 1f));
+                Matrix4x4 result = baseDisplayTransform * crop;
+                mat.SetMatrix("_UnityDisplayTransform", result);
+                lastDisplayTransform = result;
+            }
+            else if (mat.HasProperty("_MainTex"))
+            {
+                float scale = 1f / z;
+                float offset = (1f - scale) * 0.5f;
                 mat.SetTextureScale("_MainTex", new Vector2(scale, scale));
                 mat.SetTextureOffset("_MainTex", new Vector2(offset, offset));
             }
-            appliedBgMaterial = mat;
-            appliedBgZoom = zoom;
         }
         catch (System.Exception e)
         {
             Debug.LogWarning("[Scope] AR background zoom fail: " + e.Message);
-            appliedBgZoom = zoom; // baar-baar try mat karo
         }
     }
 }

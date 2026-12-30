@@ -57,6 +57,8 @@ public class BotSquad : MonoBehaviour
     private GameModeCatalog.BotTuning tuning;
     private Transform playerCamera;
     private Vector3 arenaOrigin;
+    private Vector3 arenaForward = Vector3.forward;
+    private Vector3 arenaRight = Vector3.right;
     private Vector3 lastCameraPos;
     private float playerSpeed;
 
@@ -126,6 +128,14 @@ public class BotSquad : MonoBehaviour
 
         Vector3 camPos = playerCamera != null ? playerCamera.position : Vector3.zero;
         arenaOrigin = new Vector3(camPos.x, camPos.y - 0.35f, camPos.z);
+        // Room ki disha match shuru par ek baar tay (Tauheed
+        // 30 Dec 2026: drone room ke andar hi rahen, starting se
+        // ending tak wahi jagah — camera ghumne se jagah na badle)
+        arenaForward = playerCamera != null ? playerCamera.forward : Vector3.forward;
+        arenaForward.y = 0f;
+        if (arenaForward.sqrMagnitude < 0.01f) arenaForward = Vector3.forward;
+        arenaForward.Normalize();
+        arenaRight = Vector3.Cross(Vector3.up, arenaForward);
         lastCameraPos = camPos;
         playerSpeed = 0f;
 
@@ -144,7 +154,7 @@ public class BotSquad : MonoBehaviour
                 ? (ally ? AllyColour : EnemyColour)
                 : FfaColours[i % FfaColours.Length];
             bots[i].Configure(ActorBase + i, BotNames[i], teamId, colour,
-                arenaOrigin, 8f, playerCamera);
+                arenaOrigin, 5.5f, playerCamera, arenaForward);
             SpawnBot(i, BotHealth());
         }
     }
@@ -173,16 +183,13 @@ public class BotSquad : MonoBehaviour
 
     private Vector3 SpawnPosition(int slot, int total)
     {
-        Vector3 forward = playerCamera != null ? playerCamera.forward : Vector3.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
-        forward.Normalize();
-        Vector3 right = Vector3.Cross(Vector3.up, forward);
-
-        // Camera ke saamne chaap (arc) me faila kar rakho
+        // Room ki fixed jagah par spawn/respawn (camera ke saamne
+        // nahi) — mara drone naya bankar wahi room me aayega,
+        // achanak saamne nahi tapkega (Tauheed 30 Dec 2026)
         float spread = total > 1 ? (slot / (float)(total - 1) - 0.5f) * 5.2f : 0f;
         float distance = 3.9f + (slot % 3) * 0.8f;
-        Vector3 pos = arenaOrigin + forward * distance + right * spread;
+        Vector3 pos = arenaOrigin + arenaForward * distance
+                      + arenaRight * spread;
         pos.y = arenaOrigin.y + UnityEngine.Random.Range(-0.15f, 0.3f);
         return pos;
     }
@@ -209,7 +216,8 @@ public class BotSquad : MonoBehaviour
         for (int i = 0; i < botCount; i++)
         {
             bots[i].Configure(ActorBase + i, BotNames[i], -1,
-                FfaColours[i % FfaColours.Length], arenaOrigin, 8f, playerCamera);
+                FfaColours[i % FfaColours.Length], arenaOrigin, 5.5f,
+                playerCamera, arenaForward);
             SpawnBot(i, BotHealth());
         }
         OnWaveStarted?.Invoke(Wave);

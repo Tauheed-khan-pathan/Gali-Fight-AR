@@ -221,7 +221,7 @@ public class ShootingController : MonoBehaviourPun
                     // Drone health 100, hamari har goli par 10% kam
                     // (Tauheed 30 Dec 2026) — hamesha 10 damage,
                     // 10 goliyan = drone khatam, mare to naya aayega
-                    bot.TakeDamage(10, PhotonNetwork.LocalPlayer.ActorNumber);
+                    bot.TakeDamage(10, PhotonNetwork.LocalPlayer.ActorNumber, hit.point);
                     OnHitConfirmed?.Invoke();
                     UIManager.Instance?.ShowHitMarker();
                     GameSounds.PlayHit(hit.point);

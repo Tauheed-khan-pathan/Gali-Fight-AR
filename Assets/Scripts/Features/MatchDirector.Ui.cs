@@ -347,8 +347,10 @@ public partial class MatchDirector
         }
 
         // --- Shield bubble (respawn protection + shield power-up) ---
-        bool shieldOn = matchActive && alive && local.IsProtected &&
-                        Camera.main != null;
+        // Shield ka gola band (Tauheed 30 Dec 2026: circle/ball
+        // cheezein hatao) — protection logic chalti rahegi,
+        // sirf gola nahi dikhega.
+        bool shieldOn = false;
         if (shieldBubble != null && shieldBubble.activeSelf != shieldOn)
             shieldBubble.SetActive(shieldOn);
         if (shieldOn)

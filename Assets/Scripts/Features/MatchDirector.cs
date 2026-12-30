@@ -303,7 +303,10 @@ public partial class MatchDirector : MonoBehaviour
             squad.StartMatch(def, GameModeCatalog.Difficulty, camera);
         else
             squad.Stop();
-        powerUps.StartSpawning(camera);
+        // Power-up gole/dabbe band (Tauheed 30 Dec 2026: drones ke
+        // alawa circle/square cheezein hatao, sirf professional
+        // drone dikhen). Code rakha hai, spawn nahi hoga.
+        powerUps.StopSpawning();
 
         if (GameManager.Instance != null)
             GameManager.Instance.WinnerOverride = ComputeWinnerOverride;

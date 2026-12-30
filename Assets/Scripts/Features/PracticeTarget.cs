@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// PracticeTarget — practice mode ka floating target (neon gola).
+/// PracticeTarget — practice mode ka chhota drone target.
 /// FeatureHub spawn karta hai, apni raycast se hit check karta hai.
 /// Hit par chhota hota hai / rang badalta hai, kuch hits ke baad
 /// "phat" kar nayi jagah par respawn hota hai. Koi network nahi.
@@ -13,24 +13,36 @@ public class PracticeTarget : MonoBehaviour
 
     private Vector3 basePosition;
     private float bobPhase;
-    private Renderer targetRenderer;
-    private Color baseColour;
+    private readonly Transform[] rotors = new Transform[4];
 
     private void Awake()
     {
         basePosition = transform.position;
         bobPhase = Random.Range(0f, 6.28f);
-        targetRenderer = GetComponent<Renderer>();
-        if (targetRenderer != null)
-            baseColour = targetRenderer.material.color;
+        for (int i = 0; i < 4; i++)
+            rotors[i] = transform.Find("Rotor" + i);
     }
 
     private void Update()
     {
-        // Halka upar-neeche — zinda target jaisa lage, kharcha na ke barabar
+        // Halka upar-neeche + rotor ghumao — asal drone jaisa lage
         Vector3 p = basePosition;
         p.y += Mathf.Sin(Time.time * 2f + bobPhase) * 0.08f;
         transform.position = p;
+        for (int i = 0; i < rotors.Length; i++)
+            if (rotors[i] != null)
+                rotors[i].Rotate(0f,
+                    (i % 2 == 0 ? 1440f : -1440f) * Time.deltaTime, 0f);
+        // Munh camera ki taraf, shareer seedha (sirf yaw)
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            Vector3 look = cam.transform.position - p;
+            look.y = 0f;
+            if (look.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Euler(0f,
+                    Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, 0f);
+        }
     }
 
     /// <summary>FeatureHub ki practice ray lagi. Return: target toota kya?</summary>
@@ -43,12 +55,9 @@ public class PracticeTarget : MonoBehaviour
             RestoreLook();
             return true;
         }
-        // Har hit par chhota + laal ki taraf — progress dikhe
-        float scale = 0.35f - HitsTaken * 0.07f;
-        transform.localScale = Vector3.one * Mathf.Max(0.15f, scale);
-        if (targetRenderer != null)
-            targetRenderer.material.color =
-                Color.Lerp(baseColour, new Color(0.9f, 0.1f, 0.15f), HitsTaken / (float)HitsToBreak);
+        // Har hit par drone chhota hota hai — progress dikhe
+        float scale = 1f - HitsTaken * 0.18f;
+        transform.localScale = Vector3.one * Mathf.Max(0.45f, scale);
         return false;
     }
 
@@ -63,8 +72,6 @@ public class PracticeTarget : MonoBehaviour
 
     private void RestoreLook()
     {
-        transform.localScale = Vector3.one * 0.35f;
-        if (targetRenderer != null)
-            targetRenderer.material.color = baseColour;
+        transform.localScale = Vector3.one;
     }
 }

@@ -496,6 +496,11 @@ public class UIManager : MonoBehaviour
     public void ShowDamageFlash()
     {
         if (damageFlash == null || GameSettings.HideFlashes) return;
+        // Halka hi rakho — corners wala blood effect HudPolish
+        // deta hai, poori screen laal nahi honi chahiye
+        Color flashColour = damageFlash.color;
+        flashColour.a = 0.10f;
+        damageFlash.color = flashColour;
         damageFlash.gameObject.SetActive(true);
         damageFlashHideTime = Time.time + 0.25f;
     }
