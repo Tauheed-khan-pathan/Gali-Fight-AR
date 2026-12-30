@@ -163,7 +163,7 @@ public class UIManager : MonoBehaviour
         exit.callback.AddListener(_ => fireHeld = false);
         fireTrigger.triggers.Add(exit);
         var cancel = new EventTrigger.Entry
-            { eventID = EventTriggerType.PointerCancel };
+            { eventID = EventTriggerType.Cancel };
         cancel.callback.AddListener(_ => fireHeld = false);
         fireTrigger.triggers.Add(cancel);
         reloadButton.onClick.AddListener(OnReloadClicked);
