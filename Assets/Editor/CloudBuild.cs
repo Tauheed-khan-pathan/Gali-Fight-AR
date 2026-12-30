@@ -85,7 +85,13 @@ public static class CloudBuild
         // "problem while parsing the package"). Ab har build ek hi
         // test key se sign hoga. Ye sirf test key hai — Play Store
         // release par proper upload key alag se banegi.
-        EnsureSigning();
+        if (!EnsureSigning())
+        {
+            // Keystore na mile to debug-signed APK chup-chaap bahar
+            // mat bhejo — wahi purana parse-error wala chakkar hoga.
+            FailBuild("Test keystore set nahi hui, build roka gaya.");
+            return;
+        }
         EditorUserBuildSettings.buildAppBundle = false;
 
         BuildReport report = BuildPipeline.BuildPlayer(options);
@@ -114,16 +120,16 @@ public static class CloudBuild
     // Test keystore repo me base64 text hai (binary push nahi hota).
     // Build ke waqt use asal .keystore file bana kar Unity ko do, taaki
     // har APK ek hi signature se bane aur phone par update install ho.
-    private static void EnsureSigning()
+    private static bool EnsureSigning()
     {
         try
         {
             const string b64Path = "Assets/Editor/galifight-test-keystore.txt";
             if (!File.Exists(b64Path))
             {
-                Debug.LogWarning("[CloudBuild] Test keystore file nahi mili, " +
-                                 "debug signing chalegi (signature har build alag hoga).");
-                return;
+                Debug.LogError("[CloudBuild] Test keystore file nahi mili: " +
+                               b64Path);
+                return false;
             }
             string b64 = File.ReadAllText(b64Path).Replace("\n", "").Replace("\r", "").Trim();
             string keystorePath = Path.GetFullPath("galifight-test.keystore");
@@ -135,10 +141,12 @@ public static class CloudBuild
             PlayerSettings.Android.keyaliasName = "galifight";
             PlayerSettings.Android.keyaliasPass = "galifight123";
             Debug.Log("[CloudBuild] Pakki test keystore set ho gayi: " + keystorePath);
+            return true;
         }
         catch (Exception e)
         {
             Debug.LogError("[CloudBuild] Keystore set fail: " + e.Message);
+            return false;
         }
     }
 
@@ -172,10 +180,24 @@ public static class CloudBuild
                 }
             }
 
+            // Signature block hai ya nahi (bina signature wala APK
+            // phone par parse error deta hai).
+            bool hasSigBlock = false;
+            using (var fs = File.OpenRead(apkPath))
+            {
+                long tailLen = Math.Min(info.Length, 65536);
+                fs.Seek(info.Length - tailLen, SeekOrigin.Begin);
+                byte[] tail = new byte[tailLen];
+                int read = fs.Read(tail, 0, tail.Length);
+                string tailText = Encoding.ASCII.GetString(tail, 0, read);
+                hasSigBlock = tailText.Contains("APK Sig Block 42");
+            }
+
             Debug.Log("[CloudBuild] APK jaanch: " + info.Length +
                       " bytes, manifest=" + hasManifest +
-                      ", dex=" + hasDex + ", arm64=" + hasArm64Lib);
-            return hasManifest && hasDex && hasArm64Lib;
+                      ", dex=" + hasDex + ", arm64=" + hasArm64Lib +
+                      ", sigBlock=" + hasSigBlock);
+            return hasManifest && hasDex && hasArm64Lib && hasSigBlock;
         }
         catch (Exception e)
         {
@@ -212,7 +234,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.29." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.30." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
