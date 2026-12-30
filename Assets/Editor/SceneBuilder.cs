@@ -536,27 +536,31 @@ public static class SceneBuilder
         ui.TimerText = CreateText(ui.HudPanel.transform, "TimerText", "5:00", 64,
             new Vector2(0.5f, 0.935f), new Vector2(340f, 96f), FontStyles.Bold);
         ui.ScoreText = CreateText(ui.HudPanel.transform, "ScoreText", "0", 56,
-            new Vector2(0.085f, 0.905f), new Vector2(300f, 96f), FontStyles.Bold);
+            new Vector2(0.105f, 0.905f), new Vector2(300f, 96f), FontStyles.Bold);
 
         // Health bar + number (neeche-baayein)
         ui.HealthBar = CreateHealthBar(ui.HudPanel.transform);
         ui.HealthText = CreateText(ui.HudPanel.transform, "HealthText", "100", 52,
-            new Vector2(0.055f, 0.06f), new Vector2(180f, 84f), FontStyles.Bold);
+            new Vector2(0.075f, 0.06f), new Vector2(180f, 84f), FontStyles.Bold);
 
         ui.AmmoText = CreateText(ui.HudPanel.transform, "AmmoText", "12 / 12", 56,
-            new Vector2(0.915f, 0.795f), new Vector2(320f, 96f), FontStyles.Bold);
+            new Vector2(0.89f, 0.795f), new Vector2(320f, 96f), FontStyles.Bold);
         ui.ReloadingText = CreateText(ui.HudPanel.transform, "ReloadingText", "RELOADING...", 48,
             new Vector2(0.5f, 0.38f), new Vector2(760f, 90f), FontStyles.Bold).gameObject;
         ui.ReloadingText.SetActive(false);
 
         ui.FireButton = CreateButton(ui.HudPanel.transform, "FireButton", "TAG",
-            new Vector2(0.905f, 0.235f), FightRed, new Vector2(270f, 270f));
-        // AIM circle baayein (landscape HUD) — sirf nishan, raycast band
-        var aimText = CreateText(ui.HudPanel.transform, "AimLabel", "AIM", 40,
-            new Vector2(0.095f, 0.30f), new Vector2(210f, 210f), FontStyles.Bold);
-        aimText.raycastTarget = false;
+            new Vector2(0.885f, 0.235f), FightRed, new Vector2(270f, 270f));
+        // AIM asal Button hai (30 Dec 2026 review: sirf text tha,
+        // runtime wiring fail ho to kabhi kaam nahi karta tha).
+        // ScopeController is par scope cycle jodta hai.
+        var aimButton = CreateButton(ui.HudPanel.transform, "AimButton",
+            "AIM", new Vector2(0.115f, 0.30f),
+            new Color(0.05f, 0.35f, 0.45f, 0.85f), new Vector2(210f, 210f));
+        var aimLabel = aimButton.GetComponentInChildren<TMP_Text>();
+        if (aimLabel != null) aimLabel.gameObject.name = "AimLabel";
         ui.ReloadButton = CreateButton(ui.HudPanel.transform, "ReloadButton", "RELOAD",
-            new Vector2(0.898f, 0.545f), ButtonDark, new Vector2(310f, 110f));
+            new Vector2(0.882f, 0.545f), ButtonDark, new Vector2(310f, 110f));
 
         ui.HudPanel.SetActive(false); // match shuru hone par UIManager dikhayega
     }
@@ -934,6 +938,7 @@ public static class SceneBuilder
         bg.transform.SetParent(go.transform, false);
         Stretch(bg);
         bg.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+        bg.GetComponent<Image>().raycastTarget = false;
 
         var fillArea = new GameObject("Fill Area", typeof(RectTransform));
         fillArea.transform.SetParent(go.transform, false);
@@ -942,6 +947,7 @@ public static class SceneBuilder
         fill.transform.SetParent(fillArea.transform, false);
         Stretch(fill);
         fill.GetComponent<Image>().color = new Color(0.15f, 0.85f, 0.3f);
+        fill.GetComponent<Image>().raycastTarget = false;
 
         var slider = go.GetComponent<Slider>();
         slider.fillRect = (RectTransform)fill.transform;

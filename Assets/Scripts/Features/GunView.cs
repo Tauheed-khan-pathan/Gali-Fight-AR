@@ -203,8 +203,8 @@ public class LaserTracer : MonoBehaviour
             instance.line = go.AddComponent<LineRenderer>();
             instance.line.positionCount = 2;
             instance.line.useWorldSpace = true;
-            instance.line.startWidth = 0.016f;
-            instance.line.endWidth = 0.006f;
+            instance.line.startWidth = 0.032f;
+            instance.line.endWidth = 0.014f;
             instance.line.material = FeatureUi.WorldMaterial(colour);
             instance.line.startColor = Color.white;
             instance.line.endColor = Color.white;
@@ -215,7 +215,9 @@ public class LaserTracer : MonoBehaviour
         if (instance.line.material != null)
             instance.line.material.color = colour;
         instance.gameObject.SetActive(true);
-        instance.hideAt = Time.time + 0.09f;
+        // Goli nikalti saaf dikhe (Tauheed 30 Dec 2026) — pehle
+        // 0.09s me gayab ho jaati thi, pata hi nahi chalta tha
+        instance.hideAt = Time.time + 0.16f;
     }
 
     private void Update()
@@ -224,6 +226,61 @@ public class LaserTracer : MonoBehaviour
         {
             hideAt = -1f;
             gameObject.SetActive(false);
+        }
+    }
+}
+
+/// <summary>
+/// ImpactFlash — goli lagne ki jagah par chhoti chamak, taaki
+/// goli lagti hui bhi dikhe (Tauheed 30 Dec 2026). 8 ka pool,
+/// match ke beech Instantiate nahi.
+/// </summary>
+public class ImpactFlash : MonoBehaviour
+{
+    private static ImpactFlash instance;
+    private readonly GameObject[] flashes = new GameObject[8];
+    private readonly float[] hideAt = new float[8];
+    private int cursor;
+
+    public static void Show(Vector3 position, Color colour)
+    {
+        if (instance == null)
+        {
+            var go = new GameObject("ImpactFlash");
+            instance = go.AddComponent<ImpactFlash>();
+            for (int i = 0; i < instance.flashes.Length; i++)
+            {
+                var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                flash.name = "Impact" + i;
+                flash.transform.SetParent(go.transform, false);
+                Object.Destroy(flash.GetComponent<Collider>());
+                flash.GetComponent<MeshRenderer>().material =
+                    FeatureUi.WorldMaterial(colour);
+                flash.SetActive(false);
+                instance.flashes[i] = flash;
+            }
+        }
+        GameObject f = instance.flashes[instance.cursor];
+        instance.hideAt[instance.cursor] = Time.time + 0.18f;
+        instance.cursor = (instance.cursor + 1) % instance.flashes.Length;
+        f.transform.position = position;
+        f.transform.localScale = Vector3.one * 0.22f;
+        var renderer = f.GetComponent<MeshRenderer>();
+        if (renderer != null && renderer.material != null)
+            renderer.material.color = colour;
+        f.SetActive(true);
+    }
+
+    private void Update()
+    {
+        float now = Time.time;
+        for (int i = 0; i < flashes.Length; i++)
+        {
+            if (flashes[i] == null || !flashes[i].activeSelf) continue;
+            if (now >= hideAt[i]) flashes[i].SetActive(false);
+            else
+                flashes[i].transform.localScale =
+                    Vector3.one * (0.22f + (hideAt[i] - now) * 0.9f);
         }
     }
 }

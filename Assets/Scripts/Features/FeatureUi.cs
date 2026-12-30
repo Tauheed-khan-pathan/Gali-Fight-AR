@@ -73,9 +73,11 @@ public static class FeatureUi
                         ?? Shader.Find("Hidden/InternalErrorShader");
         var material = new Material(shader) { color = color };
         if (material.HasProperty("_Smoothness"))
-            material.SetFloat("_Smoothness", 0.35f);
+            material.SetFloat("_Smoothness", 0.55f);
         if (material.HasProperty("_Glossiness"))
-            material.SetFloat("_Glossiness", 0.35f);
+            material.SetFloat("_Glossiness", 0.55f);
+        if (material.HasProperty("_Metallic"))
+            material.SetFloat("_Metallic", 0.65f);
         return material;
     }
 

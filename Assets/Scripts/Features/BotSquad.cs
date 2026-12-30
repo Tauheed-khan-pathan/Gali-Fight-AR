@@ -10,9 +10,9 @@ using UnityEngine;
 /// Bot ki goli: pehle 0.45s aankh laal chamakti hai (telegraph), phir
 /// shot. Hit chance difficulty + player ki movement + doori par hai —
 /// bhaagte hue player ko lagna mushkil hai, khade ko aasan.
-/// Team mode me saathi bot dushman bots ko maarte hain aur dushman
-/// kabhi-kabhi saathiyon ko bhi nishana banate hain, taaki 3 bot
-/// ek saath sirf player par na toot padein.
+/// Drone ek dusre ko NAHI maarte (Tauheed 30 Dec 2026): dushman
+/// drone sirf player ko maarte hain, player drones ko maarta hai.
+/// Saathi drone goli nahi chalate.
 ///
 /// Performance: 5 bot pehle se bane pool me, tracer LineRenderer bhi
 /// pooled, Update me sirf timer compare — Instantiate/Destroy match
@@ -164,12 +164,11 @@ public class BotSquad : MonoBehaviour
 
     private int BotHealth()
     {
-        int health = tuning.Health;
-        if (modeDef.Mode == GaliMode.Duel)
-            health = Mathf.RoundToInt(health * 1.5f); // duel rival sakht hai
-        if (waveMode && Wave > 1)
-            health = Mathf.RoundToInt(health * (1f + (Wave - 1) * 0.12f));
-        return health;
+        // Drone health hamesha 100 (Tauheed 30 Dec 2026): player ki
+        // har goli par drone ki 10% health kam hogi (10 damage),
+        // matlab 10 goliyan = drone khatam. Difficulty health nahi,
+        // raftaar/accuracy/shot-interval se badhti hai.
+        return 100;
     }
 
     private Vector3 SpawnPosition(int slot, int total)
@@ -333,70 +332,30 @@ public class BotSquad : MonoBehaviour
         }
     }
 
-    /// <summary>Is bot ka nishana chuno. False = abhi koi nishana nahi.</summary>
+    /// <summary>
+    /// Is bot ka nishana chuno. False = abhi koi nishana nahi.
+    /// Drone ek dusre ko nahi maarte (Tauheed 30 Dec 2026):
+    /// dushman drone ka nishana sirf player hai, saathi drone
+    /// goli chalate hi nahi.
+    /// </summary>
     private bool PickTarget(int slot)
     {
         BotOpponent bot = bots[slot];
-        if (bot.TeamId == 0)
-        {
-            // Saathi bot: koi zinda dushman bot
-            targetSlot[slot] = RandomAliveBot(hostile: true);
-            return targetSlot[slot] >= 0;
-        }
+        targetSlot[slot] = -1;
+        if (bot.TeamId == 0) return false; // saathi drone: no fire
 
         PlayerHealth local = PlayerRegistry.Local;
-        bool playerTargetable = local != null && local.IsAlive;
-
-        // Team mode ka dushman kabhi-kabhi saathi bot ko maarta hai
-        if (modeDef.Mode == GaliMode.TeamBattle &&
-            UnityEngine.Random.value < 0.35f)
-        {
-            int ally = RandomAliveBot(hostile: false);
-            if (ally >= 0)
-            {
-                targetSlot[slot] = ally;
-                return true;
-            }
-        }
-
-        targetSlot[slot] = -1;
-        return playerTargetable;
-    }
-
-    private int RandomAliveBot(bool hostile)
-    {
-        int start = UnityEngine.Random.Range(0, Mathf.Max(1, botCount));
-        for (int n = 0; n < botCount; n++)
-        {
-            int i = (start + n) % botCount;
-            if (bots[i].IsAlive && bots[i].IsHostileToPlayer == hostile)
-                return i;
-        }
-        return -1;
+        return local != null && local.IsAlive;
     }
 
     private void Fire(int slot)
     {
         BotOpponent bot = bots[slot];
-        if (targetSlot[slot] >= 0 && !bots[targetSlot[slot]].IsAlive) return;
+        if (bot.TeamId == 0) return; // saathi drone goli nahi chalata
         GameSounds.PlayBotShoot(bot.EyePosition);
-        Color tracerColour = bot.TeamId == 0 ? AllyColour : EnemyColour;
+        Color tracerColour = EnemyColour;
 
-        if (targetSlot[slot] >= 0)
-        {
-            // Bot vs bot
-            BotOpponent target = bots[targetSlot[slot]];
-            if (!target.IsAlive) return;
-            bool hit = UnityEngine.Random.value < tuning.HitChance + 0.12f;
-            Vector3 end = target.EyePosition;
-            if (!hit) end += UnityEngine.Random.insideUnitSphere * 0.55f;
-            ShowTracer(bot.EyePosition, end, tracerColour);
-            if (hit)
-                target.TakeDamage(Mathf.Max(8, tuning.Damage * 2), bot.ActorNumber);
-            return;
-        }
-
-        // Bot vs player
+        // Drone vs player — drone ek dusre ko nahi maarte
         PlayerHealth local = PlayerRegistry.Local;
         if (local == null || !local.IsAlive || playerCamera == null) return;
 
@@ -414,9 +373,10 @@ public class BotSquad : MonoBehaviour
 
         if (playerHit)
         {
-            int damage = tuning.Damage;
-            if (waveMode) damage += Mathf.Min(6, (Wave - 1) / 2);
-            if (distance > 9f) damage = Mathf.Max(2, damage / 2);
+            // Player health 100, drone ki har goli par 2% kam
+            // (Tauheed 30 Dec 2026) — hamesha 2 damage, difficulty
+            // accuracy/raftaar se badhti hai, damage se nahi.
+            int damage = 2;
             // Purana damage rasta: owner (khud player) ke phone par
             // apply hota hai, spawn shield bhi wahi rokta hai.
             local.RequestDamage(damage, bot.ActorNumber);

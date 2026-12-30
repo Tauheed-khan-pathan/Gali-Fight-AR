@@ -27,6 +27,8 @@ public class ScopeController : MonoBehaviour
     private TMP_Text scopeLabel;
     private GameObject scopeOverlay;
     private float scanTimer;
+    private float currentZoom = 1f;
+    private bool aimWired;
 
     public static int CurrentZoom =>
         instance != null ? Levels[instance.levelIndex] : 1;
@@ -44,7 +46,7 @@ public class ScopeController : MonoBehaviour
     {
         // HUD panel scene me pehle se hai (band haalat me) — button
         // usi ke andar lagao taaki match ke saath dikhe/chhupe.
-        if (scopeButton == null)
+        if (scopeButton == null || !aimWired)
         {
             scanTimer -= Time.deltaTime;
             if (scanTimer > 0f) return;
@@ -67,12 +69,29 @@ public class ScopeController : MonoBehaviour
         {
             scopeButton = hud.transform.Find("ScopeButton")
                 .GetComponent<Button>();
+            // Pehle yahan return ho jaata tha — AIM button, label aur
+            // overlay kabhi judte hi nahi the (30 Dec 2026: AIM kaam
+            // nahi karta). Ab teeno har baar pakke karo.
+            if (scopeLabel == null)
+                scopeLabel = scopeButton.GetComponentInChildren<TMP_Text>();
+            if (scopeOverlay == null)
+            {
+                Transform ov = hud.transform.Find("ScopeOverlay");
+                if (ov != null) scopeOverlay = ov.gameObject;
+                else BuildOverlay(hud.transform);
+            }
+            // Label/overlay asal zoom se milao (match ke baad
+            // mismatch na rahe)
+            int zoom = Levels[levelIndex];
+            if (scopeLabel != null) scopeLabel.text = "SCOPE " + zoom + "x";
+            if (scopeOverlay != null) scopeOverlay.SetActive(zoom > 1);
+            WireAimButton(hud.transform);
             return;
         }
 
         // AIM ghaira (baayein neeche) ke upar, RELOAD se takraye nahi
         scopeButton = FeatureUi.Button(hud.transform, "ScopeButton",
-            "SCOPE 1x", new Vector2(0.095f, 0.545f),
+            "SCOPE 1x", new Vector2(0.115f, 0.545f),
             FeatureUi.ButtonDark, new Vector2(250f, 105f), 40f);
         scopeLabel = scopeButton.GetComponentInChildren<TMP_Text>();
         scopeButton.onClick.AddListener(CycleScope);
@@ -86,14 +105,24 @@ public class ScopeController : MonoBehaviour
     /// </summary>
     private void WireAimButton(Transform hud)
     {
-        Transform aim = hud.Find("AimLabel");
-        if (aim == null || aim.GetComponent<Button>() != null) return;
-        var img = aim.gameObject.AddComponent<Image>();
-        img.color = new Color(0f, 0f, 0f, 0f); // dikhega nahi, sirf touch
+        Transform aim = hud.Find("AimButton");
+        if (aim == null) aim = hud.Find("AimLabel");
+        if (aim == null) return; // Update dobara try karega
+        aimWired = true;
+        var img = aim.GetComponent<Image>();
+        if (img == null) img = aim.gameObject.AddComponent<Image>();
+        // Asal AimButton ka rang rakho; purana text-label ho tabhi
+        // pardarshi karo (sirf touch ke liye)
+        if (aim.name == "AimLabel")
+            img.color = new Color(0f, 0f, 0f, 0f);
         img.raycastTarget = true;
-        var btn = aim.gameObject.AddComponent<Button>();
+        var btn = aim.GetComponent<Button>();
+        if (btn == null) btn = aim.gameObject.AddComponent<Button>();
         btn.targetGraphic = img;
+        btn.onClick.RemoveListener(CycleScope);
         btn.onClick.AddListener(CycleScope);
+        // AIM sabse upar rahe — koi parat touch na roke
+        aim.SetAsLastSibling();
     }
 
     private void BuildOverlay(Transform hud)
@@ -171,17 +200,62 @@ public class ScopeController : MonoBehaviour
                 baseFov = 60f;
         }
         int zoom = Levels[levelIndex];
-        float target = zoom <= 1
-            ? baseFov
-            : 2f * Mathf.Atan(Mathf.Tan(baseFov * 0.5f * Mathf.Deg2Rad)
-                / zoom) * Mathf.Rad2Deg;
-        // Smooth zoom — ekdum jhatka nahi
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, target,
-            Time.deltaTime * 10f);
-        ApplyBackgroundZoom(zoom);
+        if (zoom <= 1 && cam.fieldOfView > 10f && cam.fieldOfView < 120f)
+            baseFov = cam.fieldOfView; // device FOV taaza rakho
+        // Asal zoom: camera rect bada karo — AR footage aur 3D dono
+        // beech se crop hokar bade dikhenge. FOV lerp AR ke har-frame
+        // reset se kabhi target tak pahunchta hi nahi tha, aur
+        // background texture scale shader ignore karta hai
+        // (30 Dec 2026 review).
+        currentZoom = Mathf.Lerp(currentZoom, zoom, Time.deltaTime * 10f);
+        if (Mathf.Abs(currentZoom - zoom) < 0.01f) currentZoom = zoom;
+        float z = Mathf.Max(1f, currentZoom);
+        cam.rect = new Rect((1f - z) * 0.5f, (1f - z) * 0.5f, z, z);
+        // Sirf rect zoom: ye footage + 3D dono ko beech se crop
+        // karta hai. Background texture bhi crop karne se footage
+        // zoom ka square ho jaata (2x par 4x) aur drone se match
+        // nahi karta — isliye texture zoom nahi lagta (30 Dec review).
+        CounterScaleGun(z, zoom);
+    }
+
+    private Transform gunTransform;
+    private Vector3 gunBaseScale = Vector3.one;
+    private bool gunBaseCaptured;
+
+    /// <summary>
+    /// Rect zoom gun ko bhi 2x/4x/8x bada kar deta hai — 8x par
+    /// sight lens crosshair ka center hi dhak degi (30 Dec 2026
+    /// audit). Gun ko zoom ke ulta scale karo aur uski screen
+    /// position bhi wahi rakho, taaki gun har zoom par utni hi
+    /// badi dikhe jitni 1x par. GunView.Update har frame position
+    /// base se dobara likhta hai, isliye yahan ki adjustment
+    /// agle frame me jama nahi hoti.
+    /// </summary>
+    private void CounterScaleGun(float z, int targetZoom)
+    {
+        if (gunTransform == null && cam != null)
+            gunTransform = cam.transform.Find("Gun");
+        if (gunTransform == null) return;
+        // 1x par asal scale yaad rakho (weapon badalne par GunView
+        // scale badalta hai — 1x par taaza scale pakad lo)
+        if (targetZoom <= 1 && z < 1.01f)
+        {
+            gunBaseScale = gunTransform.localScale;
+            gunBaseCaptured = true;
+            return;
+        }
+        if (!gunBaseCaptured)
+        {
+            gunBaseScale = gunTransform.localScale;
+            gunBaseCaptured = true;
+        }
+        gunTransform.localScale = gunBaseScale / z;
+        Vector3 p = gunTransform.localPosition;
+        gunTransform.localPosition = new Vector3(p.x / z, p.y / z, p.z);
     }
 
     private ARCameraBackground arBackground;
+    private Material appliedBgMaterial;
     private float appliedBgZoom = -1f;
 
     /// <summary>
@@ -193,7 +267,6 @@ public class ScopeController : MonoBehaviour
     /// </summary>
     private void ApplyBackgroundZoom(int zoom)
     {
-        if (Mathf.Approximately(appliedBgZoom, zoom)) return;
         try
         {
             if (arBackground == null && cam != null)
@@ -201,10 +274,20 @@ public class ScopeController : MonoBehaviour
             if (arBackground == null) return;
             Material mat = arBackground.material;
             if (mat == null) return;
+            // AR session material badal de to purana zoom gayab ho
+            // jaata tha — material ya zoom badla ho tabhi dobara lagao
+            if (mat == appliedBgMaterial &&
+                Mathf.Approximately(appliedBgZoom, zoom)) return;
             float scale = 1f / Mathf.Max(1, zoom);
             float offset = (1f - scale) * 0.5f;
             mat.mainTextureScale = new Vector2(scale, scale);
             mat.mainTextureOffset = new Vector2(offset, offset);
+            if (mat.HasProperty("_MainTex"))
+            {
+                mat.SetTextureScale("_MainTex", new Vector2(scale, scale));
+                mat.SetTextureOffset("_MainTex", new Vector2(offset, offset));
+            }
+            appliedBgMaterial = mat;
             appliedBgZoom = zoom;
         }
         catch (System.Exception e)

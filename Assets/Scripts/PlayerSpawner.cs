@@ -33,6 +33,17 @@ public class PlayerSpawner : MonoBehaviourPunCallbacks
         SpawnLocalPlayer();
     }
 
+    /// <summary>
+    /// Match shuru par spawn guarantee (30 Dec 2026 review: HUD/timer/
+    /// drone local player ke bina bhi chalte the, gun exist hi nahi
+    /// karti thi aur TAG khaali dabta tha). Gun na mile to yahan se
+    /// spawn pakka karo.
+    /// </summary>
+    public void ForceSpawn()
+    {
+        if (localPlayer == null) SpawnLocalPlayer();
+    }
+
     public override void OnLeftRoom()
     {
         // Room chhodne par PUN apne network objects khud saaf kar deta hai;

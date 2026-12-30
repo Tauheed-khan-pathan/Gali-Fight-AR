@@ -64,7 +64,7 @@ public class ShootingController : MonoBehaviourPun
         reloadTime = Mathf.Max(0.1f, reload);
         maxRange = Mathf.Max(1f, range);
         fireInterval = 1f / fireRate;
-        reloadWait = new WaitForSeconds(reloadTime);
+        reloadWait = new WaitForSecondsRealtime(reloadTime);
         if (!IsReloading)
         {
             AmmoInMagazine = magazineSize;
@@ -108,7 +108,7 @@ public class ShootingController : MonoBehaviourPun
 
     private float EffectiveFireInterval =>
         Time.time < rapidFireUntil ? fireInterval / rapidFireMultiplier : fireInterval;
-    private WaitForSeconds reloadWait;                    // cache — har reload par naya nahi
+    private WaitForSecondsRealtime reloadWait;                    // cache — har reload par naya nahi
     private int reloadGeneration;                         // purana reload coroutine pehchano
     private PlayerHealth ownHealth;                       // cache — mara ho to goli nahi
 
@@ -120,7 +120,7 @@ public class ShootingController : MonoBehaviourPun
     {
         AmmoInMagazine = magazineSize;
         fireInterval = 1f / fireRate;
-        reloadWait = new WaitForSeconds(reloadTime);
+        reloadWait = new WaitForSecondsRealtime(reloadTime);
         ownHealth = GetComponent<PlayerHealth>();
         if (arCamera == null)
             arCamera = Camera.main; // Awake me ek baar theek hai, Update me kabhi nahi
@@ -142,15 +142,19 @@ public class ShootingController : MonoBehaviourPun
     /// <summary>FIRE button dabne par UIManager ye call karta hai.</summary>
     public void TryShoot()
     {
-        if (!photonView.IsMine) return;                    // sirf apni gun chalao
+        if (photonView != null && !photonView.IsMine) return; // sirf apni gun chalao
         if (ownHealth != null && !ownHealth.IsAlive) return; // mara hua goli nahi chalayega
         if (IsReloading) return;
         if (Time.time < nextFireTime) return;              // fire rate limit
-        if (GameManager.Instance != null && !GameManager.Instance.MatchRunning) return;
+        // MatchRunning guard HATAYA (30 Dec 2026 v1.26: solo wave me
+        // timer chal raha tha phir bhi firing dead thi — HUD dikh
+        // raha hai matlab match chal raha hai, TAG dabne par goli
+        // chalni hi chahiye. Menu me TAG dikhta hi nahi.)
 
         if (AmmoInMagazine <= 0)
         {
-            PlaySound(emptyClip);
+            if (emptyClip != null) PlaySound(emptyClip);
+            else GameSounds.PlayEmpty();
             StartCoroutine(Reload());
             return;
         }
@@ -159,7 +163,10 @@ public class ShootingController : MonoBehaviourPun
         AmmoInMagazine--;
         OnAmmoChanged?.Invoke(AmmoInMagazine, magazineSize);
 
-        PlaySound(shootClip);
+        // Har goli ki halki awaaz pakki — clip na ho to pool wala
+        // fallback (Tauheed 30 Dec 2026: goli nikalti dikhe + awaaz)
+        if (shootClip != null) PlaySound(shootClip, 0.75f); // halki awaaz
+        else GameSounds.PlayShoot();
         UIManager.Instance?.PlayShootFeedback();           // muzzle flash / recoil
         GunView.Kick();                                    // gun peeche jhatka khaye
 
@@ -184,7 +191,9 @@ public class ShootingController : MonoBehaviourPun
             new Color(0f, 0.85f, 1f));
         if (rayHit)
         {
-            // Hit effect pool se (Instantiate nahi)
+            // Goli lagti hui dikhe: impact chamak hamesha (pool ho
+            // ya na ho), uske upar pool wala effect bhi
+            ImpactFlash.Show(hit.point, new Color(0f, 0.85f, 1f));
             if (hitEffectPool != null)
                 hitEffectPool.GetForDuration(hit.point, Quaternion.identity, hitEffectLife);
 
@@ -209,7 +218,10 @@ public class ShootingController : MonoBehaviourPun
                 if (BotOpponent.TryGetByCollider(hit.collider, out BotOpponent bot) &&
                     bot.IsAlive && bot.IsHostileToPlayer)
                 {
-                    bot.TakeDamage(damagePerHit, PhotonNetwork.LocalPlayer.ActorNumber);
+                    // Drone health 100, hamari har goli par 10% kam
+                    // (Tauheed 30 Dec 2026) — hamesha 10 damage,
+                    // 10 goliyan = drone khatam, mare to naya aayega
+                    bot.TakeDamage(10, PhotonNetwork.LocalPlayer.ActorNumber);
                     OnHitConfirmed?.Invoke();
                     UIManager.Instance?.ShowHitMarker();
                     GameSounds.PlayHit(hit.point);
@@ -243,13 +255,19 @@ public class ShootingController : MonoBehaviourPun
         return health;
     }
 
-    /// <summary>Reload button ya magazine khaali hone par.</summary>
+    /// <summary>
+    /// Reload button ya magazine khaali hone par. Reload kabhi bhi
+    /// ho sakta hai (Tauheed 30 Dec 2026): aadhi goliyan bachi hon,
+    /// ek goli khatam hui ho, ya saari khatam — sirf magazine
+    /// poori full ho tab reload ka koi matlab nahi.
+    /// </summary>
     public IEnumerator Reload()
     {
         if (IsReloading || AmmoInMagazine == magazineSize) yield break;
         IsReloading = true;
         int generation = ++reloadGeneration;
-        PlaySound(reloadClip);
+        if (reloadClip != null) PlaySound(reloadClip);
+        else GameSounds.PlayReload();
         GunView.PlayReload(reloadTime); // magazine nikalne-lagne ka animation
         UIManager.Instance?.ShowReloading(true);
 
@@ -278,9 +296,9 @@ public class ShootingController : MonoBehaviourPun
         UIManager.Instance?.ShowReloading(false);
     }
 
-    private void PlaySound(AudioClip clip)
+    private void PlaySound(AudioClip clip, float volume = 1f)
     {
         if (gunAudio != null && clip != null)
-            gunAudio.PlayOneShot(clip);
+            gunAudio.PlayOneShot(clip, volume);
     }
 }

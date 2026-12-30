@@ -63,6 +63,24 @@ public static class GameSounds
 
     // ---------- Hooks ----------
 
+    /// <summary>Apni goli ki halki awaaz (har shot par).</summary>
+    public static void PlayShoot()
+    {
+        Play2D(Shoot, 0.75f, 1f);
+    }
+
+    /// <summary>Reload ki awaaz.</summary>
+    public static void PlayReload()
+    {
+        Play2D(Reload, 0.8f, 1f);
+    }
+
+    /// <summary>Khaali magazine par click.</summary>
+    public static void PlayEmpty()
+    {
+        Play2D(Empty, 0.8f, 1f);
+    }
+
     /// <summary>Button dabne ki awaaz (FeatureUi ke har button par).</summary>
     public static void PlayUi()
     {

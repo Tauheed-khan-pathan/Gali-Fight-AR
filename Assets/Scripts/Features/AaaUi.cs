@@ -277,18 +277,12 @@ public class AaaUi : MonoBehaviour
             }
         }
         // HUD chips: text ke peeche gehra dabba, camera par padhna aasan
+        // HUD saaf rakho (30 Dec 2026: text/icon overload) — sirf
+        // timer aur ammo ke peeche chip, baaki seedha text
         ChipBehind("TimerText", new Vector2(340f, 104f));
-        ChipBehind("ScoreText", new Vector2(300f, 100f));
         ChipBehind("AmmoText", new Vector2(300f, 104f));
-        ChipBehind("KdText", new Vector2(300f, 88f));
-        ChipBehind("HealthText", new Vector2(250f, 96f));
-        ChipBehind("ModeChip", new Vector2(800f, 68f));
-        // HUD chips me real professional icons (Tauheed 29 Dec 2026)
         HudIcon("TimerText", "clock", -138f, FeatureUi.NeonCyan);
-        HudIcon("ScoreText", "star", -118f, FeatureUi.Gold);
         HudIcon("AmmoText", "ammo", -138f, FeatureUi.Gold);
-        HudIcon("KdText", "skull", -118f, FeatureUi.NeonRed);
-        HudIcon("HealthText", "heart", -72f, FeatureUi.NeonRed);
         // TAG button par crosshair, RELOAD par reload icon
         Transform fire = FindDeep(canvasRoot, "FireButton");
         if (fire != null && fire.Find("Icon_crosshair") == null)

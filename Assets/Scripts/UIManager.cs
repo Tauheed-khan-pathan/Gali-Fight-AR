@@ -162,9 +162,13 @@ public class UIManager : MonoBehaviour
             { eventID = EventTriggerType.PointerExit };
         exit.callback.AddListener(_ => fireHeld = false);
         fireTrigger.triggers.Add(exit);
+        var cancel = new EventTrigger.Entry
+            { eventID = EventTriggerType.PointerCancel };
+        cancel.callback.AddListener(_ => fireHeld = false);
+        fireTrigger.triggers.Add(cancel);
         reloadButton.onClick.AddListener(OnReloadClicked);
-        // EventTrigger ke alawa seedha onClick bhi — tap kabhi miss na ho
-        fireButton.onClick.AddListener(OnFireClicked);
+        // onClick NAHI: PointerDown hi fire karta hai, onClick
+        // release par ek extra goli chala deta tha (30 Dec review)
 
         RoomManager.Instance.ConnectToServer(nameInput != null ? nameInput.text : "Player");
     }
@@ -196,7 +200,7 @@ public class UIManager : MonoBehaviour
 
     private void Update()
     {
-        if (fireHeld && myGun != null) myGun.TryShoot();
+        if (fireHeld) { ShootingController g = EnsureGun(); if (g != null) g.TryShoot(); }
         // Flash band karne ka time aa gaya kya? Sirf float compare — sasta kaam.
         float now = Time.time;
 
@@ -266,16 +270,64 @@ public class UIManager : MonoBehaviour
             GameManager.Instance.StartMatch();
     }
 
+    /// <summary>
+    /// Gun bandhi na ho to khud dhoondh kar bandho (30 Dec 2026:
+    /// firing dead thi — binding chain kahin tooti to TAG khaali
+    /// reh jaata tha). Registry ka local player sabse pakka rasta.
+    /// </summary>
+    private ShootingController EnsureGun()
+    {
+        if (myGun != null) return myGun;
+        PlayerHealth local = PlayerRegistry.Local;
+        if (local != null)
+        {
+            var gun = local.GetComponent<ShootingController>();
+            if (gun != null) BindLocalPlayer(gun, local);
+        }
+        if (myGun == null)
+        {
+            // Player spawn hi na hua ho to pehle spawn pakka karo
+            var spawner = FindFirstObjectByType<PlayerSpawner>();
+            if (spawner != null) spawner.ForceSpawn();
+            local = PlayerRegistry.Local;
+            if (local != null)
+            {
+                var g2 = local.GetComponent<ShootingController>();
+                if (g2 != null) BindLocalPlayer(g2, local);
+            }
+        }
+        if (myGun == null)
+        {
+            foreach (ShootingController gun in
+                     FindObjectsByType<ShootingController>(
+                         FindObjectsSortMode.None))
+            {
+                if (gun.photonView == null || gun.photonView.IsMine)
+                {
+                    var health = gun.GetComponent<PlayerHealth>();
+                    if (health != null) BindLocalPlayer(gun, health);
+                    else myGun = gun;
+                    break;
+                }
+            }
+        }
+        return myGun;
+    }
+
     private void OnFireClicked()
     {
-        if (myGun != null)
-            myGun.TryShoot();
+        ShootingController gun = EnsureGun();
+        if (gun != null)
+            gun.TryShoot();
+        else
+            GameSounds.PlayUi(); // touch pahuncha, gun nahi mili — awaaz se pata chale
     }
 
     private void OnReloadClicked()
     {
-        if (myGun != null)
-            myGun.ReloadButton();
+        ShootingController gun = EnsureGun();
+        if (gun != null)
+            gun.ReloadButton();
     }
 
     // ---------- Menu ----------
@@ -460,6 +512,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowMenu()
     {
+        fireHeld = false; // TAG atka na rahe, menu me auto-fire na ho
         menuPanel.SetActive(true);
         // Room join hue bina START dikhna hi nahi chahiye
         if (startMatchButton != null) startMatchButton.gameObject.SetActive(false);
@@ -470,6 +523,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowHud()
     {
+        EnsureGun(); // match shuru = gun pakki
         menuPanel.SetActive(false);
         hudPanel.SetActive(true);
         resultPanel.SetActive(false);
@@ -478,6 +532,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowResult(string winnerName)
     {
+        fireHeld = false;
         hudPanel.SetActive(false);
         resultPanel.SetActive(true);
         winnerText.text = winnerName == "Draw!" ? "Draw!" : "Winner: " + winnerName;

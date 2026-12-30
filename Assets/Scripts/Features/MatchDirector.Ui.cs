@@ -151,7 +151,7 @@ public partial class MatchDirector
         announcementSubText.gameObject.SetActive(false);
 
         var pauseBtn = FeatureUi.Button(hudRoot.transform, "PauseButton",
-            "", new Vector2(0.952f, 0.935f), FeatureUi.ButtonDark,
+            "", new Vector2(0.938f, 0.935f), FeatureUi.ButtonDark,
             new Vector2(104f, 88f), 40f);
         FeatureUi.Icon(pauseBtn.transform, "pause", new Vector2(0.5f, 0.5f),
             52f, Color.white);

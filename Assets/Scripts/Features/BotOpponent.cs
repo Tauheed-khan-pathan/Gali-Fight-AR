@@ -233,7 +233,9 @@ public class BotOpponent : MonoBehaviour
         transform.position = position;
         transform.localScale = Vector3.one;
         transform.rotation = Quaternion.identity;
-        if (hitCollider != null) hitCollider.enabled = true;
+        // Saathi drone goli nahi rokega — peeche wale dushman ko
+        // nishana lage (30 Dec review)
+        if (hitCollider != null) hitCollider.enabled = TeamId != 0;
         ApplyColours();
         UpdateHealthBar();
         gameObject.SetActive(true);

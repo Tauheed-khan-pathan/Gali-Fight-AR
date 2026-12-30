@@ -835,8 +835,10 @@ public partial class FeatureHub : MonoBehaviour
     // ------------------------------------------------------------------
     private void RefreshWeaponChip()
     {
+        // HUD overload kam (30 Dec 2026): gun ka naam HUD par nahi,
+        // weapons page par dikhta hai
         if (weaponChipText != null)
-            weaponChipText.text = WeaponCatalog.Selected.Name.ToUpperInvariant();
+            weaponChipText.text = "";
     }
 
     /// <summary>Skin chuna hai to skin colour, warna weapon colour.</summary>
