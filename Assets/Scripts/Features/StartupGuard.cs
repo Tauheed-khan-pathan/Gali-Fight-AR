@@ -155,6 +155,19 @@ public class StartupGuard : MonoBehaviour
             if (inGame)
             {
                 arStarted = true;
+                // Match systems ab banao — startup/home par ye
+                // bilkul nahi chalte (30 Dec 2026 v1.28+ startup
+                // crash jaanch: pehle sirf home screen, baaki
+                // sab match shuru hone par load).
+                try { HudPolish.EnsureCreated(); }
+                catch (System.Exception e)
+                { Debug.LogWarning("[StartupGuard] HudPolish fail: " + e.Message); }
+                try { ScopeController.EnsureCreated(); }
+                catch (System.Exception e)
+                { Debug.LogWarning("[StartupGuard] Scope fail: " + e.Message); }
+                try { GunView.EnsureHands(); }
+                catch (System.Exception e)
+                { Debug.LogWarning("[StartupGuard] Gun hands fail: " + e.Message); }
                 // XR loader ab haath se chalu karo (build me
                 // InitManagerOnStart band hai taaki ARCore native
                 // init app khulte hi na chale — v1.28+ startup

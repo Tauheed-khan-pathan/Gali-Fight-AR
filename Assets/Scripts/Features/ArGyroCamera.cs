@@ -42,31 +42,9 @@ public class ArGyroCamera : MonoBehaviour
     // (30 Dec 2026 review P0).
     public static void ResetArWait()
     {
+        EnsureCreated();
         if (instance == null) return;
-        instance.gyroEnableAt = Time.time + 12f;
-        instance.windowOpen = false;
-        if (instance.gyroMode)
-        {
-            instance.gyroMode = false;
-            instance.gyroDueToNoTracking = false;
-        }
-    }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
-    {
-        var go = new GameObject("ArGyroCamera");
-        go.AddComponent<ArGyroCamera>();
-        DontDestroyOnLoad(go);
-    }
-
-    private void Start()
-    {
-        instance = this;
-        // Gyro pehle se on rakho taaki jaanch ho sake; camera ko
-        // tabhi chhuenge jab AR pose kaam na kare.
-        // (Hifazat me: kisi phone par gyro on karna hi gadbad kare
-        // to game startup par na ruke — 30 Dec 2026 crash jaanch.)
+        // Gyro match shuru hone par hi on (startup par nahi)
         try
         {
             if (SystemInfo.supportsGyroscope)
@@ -76,6 +54,32 @@ public class ArGyroCamera : MonoBehaviour
         {
             Debug.LogWarning("[ArGyroCamera] Gyro on fail: " + e.Message);
         }
+        instance.gyroEnableAt = Time.time + 12f;
+        instance.windowOpen = false;
+        if (instance.gyroMode)
+        {
+            instance.gyroMode = false;
+            instance.gyroDueToNoTracking = false;
+        }
+    }
+
+    // Startup par NAHI banta (30 Dec 2026 v1.28+ startup crash
+    // jaanch: home screen pehle, match systems match par).
+    // StartupGuard match/practice shuru hote hi bulata hai.
+    public static void EnsureCreated()
+    {
+        if (instance != null) return;
+        var go = new GameObject("ArGyroCamera");
+        instance = go.AddComponent<ArGyroCamera>();
+        DontDestroyOnLoad(go);
+    }
+
+    private void Start()
+    {
+        instance = this;
+        // Gyro yahan on NAHI hota — ResetArWait (match shuru) par
+        // hota hai, taaki startup/home par koi sensor native code
+        // na chale (30 Dec 2026 crash jaanch).
         gyroEnableAt = Time.time + 12f; // AR/permission ko poora time
     }
 

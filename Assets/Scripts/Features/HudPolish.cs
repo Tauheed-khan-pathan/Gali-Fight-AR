@@ -31,11 +31,16 @@ public class HudPolish : MonoBehaviour
     private int lastAmmo = -1;
     private int lastMagazine = -1;
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
+    private static HudPolish instance;
+
+    // Startup par NAHI banta (30 Dec 2026 v1.28+ startup crash
+    // jaanch: home screen pehle, match systems match par).
+    // StartupGuard match/practice shuru hote hi bulata hai.
+    public static void EnsureCreated()
     {
+        if (instance != null) return;
         var go = new GameObject("HudPolish");
-        go.AddComponent<HudPolish>();
+        instance = go.AddComponent<HudPolish>();
         DontDestroyOnLoad(go);
     }
 

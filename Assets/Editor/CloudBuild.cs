@@ -36,6 +36,13 @@ public static class CloudBuild
         // saath me IL2CPP + ARM64 + min API 24 (ARCore minimum).
         EnsureAndroidSettings();
 
+        // 0a2) Clean build: pehle se bane hue generated assets
+        // (XR settings, TMP essentials, gaming font, Player
+        // prefab) hata do taaki Library cache ki purani aadhi
+        // haalat naye build me na chipke (30 Dec 2026 v1.28+
+        // startup crash jaanch). Ye sab neeche dobara bante hain.
+        CleanGeneratedAssets();
+
         // 0b) TextMeshPro ke font (TMP Essential Resources) bina menu/HUD
         // ka text dikhega hi nahi. Editor me ye popup se import hota hai,
         // cloud par koi popup dabane wala nahi — isliye package ke andar
@@ -206,6 +213,53 @@ public static class CloudBuild
         }
     }
 
+    // Generated assets saaf karo (clean build). Sirf wahi cheezein
+    // jo CloudBuild/SceneBuilder har build me dobara banate hain —
+    // repo ki asal files ko haath nahi lagta. Fail ho to build
+    // nahi rukega, purana tareeka chalega.
+    private static void CleanGeneratedAssets()
+    {
+        try
+        {
+            string[] folders = { "Assets/XR", "Assets/TextMesh Pro" };
+            foreach (string folder in folders)
+            {
+                if (AssetDatabase.IsValidFolder(folder))
+                    AssetDatabase.DeleteAsset(folder);
+            }
+            string[] files =
+            {
+                "Assets/Resources/Player.prefab",
+                "Assets/Resources/GamingFont.asset",
+                "Assets/Resources/GamingFont.ttf",
+            };
+            foreach (string file in files)
+            {
+                if (File.Exists(file))
+                    AssetDatabase.DeleteAsset(file);
+            }
+            AssetDatabase.Refresh();
+            // IL2CPP incremental cache bhi saaf: purani cached
+            // Library ke upar naye types (HudPolish/DamageNumber)
+            // ke saath stale native artifacts ban sakte hain —
+            // symptom: splash ke baad bina error app band
+            // (30 Dec 2026 review). Fresh IL2CPP compile hoga,
+            // build thoda lamba chalega par saaf banega.
+            string il2cppCache = Path.Combine("Library",
+                "Il2CppBuildCache");
+            if (Directory.Exists(il2cppCache))
+            {
+                Directory.Delete(il2cppCache, true);
+                Debug.Log("[CloudBuild] IL2CPP cache saaf.");
+            }
+            Debug.Log("[CloudBuild] Generated assets saaf (clean build).");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning("[CloudBuild] Clean fail: " + e.Message);
+        }
+    }
+
     private static void FailBuild(string message)
     {
         Debug.LogError("[CloudBuild] " + message);
@@ -234,7 +288,7 @@ public static class CloudBuild
                 new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMinutes;
             PlayerSettings.Android.bundleVersionCode = versionCode;
             PlayerSettings.bundleVersion =
-                "1.32." + DateTime.UtcNow.ToString("yyMMddHHmm");
+                "1.33." + DateTime.UtcNow.ToString("yyMMddHHmm");
             Debug.Log("[CloudBuild] Version: " + PlayerSettings.bundleVersion +
                       " (code " + versionCode + ")");
             // Game LANDSCAPE hai (28 Dec 2026, Tauheed ke screenshots)
